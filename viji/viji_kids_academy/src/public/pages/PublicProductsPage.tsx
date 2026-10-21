@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
@@ -23,6 +24,8 @@ import {
   Star,
 } from 'lucide-react';
 import { ResourceService, type PublicResourceItem } from '../../services/resourceService';
+import { PaymentService } from '../../services/paymentService';
+
 
 export interface CartItem {
   id: string;
@@ -37,9 +40,9 @@ export interface CartItem {
 }
 
 export const PublicProductsPage: React.FC = () => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   void searchParams; // retained for future use
+
 
   const [resources, setResources] = useState<PublicResourceItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -220,7 +223,7 @@ export const PublicProductsPage: React.FC = () => {
     return Object.keys(errors).length === 0;
   };
 
-  const handleProceedToPayment = (e: React.FormEvent) => {
+  const handleProceedToPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
     if (!buyModalItem && !isCheckingOutCart) return;
@@ -229,29 +232,36 @@ export const PublicProductsPage: React.FC = () => {
 
     const isCart = isCheckingOutCart && !buyModalItem;
     const totalAmount = isCart ? totalCartAmount : (buyModalItem?.price || 0);
-    const itemParam = isCart ? 'cart-order' : (buyModalItem?.id || '');
-    const titleParam = isCart
+    const itemId = isCart ? 'cart-order' : (buyModalItem?.id || '');
+    const itemTitle = isCart
       ? `Cart Order (${cart.map((i) => `${i.title} x${i.quantity}`).join(', ')})`
       : (buyModalItem?.title || '');
+    const itemType = isCart ? 'PRODUCT' : ((buyModalItem?.itemType || 'DOCUMENT') as any);
+    const cartItems = isCart ? cart : undefined;
 
-    const queryParams = new URLSearchParams({
-      from: isCart ? 'cart' : 'single',
-      item: itemParam,
-      itemTitle: titleParam,
-      name: buyerName.trim(),
-      phone: buyerPhone.trim(),
-      email: buyerEmail.trim(),
-      amount: String(totalAmount),
-      type: 'DOCUMENT',
-    });
+    try {
+      const orderRes = await PaymentService.createPayUOrder({
+        itemId,
+        itemType,
+        itemTitle,
+        amount: totalAmount,
+        cartItems,
+        participantName: buyerName.trim(),
+        email: buyerEmail.trim() || undefined,
+        phone: buyerPhone.trim(),
+      });
 
-    setTimeout(() => {
-      setIsProceeding(false);
       setBuyModalItem(null);
       setIsCheckingOutCart(false);
-      navigate(`/checkout?${queryParams.toString()}`);
-    }, 400);
+
+      // Redirect directly to PayU gateway — no intermediate checkout page
+      PaymentService.redirectToPayUGateway(orderRes.data.actionUrl, orderRes.data.params);
+    } catch (err: any) {
+      setIsProceeding(false);
+      alert(err.message || 'Could not connect to payment gateway. Please try again.');
+    }
   };
+
 
   // Card renderer shared between sections
   const renderItemCard = (item: PublicResourceItem) => {

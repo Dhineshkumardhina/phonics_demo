@@ -24,6 +24,8 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { ResourceService, type PublicResourceItem } from '../../services/resourceService';
+import { PaymentService } from '../../services/paymentService';
+
 
 export const HomeResourcesSection: React.FC = () => {
   const navigate = useNavigate();
@@ -165,6 +167,27 @@ export const HomeResourcesSection: React.FC = () => {
     setUtrError('');
     setJustReturnedFromUpi(false);
   };
+
+  // Directly hit PayU API and redirect to gateway (no intermediate checkout page)
+  const handleDirectPayU = async (item: PublicResourceItem, name?: string, email?: string, phone?: string) => {
+    try {
+      setIsProcessingPayment(true);
+      const orderRes = await PaymentService.createPayUOrder({
+        itemId: item.id,
+        itemType: 'DOCUMENT' as any,
+        itemTitle: item.title,
+        amount: item.price || 0,
+        participantName: name || 'Customer',
+        email: email || undefined,
+        phone: phone || '0000000000',
+      });
+      PaymentService.redirectToPayUGateway(orderRes.data.actionUrl, orderRes.data.params);
+    } catch (err: any) {
+      setIsProcessingPayment(false);
+      alert(err.message || 'Could not connect to payment gateway. Please try again.');
+    }
+  };
+
 
   // Launch customer's native UPI app (GPay / PhonePe / Paytm / BHIM)
   const handleLaunchUpiApp = (item: PublicResourceItem) => {
@@ -584,12 +607,13 @@ export const HomeResourcesSection: React.FC = () => {
                       </button>
                     ) : (
                       <button
-                        onClick={() => navigate(`/checkout?item=${encodeURIComponent(item.id)}&itemTitle=${encodeURIComponent(item.title)}&amount=${item.price}&type=DOCUMENT&method=ONLINE_GATEWAY`)}
+                        onClick={() => handleDirectPayU(item)}
                         className="flex-1 inline-flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-3 sm:px-4 rounded-xl bg-brand-yellow hover:bg-amber-400 text-brand-navy font-black text-xs shadow-md transition-all cursor-pointer hover:scale-[1.02]"
                       >
                         <CreditCard className="w-4 h-4 text-brand-navy" />
                         <span>Pay ₹{item.price} via PayU</span>
                       </button>
+
                     )}
 
                     <button
@@ -928,7 +952,7 @@ export const HomeResourcesSection: React.FC = () => {
                           type="button"
                           onClick={() => {
                             setCheckoutItem(null);
-                            navigate(`/checkout?item=${encodeURIComponent(checkoutItem.id)}&itemTitle=${encodeURIComponent(checkoutItem.title)}&amount=${checkoutItem.price}&type=DOCUMENT&method=ONLINE_GATEWAY&name=${encodeURIComponent(buyerName)}&email=${encodeURIComponent(buyerEmail)}&phone=${encodeURIComponent(buyerPhone)}`);
+                            handleDirectPayU(checkoutItem, buyerName, buyerEmail, buyerPhone);
                           }}
                           className="w-full py-2.5 px-3 rounded-xl bg-brand-navy hover:bg-slate-900 text-brand-yellow font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md transition-transform hover:scale-101"
                         >
@@ -936,6 +960,7 @@ export const HomeResourcesSection: React.FC = () => {
                           <span>Continue to PayU Online Checkout</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
+
                       </div>
                     )}
 
@@ -947,19 +972,20 @@ export const HomeResourcesSection: React.FC = () => {
                       </div>
                     )}
 
-                    <div className="mt-2 text-right">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCheckoutItem(null);
-                          navigate(`/checkout?item=${encodeURIComponent(checkoutItem.id)}&itemTitle=${encodeURIComponent(checkoutItem.title)}&amount=${checkoutItem.price}&type=DOCUMENT&method=ONLINE_GATEWAY&name=${encodeURIComponent(buyerName)}&email=${encodeURIComponent(buyerEmail)}&phone=${encodeURIComponent(buyerPhone)}`);
-                        }}
-                        className="text-[11px] font-bold text-brand-orange hover:text-orange-700 inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <span>Open Dedicated Academy PayU Checkout Page</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    </div>
+                      <div className="mt-2 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCheckoutItem(null);
+                            handleDirectPayU(checkoutItem, buyerName, buyerEmail, buyerPhone);
+                          }}
+                          className="text-[11px] font-bold text-brand-orange hover:text-orange-700 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>Pay ₹{checkoutItem.price} via PayU Secure Gateway</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
+                      </div>
+
                   </div>
 
                   {/* Trust Badge */}
