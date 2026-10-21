@@ -310,7 +310,7 @@ async function handleAuthentication(
           }
         }
       }
-    } catch {
+    } catch (dbErr: any) {
       // If database query fails in production, fail closed immediately
       if (process.env.NODE_ENV === 'production') {
         res.status(503).json({
@@ -320,7 +320,8 @@ async function handleAuthentication(
         });
         return;
       }
-      console.warn(`[AUTH] Database query unavailable in local environment.`);
+      // In dev mode: log the error and fall through to dev fallback store
+      console.warn(`[AUTH] Database query failed in dev mode (falling back to dev store):`, dbErr?.message || dbErr);
     }
 
     // In local dev/test mode only: if database is not connected, check predefined test fixtures

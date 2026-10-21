@@ -77,18 +77,21 @@ export const AdminLogin: React.FC = () => {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify({ identifier: email, password: pass }),
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(15000),
     });
     const resData = await res.json();
     if (res.ok && resData.success) {
-      login(resData.user, resData.token);
+      login(resData.user, resData.accessToken || resData.token);
       setServerOnline(true);
       navigate(redirectTarget, { replace: true });
       return true;
+    } else if (res.status === 503 || res.status === 502 || res.status === 504) {
+      // DB cold-start / gateway timeout — throw so the retry loop catches it
+      throw new Error(resData.message || 'Service temporarily unavailable');
     } else {
-      // API responded but rejected credentials — no retry needed
+      // API responded with a definitive rejection (401/403) — no retry needed
       setServerError(resData.message || 'Invalid administrator credentials.');
-      return true; // "true" = got a response, stop retrying
+      return true; // stop retrying
     }
   };
 
@@ -102,20 +105,30 @@ export const AdminLogin: React.FC = () => {
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
       try {
         const done = await attemptLogin(email, pass);
-        if (done) return; // success or credential error — stop
-      } catch {
-        // Network / timeout error
+        if (done) return; // success or credential rejection — stop
+      } catch (err: any) {
+        // Network / timeout / 503 DB cold-start error — retry
+        const isServiceUnavailable = err?.message?.includes('temporarily unavailable') ||
+          err?.message?.includes('Service temporarily');
+
         if (attempt < MAX_RETRIES) {
           setRetryCount(attempt);
           setIsRetrying(true);
-          setServerOnline(false);
-          await sleep(RETRY_DELAY_MS);
+          if (!isServiceUnavailable) setServerOnline(false);
+          // Longer delay on DB cold-start errors to let Neon wake up
+          await sleep(isServiceUnavailable ? 3000 : RETRY_DELAY_MS);
           setIsRetrying(false);
         } else {
-          setServerOnline(false);
-          setServerError(
-            'Unable to reach the server after 3 attempts. Please ensure the backend is running on port 5000 and try again.'
-          );
+          if (isServiceUnavailable) {
+            setServerError(
+              'Authentication service is temporarily unavailable. Please wait a moment and try again.'
+            );
+          } else {
+            setServerOnline(false);
+            setServerError(
+              'Unable to connect to the server. Please ensure the backend is running and try again.'
+            );
+          }
         }
       }
     }
@@ -135,7 +148,8 @@ export const AdminLogin: React.FC = () => {
   const isNetworkError =
     serverError?.includes('Unable to reach') ||
     serverError?.includes('Unable to connect') ||
-    serverError?.includes('temporarily unavailable');
+    serverError?.includes('temporarily unavailable') ||
+    serverError?.includes('Unable to connect to the server');
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
