@@ -4,10 +4,16 @@
   "installCommand": "npm --prefix viji/viji_kids_academy install && npm --prefix viji/viji_kids_academy/backend install",
   "buildCommand": "npm --prefix viji/viji_kids_academy run build",
   "outputDirectory": "viji/viji_kids_academy/dist",
+  "functions": {
+    "api/index.ts": {
+      "memory": 1024,
+      "maxDuration": 15
+    }
+  },
   "rewrites": [
-    { "source": "/api", "destination": "/viji/viji_kids_academy/api/index" },
-    { "source": "/api/:path*", "destination": "/viji/viji_kids_academy/api/index" },
-    { "source": "/health/:path*", "destination": "/viji/viji_kids_academy/api/index" },
+    { "source": "/api", "destination": "/api/index" },
+    { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/health/:path*", "destination": "/api/index" },
     { "source": "/:path*", "destination": "/index.html" }
   ],
   "headers": [

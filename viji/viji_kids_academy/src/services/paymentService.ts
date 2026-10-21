@@ -259,9 +259,16 @@ export class PaymentService {
       body: JSON.stringify(payload),
     });
 
-    const json = await res.json();
+    const text = await res.text();
+    let json: any = {};
+    try {
+      if (text.trim()) json = JSON.parse(text);
+    } catch {
+      // non-JSON response body
+    }
+
     if (!res.ok) {
-      throw new Error(json.message || 'Payment submission failed.');
+      throw new Error(json.message || `Payment submission failed (${res.status}).`);
     }
 
     return json;
@@ -276,7 +283,13 @@ export class PaymentService {
     data: PaymentStatusData;
   }> {
     const res = await fetch(`/api/payments/status/${encodeURIComponent(referenceNumber)}`);
-    const json = await res.json();
+    const text = await res.text();
+    let json: any = {};
+    try {
+      if (text.trim()) json = JSON.parse(text);
+    } catch {
+      // non-JSON response body
+    }
     if (!res.ok) {
       throw new Error(json.message || 'Could not find payment status.');
     }
@@ -354,9 +367,15 @@ export class PaymentService {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const json = await res.json();
+    const text = await res.text();
+    let json: any = {};
+    try {
+      if (text.trim()) json = JSON.parse(text);
+    } catch {
+      // non-JSON response body
+    }
     if (!res.ok || !json.success) {
-      throw new Error(json.message || 'Failed to initiate PayU payment.');
+      throw new Error(json.message || `Failed to initiate PayU payment (${res.status}).`);
     }
     return json;
   }
