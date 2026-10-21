@@ -8,7 +8,7 @@
     "api/index.js": {
       "memory": 1024,
       "maxDuration": 15,
-      "includeFiles": "viji/viji_kids_academy/backend/node_modules/.prisma/**"
+      "includeFiles": "node_modules/.prisma/**"
     }
   },
   "rewrites": [

@@ -16,12 +16,19 @@ try {
 
   const fs = require('fs');
   const path = require('path');
-  const backendPrisma = path.resolve(__dirname, '../backend/node_modules/@prisma/client');
-  const rootPrisma = path.resolve(__dirname, '../node_modules/@prisma/client');
-  if (fs.existsSync(backendPrisma) && fs.existsSync(rootPrisma) && backendPrisma !== rootPrisma) {
-    fs.cpSync(backendPrisma, rootPrisma, { recursive: true, force: true });
-    console.log('Synchronized Prisma client to root node_modules.');
-  }
+  const backendPrisma = path.resolve(__dirname, '../backend/node_modules/@prisma');
+  const backendDotPrisma = path.resolve(__dirname, '../backend/node_modules/.prisma');
+
+  // Copy to frontend node_modules
+  const fePrisma = path.resolve(__dirname, '../node_modules/@prisma');
+  if (fs.existsSync(backendPrisma)) fs.cpSync(backendPrisma, fePrisma, { recursive: true, force: true });
+
+  // Copy to repository root node_modules so Vercel Serverless Function has direct access
+  const repoRootPrisma = path.resolve(__dirname, '../../../node_modules/@prisma');
+  const repoRootDotPrisma = path.resolve(__dirname, '../../../node_modules/.prisma');
+  if (fs.existsSync(backendPrisma)) fs.cpSync(backendPrisma, repoRootPrisma, { recursive: true, force: true });
+  if (fs.existsSync(backendDotPrisma)) fs.cpSync(backendDotPrisma, repoRootDotPrisma, { recursive: true, force: true });
+  console.log('Synchronized Prisma client & engines to repo root node_modules.');
 } catch (err) {
   console.warn('Notice: Prisma generation warning or locked DLL by local server. Continuing frontend bundle...');
 }
