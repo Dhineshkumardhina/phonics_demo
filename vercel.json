@@ -1,0 +1,36 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm --prefix viji/viji_kids_academy install && npm --prefix viji/viji_kids_academy/backend install",
+  "buildCommand": "npm --prefix viji/viji_kids_academy run build",
+  "outputDirectory": "viji/viji_kids_academy/dist",
+  "functions": {
+    "viji/viji_kids_academy/api/index.ts": {
+      "memory": 1024,
+      "maxDuration": 15
+    }
+  },
+  "rewrites": [
+    { "source": "/api", "destination": "/viji/viji_kids_academy/api/index" },
+    { "source": "/api/(.*)", "destination": "/viji/viji_kids_academy/api/index" },
+    { "source": "/health(.*)", "destination": "/viji/viji_kids_academy/api/index" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ]
+}
