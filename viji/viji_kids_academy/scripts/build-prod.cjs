@@ -26,6 +26,28 @@ try {
   console.warn('Notice: Prisma generation warning or locked DLL by local server. Continuing frontend bundle...');
 }
 
+console.log('Bundling serverless API handler...');
+try {
+  const fs = require('fs');
+  const path = require('path');
+  const apiDir = path.resolve(__dirname, '../../../api');
+  if (!fs.existsSync(apiDir)) {
+    fs.mkdirSync(apiDir, { recursive: true });
+  }
+
+  execSync(
+    'npx esbuild api/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=../../api/index.js --external:@prisma/client --banner:js="const path = require(\'path\'); const bm = path.resolve(__dirname, \'../viji/viji_kids_academy/backend/node_modules\'); process.env.NODE_PATH = bm; try { require(\'module\').Module._initPaths(); } catch(e){}"',
+    {
+      stdio: 'inherit',
+      cwd: path.resolve(__dirname, '..'),
+    }
+  );
+  console.log('Bundled serverless API handler to ../../api/index.js successfully.');
+} catch (bundleErr) {
+  console.warn('Notice: serverless bundling warning:', bundleErr.message);
+}
+
 console.log('Building Vite frontend bundle...');
 execSync('npx vite build', { stdio: 'inherit' });
 console.log('Production build completed successfully.');
+

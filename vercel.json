@@ -5,9 +5,10 @@
   "buildCommand": "npm --prefix viji/viji_kids_academy run build",
   "outputDirectory": "viji/viji_kids_academy/dist",
   "functions": {
-    "api/index.ts": {
+    "api/index.js": {
       "memory": 1024,
-      "maxDuration": 15
+      "maxDuration": 15,
+      "includeFiles": "viji/viji_kids_academy/backend/node_modules/.prisma/**"
     }
   },
   "rewrites": [

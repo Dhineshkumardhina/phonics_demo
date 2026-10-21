@@ -582,7 +582,7 @@ paymentRouter.post(['/payu/response', '/payu/verify'], async (req: Request, res:
       bank_ref_num,
     } = req.body as any;
 
-    const frontendUrl = (process.env.FRONTEND_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3030')).replace(/\/+$/, '');
+    const frontendUrl = (process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}` || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3030')).replace(/\/+$/, '');
 
     // 1. Verify that posted key matches merchant key
     if (key !== process.env.PAYU_MERCHANT_KEY) {

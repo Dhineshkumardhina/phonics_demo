@@ -13,6 +13,7 @@ const About = lazy(() => import('./public/pages/Placeholders').then(m => ({ defa
 const Gallery = lazy(() => import('./public/pages/Placeholders').then(m => ({ default: m.Gallery })));
 const Blog = lazy(() => import('./public/pages/Placeholders').then(m => ({ default: m.Blog })));
 const Contact = lazy(() => import('./public/pages/Placeholders').then(m => ({ default: m.Contact })));
+const CheckoutPage = lazy(() => import('./public/pages/CheckoutPage').then(m => ({ default: m.CheckoutPage })));
 
 
 // Separate Authentication Pages
@@ -202,8 +203,8 @@ function App() {
               <Route path="/study-notes" element={<PublicProductsPage />} />
               <Route path="/downloads" element={<PublicProductsPage />} />
               <Route path="/phonics-masterclass" element={<PhonicsMasterclassPage />} />
-
-              <Route path="/payment" element={<Navigate to="/phonics" replace />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/payment" element={<Navigate to="/checkout" replace />} />
               <Route path="/about" element={<About />} />
               <Route path="/programs" element={<Navigate to="/phonics" replace />} />
               <Route path="/admissions" element={<Navigate to="/phonics" replace />} />
