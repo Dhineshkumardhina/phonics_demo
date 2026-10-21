@@ -1,0 +1,4 @@
+# Vercel ignore patterns
+viji/viji_kids_academy/node_modules/
+viji/viji_kids_academy/.vercel/
+viji/viji_kids_academy/.wrangler/

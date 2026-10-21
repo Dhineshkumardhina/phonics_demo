@@ -10,6 +10,7 @@
     "build": "npm --prefix viji/viji_kids_academy run build",
     "install:all": "npm --prefix viji/viji_kids_academy install && npm --prefix viji/viji_kids_academy/backend install",
     "test": "npm --prefix viji/viji_kids_academy run test",
-    "lint": "npm --prefix viji/viji_kids_academy run lint"
+    "lint": "npm --prefix viji/viji_kids_academy run lint",
+    "deploy": "vercel --prod"
   }
 }

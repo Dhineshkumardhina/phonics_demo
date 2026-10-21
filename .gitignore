@@ -49,3 +49,6 @@ storage/
 **/storage/
 scratch/
 **/scratch/
+
+.vercel
+.env*
