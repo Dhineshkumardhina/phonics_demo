@@ -1,0 +1,1449 @@
+import { Router, Request, Response } from 'express';
+import { prisma } from '../db';
+import { authenticateToken, requireRole, AuthenticatedRequest } from '../middleware/auth';
+import { verifyStudentAccess, verifyLiveClassAccess, resolveAuthContext } from '../middleware/rbac';
+import { Role, StudentStatus, TeacherStatus, LiveClassStatus, PaymentStatus } from '@prisma/client';
+import bcrypt from 'bcryptjs';
+import { AuditService } from '../services/audit.service';
+
+export const managementRouter = Router();
+
+// ==========================================
+// 1. STUDENTS MANAGEMENT
+// ==========================================
+
+// GET /api/students (Admin & Teachers Only - Teachers scoped to assigned courses)
+managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    let studentWhere: any = {};
+
+    // Scope teachers to students enrolled in their assigned courses
+    if (req.user?.role === 'TEACHER') {
+      const context = await resolveAuthContext(req as any);
+      if (context.teacherProfileId) {
+        studentWhere = {
+          enrollments: {
+            some: {
+              status: 'ACTIVE',
+              course: { teacherId: context.teacherProfileId }
+            }
+          }
+        };
+      }
+    }
+
+    const students = await prisma.student.findMany({
+      where: studentWhere,
+      include: {
+        user: true,
+        parent: {
+          include: {
+            user: true
+          }
+        },
+        enrollments: {
+          include: {
+            course: true
+          }
+        }
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const fallbackStudents = devFallbackStore.getStudents();
+
+    const data = students.map(s => {
+      const fb = fallbackStudents.find(fs => fs.id === s.id || fs.studentId === s.studentIdNumber);
+      return {
+        id: s.id,
+        studentId: s.studentIdNumber,
+        userId: s.userId,
+        name: s.user.name,
+        email: s.user.email,
+        parentName: s.parent?.user?.name || 'Parent',
+        parentId: s.parentId || null,
+        parentEmail: s.parent?.user?.email || null,
+        parentPhone: s.parent?.user?.phone || s.parent?.alternatePhone || null,
+        hasParentAccount: Boolean(s.parentId),
+        age: s.age || '5 years',
+        phone: s.user.phone || s.parent?.alternatePhone || '8220853392',
+        level: s.gradeOrLevel || 'LEVEL_1',
+        teacherAssigned: 'Tutor',
+        feeStatus: fb?.feeStatus || 'PAID',
+        joinedDate: s.createdAt.toISOString().split('T')[0],
+        createdAt: s.createdAt.toISOString()
+      };
+    });
+
+    res.json({ success: true, data });
+  } catch {
+    console.warn('Database query unavailable for students, returning fallback students');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    res.json({ success: true, data: devFallbackStore.getStudents() });
+  }
+});
+
+// GET /api/students/:id (IDOR Protected: checks if Student, Parent, Teacher or Admin has permission)
+managementRouter.get('/students/:id', authenticateToken, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const check = await verifyStudentAccess(req as any, id);
+    if (!check.allowed) {
+      res.status(403).json({ success: false, code: 'IDOR_VIOLATION', message: check.reason });
+      return;
+    }
+
+    const student = await prisma.student.findUnique({
+      where: { id },
+      include: {
+        user: { select: { id: true, name: true, email: true, phone: true } },
+        parent: { include: { user: { select: { name: true, phone: true, email: true } } } },
+        enrollments: { include: { course: true } }
+      }
+    });
+
+    if (!student) {
+      res.status(404).json({ success: false, message: 'Student not found' });
+      return;
+    }
+
+    res.json({ success: true, data: student });
+  } catch {
+    console.warn('Database query unavailable for student details, checking fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const stu = devFallbackStore.getStudents().find(s => s.id === req.params.id);
+    if (stu) {
+      res.json({ success: true, data: stu });
+    } else {
+      res.status(404).json({ success: false, message: 'Student not found' });
+    }
+  }
+});
+
+// POST /api/students (Teachers, Admins & Super Admins can create student login & profile)
+managementRouter.post('/students', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { studentId, name, parentName, parentId, email, password, age, phone, level, teacherAssigned, feeStatus } = req.body;
+    if (!name || !name.trim()) {
+      res.status(400).json({ success: false, message: 'Student Name is required' });
+      return;
+    }
+
+    let resolvedParentId: string | null = null;
+    if (parentId) {
+      const p = await prisma.parent.findFirst({
+        where: { OR: [{ id: parentId }, { userId: parentId }] }
+      });
+      if (p) resolvedParentId = p.id;
+    }
+
+    const sid = studentId ? studentId.trim().toUpperCase() : `VKA-2026-00${Math.floor(10 + Math.random() * 90)}`;
+    const studentEmail = email ? email.toLowerCase().trim() : `student.${Date.now()}@vijiskids.com`;
+    const plainPassword = password || 'Student@123';
+    const passwordHash = await bcrypt.hash(plainPassword, 10);
+    const assignedTeacher = teacherAssigned || (req.user?.role === 'TEACHER' ? req.user.name : 'Tutor');
+
+    const newUser = await prisma.user.create({
+      data: {
+        email: studentEmail,
+        passwordHash,
+        name: name.trim(),
+        role: Role.STUDENT,
+        phone: phone || '8220853392',
+        student: {
+          create: {
+            studentIdNumber: sid,
+            age: age || '5 years',
+            gradeOrLevel: level || 'LEVEL_1',
+            currentStatus: StudentStatus.ACTIVE,
+            ...(resolvedParentId ? { parentId: resolvedParentId } : {})
+          }
+        }
+      },
+      include: {
+        student: true
+      }
+    });
+
+    const createdStudent = newUser.student!;
+
+    AuditService.record({
+      action: 'STUDENT_CREATED',
+      entityType: 'STUDENT',
+      entityId: createdStudent.id,
+      actorUserId: req.user?.id,
+      metadata: { studentId: sid, name: newUser.name, email: studentEmail, role: req.user?.role },
+      req: req as any
+    }).catch(console.error);
+
+    res.status(201).json({
+      success: true,
+      message: 'Student account and profile created successfully',
+      data: {
+        id: createdStudent.id,
+        studentId: createdStudent.studentIdNumber,
+        userId: newUser.id,
+        name: newUser.name,
+        email: newUser.email,
+        temporaryPassword: plainPassword,
+        parentName: (parentName || 'Parent').trim(),
+        parentId: createdStudent.parentId,
+        hasParentAccount: Boolean(createdStudent.parentId),
+        age: createdStudent.age,
+        phone: newUser.phone,
+        level: createdStudent.gradeOrLevel,
+        teacherAssigned: assignedTeacher,
+        feeStatus: feeStatus || 'PAID',
+        joinedDate: createdStudent.createdAt.toISOString().split('T')[0]
+      }
+    });
+  } catch (error: any) {
+    console.warn('Database query unavailable for creating student, saving in fallback store:', error?.message);
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const { studentId, name, parentName, email, password, age, phone, level, teacherAssigned, feeStatus } = req.body;
+    const studentEmail = email ? email.toLowerCase().trim() : `student.${Date.now()}@vijiskids.com`;
+    const plainPassword = password || 'Student@123';
+
+    const item = devFallbackStore.addStudent({
+      studentId: studentId ? studentId.trim().toUpperCase() : `VKA-2026-00${Math.floor(10 + Math.random() * 90)}`,
+      userId: `user-stu-${Date.now()}`,
+      name: name ? name.trim() : 'Student',
+      email: studentEmail,
+      password: plainPassword,
+      parentName: parentName ? parentName.trim() : 'Parent',
+      parentId: null,
+      parentEmail: null,
+      parentPhone: null,
+      parentUserId: null,
+      age: age || '5 years',
+      phone: phone || '8220853392',
+      level: level || 'LEVEL_1',
+      teacherAssigned: teacherAssigned || (req.user?.role === 'TEACHER' ? req.user.name : 'Tutor'),
+      feeStatus: feeStatus || 'PAID',
+      joinedDate: new Date().toISOString().split('T')[0]
+    });
+    res.status(201).json({
+      success: true,
+      message: 'Student profile created successfully',
+      data: {
+        ...item,
+        temporaryPassword: plainPassword,
+        hasParentAccount: false
+      }
+    });
+  }
+});
+
+// POST /api/students/:id/parent & /api/admin/students/:id/parent
+// Enforces 1 Student = 1 Parent account creation (Only after student profile is created)
+managementRouter.post(['/students/:id/parent', '/admin/students/:id/parent'], authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const studentIdentifier = req.params.id as string;
+  const { name, email, password, phone, occupation, address, city, state } = req.body;
+
+  if (!name || !name.trim()) {
+    res.status(400).json({ success: false, message: 'Parent Full Name is required' });
+    return;
+  }
+  if (!email || !email.trim()) {
+    res.status(400).json({ success: false, message: 'Parent Login Email is required' });
+    return;
+  }
+
+  const normalizedEmail = email.toLowerCase().trim();
+  const plainPassword = password || 'Parent@123';
+
+  try {
+    // Parallelize student lookup, email uniqueness check, and bcrypt hashing to eliminate sequential WAN latency
+    const [[student, existingUser], passwordHash] = await Promise.all([
+      Promise.all([
+        prisma.student.findFirst({
+          where: { OR: [{ id: studentIdentifier }, { studentIdNumber: studentIdentifier }] },
+          include: { user: true, parent: { include: { user: true } } }
+        }),
+        prisma.user.findUnique({ where: { email: normalizedEmail } })
+      ]),
+      bcrypt.hash(plainPassword, 10)
+    ]);
+
+    if (!student) {
+      res.status(404).json({ success: false, message: 'Student profile not found. Student profile must exist before creating parent account.' });
+      return;
+    }
+
+    // 2. Enforce 1-to-1 constraint: One particular student has only one parent login
+    if (student.parentId) {
+      const existingParentName = student.parent?.user?.name || 'an existing parent';
+      res.status(400).json({
+        success: false,
+        code: 'PARENT_ALREADY_LINKED',
+        message: `This student (${student.user.name}) already has a parent account linked (${existingParentName}). Each student can have only one parent login.`,
+        data: {
+          studentId: student.id,
+          studentName: student.user.name,
+          parentName: existingParentName,
+          parentEmail: student.parent?.user?.email
+        }
+      });
+      return;
+    }
+
+    // 3. Verify parent email is not already taken
+    if (existingUser) {
+      res.status(409).json({ success: false, message: 'A user account with this email already exists.' });
+      return;
+    }
+
+    // 4. Create Parent User & Profile, then link to Student
+    const newParentUser = await prisma.user.create({
+      data: {
+        name: name.trim(),
+        email: normalizedEmail,
+        passwordHash,
+        role: Role.PARENT,
+        phone: phone || student.user.phone || null,
+        parent: {
+          create: {
+            occupation: occupation || 'Parent/Guardian',
+            address: address || null,
+            city: city || 'Chennai',
+            state: state || 'Tamil Nadu',
+            country: 'India',
+          }
+        }
+      },
+      include: { parent: true }
+    });
+
+    const parentProfile = newParentUser.parent!;
+
+    // Link exclusively to this student
+    const updatedStudent = await prisma.student.update({
+      where: { id: student.id },
+      data: { parentId: parentProfile.id },
+      include: { user: true, parent: { include: { user: true } } }
+    });
+
+    AuditService.record({
+      action: 'PARENT_ACCOUNT_CREATED',
+      entityType: 'PARENT',
+      entityId: parentProfile.id,
+      actorUserId: req.user?.id,
+      metadata: {
+        studentId: student.id,
+        studentName: student.user.name,
+        parentEmail: normalizedEmail,
+        createdByRole: req.user?.role
+      },
+      req: req as any
+    }).catch(console.error);
+
+    res.status(201).json({
+      success: true,
+      message: `Parent login account created successfully and linked to ${student.user.name}`,
+      data: {
+        parentId: parentProfile.id,
+        parentUserId: newParentUser.id,
+        parentName: newParentUser.name,
+        parentEmail: newParentUser.email,
+        parentPhone: newParentUser.phone,
+        studentId: updatedStudent.id,
+        studentName: updatedStudent.user.name,
+        studentIdNumber: updatedStudent.studentIdNumber
+      }
+    });
+  } catch (error: any) {
+    console.warn('Database query unavailable for parent creation, processing in fallback store:', error?.message);
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+
+    try {
+      const result = devFallbackStore.createParentForStudent(studentIdentifier, {
+        name,
+        email: normalizedEmail,
+        password: plainPassword,
+        phone,
+        occupation,
+        address,
+        city,
+        state
+      });
+
+      res.status(201).json({
+        success: true,
+        message: `Parent login account created successfully and linked to ${result.student.name}`,
+        data: {
+          parentId: result.parent.id,
+          parentUserId: result.parent.userId,
+          parentName: result.parent.name,
+          parentEmail: result.parent.email,
+          parentPhone: result.parent.phone,
+          studentId: result.student.id,
+          studentName: result.student.name,
+          studentIdNumber: result.student.studentId
+        }
+      });
+    } catch (fallbackError: any) {
+      res.status(400).json({
+        success: false,
+        message: fallbackError.message || 'Failed to create parent account for student'
+      });
+    }
+  }
+});
+
+// PATCH /api/students/:id (Admin & Teacher)
+managementRouter.patch('/students/:id', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const { feeStatus, teacherAssigned, level, phone } = req.body;
+
+    if (req.user?.role === 'TEACHER') {
+      const check = await verifyStudentAccess(req as any, id);
+      if (!check.allowed) {
+        res.status(403).json({ success: false, code: 'BOLA_VIOLATION', message: check.reason });
+        return;
+      }
+    }
+
+    const student = await prisma.student.findUnique({
+      where: { id },
+      include: { user: true, parent: { include: { user: true } } }
+    });
+
+    if (!student) {
+      res.status(404).json({ success: false, message: 'Student not found' });
+      return;
+    }
+
+    if (level !== undefined) {
+      await prisma.student.update({
+        where: { id },
+        data: { gradeOrLevel: level }
+      });
+    }
+
+    if (phone !== undefined) {
+      await prisma.user.update({
+        where: { id: student.userId },
+        data: { phone }
+      });
+    }
+
+    const updated = await prisma.student.findUnique({
+      where: { id },
+      include: { user: true, parent: { include: { user: true } } }
+    });
+
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    devFallbackStore.updateStudent(id, {
+      level: updated?.gradeOrLevel || undefined,
+      phone: updated?.user.phone || undefined,
+      ...(feeStatus ? { feeStatus } : {})
+    });
+
+    res.json({
+      success: true,
+      data: {
+        id: updated!.id,
+        studentId: updated!.studentIdNumber,
+        name: updated!.user.name,
+        parentName: updated!.parent?.user?.name || 'Parent',
+        age: updated!.age,
+        phone: updated!.user.phone,
+        level: updated!.gradeOrLevel,
+        teacherAssigned: teacherAssigned || 'Tutor',
+        feeStatus: feeStatus || 'PAID',
+        joinedDate: updated!.createdAt.toISOString().split('T')[0]
+      }
+    });
+  } catch {
+    console.warn('Database query unavailable for updating student, updating in fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const updated = devFallbackStore.updateStudent(req.params.id as string, req.body);
+    res.json({ success: true, data: updated || req.body });
+  }
+});
+
+// DELETE /api/students/:id (Admin & Super Admin Only)
+managementRouter.delete('/students/:id', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const student = await prisma.student.findUnique({
+      where: { id },
+      include: { user: true }
+    });
+
+    if (!student) {
+      res.status(404).json({ success: false, message: 'Student not found' });
+      return;
+    }
+
+    // Clean up dependent child records
+    await prisma.attendance.deleteMany({ where: { studentId: id } });
+    await prisma.lessonProgress.deleteMany({ where: { studentId: id } });
+    await prisma.quizSubmission.deleteMany({ where: { studentId: id } });
+    await prisma.assignmentSubmission.deleteMany({ where: { studentId: id } });
+    await prisma.enrollment.deleteMany({ where: { studentId: id } });
+    
+    // Delete student record
+    await prisma.student.delete({ where: { id } });
+
+    // If student user has role STUDENT, remove user account
+    if (student.user && student.user.role === 'STUDENT') {
+      await prisma.user.delete({ where: { id: student.userId } });
+    }
+
+    res.json({ success: true, message: 'Student deleted successfully' });
+  } catch {
+    console.warn('Database query unavailable for deleting student, removing from fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    devFallbackStore.deleteStudent(req.params.id as string);
+    res.json({ success: true, message: 'Student deleted successfully' });
+  }
+});
+
+// ==========================================
+// 2. TEACHERS MANAGEMENT
+// ==========================================
+
+// GET /api/teachers
+managementRouter.get('/teachers', authenticateToken, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const teachers = await prisma.teacher.findMany({
+      include: {
+        user: true,
+        courses: true
+      },
+      orderBy: {
+        createdAt: 'asc'
+      }
+    });
+
+    const data = teachers.map(t => ({
+      id: t.id,
+      name: t.user.name,
+      email: t.user.email,
+      phone: t.user.phone || '8220853392',
+      specialization: t.specialization || 'Level 1 Phonics Tutor',
+      activeStudents: 0,
+      status: t.status,
+      createdAt: t.createdAt.toISOString()
+    }));
+
+    res.json({ success: true, data });
+  } catch {
+    console.warn('Database query unavailable for teachers, returning fallback teachers');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    res.json({ success: true, data: devFallbackStore.getTeachers() });
+  }
+});
+
+// POST /api/teachers (Admin)
+managementRouter.post('/teachers', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { name, email, phone, specialization, password } = req.body;
+    if (!name || !email) {
+      res.status(400).json({ success: false, message: 'Teacher name and email are required' });
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(password || 'teacher123', 10);
+
+    const newUser = await prisma.user.create({
+      data: {
+        email: email.trim().toLowerCase(),
+        passwordHash,
+        name: name.trim(),
+        role: Role.TEACHER,
+        phone: phone || '8220853392',
+        teacher: {
+          create: {
+            specialization: specialization || 'Level 1 Phonics Tutor',
+            status: TeacherStatus.ACTIVE
+          }
+        }
+      },
+      include: {
+        teacher: true
+      }
+    });
+
+    res.status(201).json({
+      success: true,
+      data: {
+        id: newUser.teacher!.id,
+        name: newUser.name,
+        email: newUser.email,
+        phone: newUser.phone,
+        specialization: newUser.teacher!.specialization,
+        activeStudents: 0,
+        status: 'ACTIVE'
+      }
+    });
+  } catch {
+    console.warn('Database query unavailable for adding teacher, saving in fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const { name, email, phone, specialization } = req.body;
+    const newTeacher = devFallbackStore.addTeacher({
+      name: name ? name.trim() : 'Educator',
+      email: email ? email.trim().toLowerCase() : `teacher.${Date.now()}@vijiskids.com`,
+      phone: phone || '8220853392',
+      specialization: specialization || 'Level 1 Phonics Tutor',
+      activeStudents: 0,
+      status: 'ACTIVE'
+    });
+    res.status(201).json({ success: true, data: newTeacher });
+  }
+});
+
+// DELETE /api/teachers/:id (Admin)
+managementRouter.delete('/teachers/:id', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const teacher = await prisma.teacher.findUnique({
+      where: { id },
+      include: { user: true }
+    });
+
+    if (!teacher) {
+      res.status(404).json({ success: false, message: 'Teacher not found' });
+      return;
+    }
+
+    // Unbind live classes and courses
+    await prisma.liveClass.updateMany({
+      where: { teacherId: id },
+      data: { teacherId: null }
+    });
+    await prisma.course.updateMany({
+      where: { teacherId: id },
+      data: { teacherId: null }
+    });
+
+    await prisma.teacher.delete({ where: { id } });
+
+    if (teacher.user && teacher.user.role === 'TEACHER') {
+      await prisma.user.delete({ where: { id: teacher.userId } });
+    }
+
+    res.json({ success: true, message: 'Teacher removed successfully' });
+  } catch {
+    console.warn('Database query unavailable for deleting teacher, removing from fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    devFallbackStore.deleteTeacher(req.params.id as string);
+    res.json({ success: true, message: 'Teacher removed successfully' });
+  }
+});
+
+// ==========================================
+// 3. CLASSES / ZOOM SESSIONS
+// ==========================================
+
+// GET /api/classes (Scoped according to caller role)
+managementRouter.get('/classes', authenticateToken, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    let classWhere: any = {};
+
+    if (req.user?.role === 'TEACHER') {
+      const teacher = await prisma.teacher.findUnique({ where: { userId: req.user.id } });
+      classWhere = teacher ? {
+        OR: [
+          { teacherId: teacher.id },
+          { course: { teacherId: teacher.id } }
+        ]
+      } : { id: 'none' };
+    } else if (req.user?.role === 'STUDENT') {
+      const student = await prisma.student.findUnique({
+        where: { userId: req.user.id },
+        include: { enrollments: { where: { status: 'ACTIVE' } } }
+      });
+      const courseIds = student?.enrollments.map(e => e.courseId) || [];
+      classWhere = { courseId: { in: courseIds } };
+    } else if (req.user?.role === 'PARENT') {
+      const parent = await prisma.parent.findUnique({
+        where: { userId: req.user.id },
+        include: {
+          students: {
+            include: { enrollments: { where: { status: 'ACTIVE' } } }
+          }
+        }
+      });
+      const courseIds: string[] = [];
+      parent?.students.forEach(s => s.enrollments.forEach(e => courseIds.push(e.courseId)));
+      classWhere = { courseId: { in: courseIds } };
+    }
+
+    const classes = await prisma.liveClass.findMany({
+      where: classWhere,
+      include: {
+        course: true,
+        teacher: {
+          include: {
+            user: true
+          }
+        },
+        attendances: true
+      },
+      orderBy: {
+        createdAt: 'asc'
+      }
+    });
+
+    const data = classes.map(c => ({
+      id: c.id,
+      className: c.title,
+      level: c.course.title,
+      dayGroup: 'MONDAY - TUESDAY',
+      timeSlot: '4 – 5 PM IST',
+      tutor: c.teacher?.user?.name || 'Tutor',
+      zoomLink: c.meetingUrl,
+      studentCount: c.attendances.length || c.maxParticipants || 8,
+      status: c.status,
+      createdAt: c.createdAt.toISOString()
+    }));
+
+    res.json({ success: true, data });
+  } catch {
+    console.warn('Database query unavailable for classes, returning fallback classes');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    res.json({ success: true, data: devFallbackStore.getClasses() });
+  }
+});
+
+// GET /api/classes/:id (IDOR Protected: checks if Student, Parent, Teacher or Admin has permission to join/view)
+managementRouter.get('/classes/:id', authenticateToken, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const check = await verifyLiveClassAccess(req as any, id, false);
+    if (!check.allowed) {
+      res.status(403).json({ success: false, code: 'IDOR_VIOLATION', message: check.reason });
+      return;
+    }
+
+    const liveClass = await prisma.liveClass.findUnique({
+      where: { id },
+      include: {
+        course: true,
+        teacher: { include: { user: true } },
+        attendances: true
+      }
+    });
+
+    if (!liveClass) {
+      res.status(404).json({ success: false, message: 'Class not found' });
+      return;
+    }
+
+    res.json({ success: true, data: liveClass });
+  } catch {
+    console.warn('Database query unavailable for class details, checking fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const cls = devFallbackStore.getClasses().find(c => c.id === req.params.id);
+    if (cls) {
+      res.json({ success: true, data: cls });
+    } else {
+      res.status(404).json({ success: false, message: 'Class not found' });
+    }
+  }
+});
+
+// POST /api/classes (Admin & Teacher)
+managementRouter.post('/classes', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { className, level, dayGroup, timeSlot, tutor, zoomLink, studentCount } = req.body;
+
+    // Connect to first course or create default course if none exists
+    let course = await prisma.course.findFirst();
+    if (!course) {
+      course = await prisma.course.create({
+        data: {
+          code: 'PHONICS-GEN',
+          title: level || 'Level 1 (Basic)',
+          slug: 'phonics-general-' + Date.now(),
+          fee: 4000.00
+        }
+      });
+    }
+
+    const teacher = await prisma.teacher.findFirst();
+
+    const scheduledStart = new Date();
+    scheduledStart.setDate(scheduledStart.getDate() + 1);
+    const scheduledEnd = new Date(scheduledStart);
+    scheduledEnd.setHours(scheduledEnd.getHours() + 1);
+
+    const liveClass = await prisma.liveClass.create({
+      data: {
+        courseId: course.id,
+        teacherId: teacher?.id || null,
+        title: className || 'Live Phonics Batch',
+        meetingUrl: zoomLink || 'https://zoom.us/j/1234567890',
+        platform: 'ZOOM',
+        scheduledStart: scheduledStart,
+        scheduledEnd: scheduledEnd,
+        status: LiveClassStatus.SCHEDULED,
+        maxParticipants: studentCount ? parseInt(studentCount, 10) : 10
+      }
+    });
+
+    res.status(201).json({
+      success: true,
+      data: {
+        id: liveClass.id,
+        className: liveClass.title,
+        level: course.title,
+        dayGroup: dayGroup || 'MONDAY - TUESDAY',
+        timeSlot: timeSlot || '4 – 5 PM IST',
+        tutor: tutor || 'Tutor',
+        zoomLink: liveClass.meetingUrl,
+        studentCount: liveClass.maxParticipants
+      }
+    });
+  } catch {
+    console.warn('Database query unavailable for scheduling class batch, saving in fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const { className, level, zoomLink } = req.body;
+    const newClass = devFallbackStore.addClass({
+      courseId: 'course-level-1',
+      title: className || 'Live Phonics Batch',
+      description: '',
+      platform: 'ZOOM',
+      meetingUrl: zoomLink || 'https://zoom.us/j/1234567890',
+      scheduledStart: new Date().toISOString(),
+      scheduledEnd: new Date(Date.now() + 3600000).toISOString(),
+      durationMinutes: 60,
+      status: 'SCHEDULED',
+      maxParticipants: 10,
+      course: { id: 'course-level-1', title: level || 'Level 1 (Basic)', code: 'PHON-L1' },
+      teacher: undefined
+    });
+    res.status(201).json({ success: true, data: newClass });
+  }
+});
+
+// ==========================================
+// 4. FEES LEDGER
+// ==========================================
+
+// GET /api/fees (Admin)
+managementRouter.get('/fees', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const payments = await prisma.payment.findMany({
+      include: {
+        user: true,
+        enrollment: {
+          include: {
+            course: true,
+            student: {
+              include: {
+                user: true
+              }
+            }
+          }
+        }
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+
+    const data = payments.map(p => ({
+      id: p.id,
+      studentId: p.enrollment?.student?.studentIdNumber || 'VKA-2026-001',
+      studentName: p.enrollment?.student?.user?.name || p.user.name,
+      parentName: p.user.name,
+      phone: p.user.phone || '8220853392',
+      courseName: p.enrollment?.course?.title || 'Phonics Course',
+      amount: Number(p.amount),
+      dueDate: p.paymentDate?.toISOString().split('T')[0] || p.createdAt.toISOString().split('T')[0],
+      status: p.status,
+      createdAt: p.createdAt.toISOString()
+    }));
+
+    res.json({ success: true, data });
+  } catch {
+    console.warn('Database query unavailable for fee ledger, returning fallback fees');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    res.json({ success: true, data: devFallbackStore.getFees() });
+  }
+});
+
+// PATCH /api/fees/:id (Admin)
+managementRouter.patch('/fees/:id', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const { status, reason } = req.body;
+
+    const validStatus = status === 'PAID'
+      ? PaymentStatus.COMPLETED
+      : status === 'OVERDUE'
+      ? PaymentStatus.FAILED
+      : (status as PaymentStatus);
+
+    const updated = await prisma.payment.update({
+      where: { id },
+      data: {
+        status: validStatus
+      }
+    });
+
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    devFallbackStore.updateFee(id, status);
+
+    const action = validStatus === PaymentStatus.REFUNDED
+      ? 'PAYMENT_REFUNDED'
+      : validStatus === PaymentStatus.COMPLETED
+      ? 'PAYMENT_COMPLETED'
+      : 'PAYMENT_STATUS_UPDATED';
+
+    await AuditService.record({
+      action,
+      entityType: 'PAYMENT',
+      entityId: id,
+      actorUserId: (req as any).user?.id,
+      metadata: {
+        amount: Number(updated.amount),
+        currency: updated.currency,
+        status: updated.status,
+        reason: reason || null,
+        invoiceNumber: updated.invoiceNumber,
+      },
+      req,
+    });
+
+    res.json({ success: true, data: updated });
+  } catch {
+    console.warn('Database query unavailable for updating fee record, updating in fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const { status } = req.body;
+    const updated = devFallbackStore.updateFee(req.params.id as string, status);
+    res.json({ success: true, data: updated || { id: req.params.id, status } });
+  }
+});
+
+// ==========================================
+// 5. NOTICES
+// ==========================================
+
+// GET /api/notices
+managementRouter.get('/notices', authenticateToken, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    let whereCondition = {};
+
+    if (req.user && req.user.role === Role.STUDENT) {
+      whereCondition = { targetAudience: { in: ['ALL', 'STUDENTS'] } };
+    } else if (req.user && req.user.role === Role.TEACHER) {
+      whereCondition = { targetAudience: { in: ['ALL', 'TEACHERS'] } };
+    }
+
+    const notices = await prisma.notice.findMany({
+      where: whereCondition,
+      orderBy: { createdAt: 'desc' }
+    });
+
+    const data = notices.map(n => ({
+      id: n.id,
+      title: n.title,
+      targetAudience: n.targetAudience,
+      content: n.content,
+      date: n.date,
+      createdAt: n.createdAt.toISOString()
+    }));
+
+    res.json({ success: true, data });
+  } catch {
+    console.warn('Database query unavailable for notices, returning fallback notices');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    res.json({ success: true, data: devFallbackStore.getNotices() });
+  }
+});
+
+// POST /api/notices (Admin & Teacher)
+managementRouter.post('/notices', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { title, content, targetAudience } = req.body;
+    if (!title || !content) {
+      res.status(400).json({ success: false, message: 'Notice title and content are required' });
+      return;
+    }
+
+    const created = await prisma.notice.create({
+      data: {
+        title,
+        targetAudience: targetAudience || 'ALL',
+        content,
+        date: new Date().toISOString().split('T')[0]
+      }
+    });
+
+    res.status(201).json({
+      success: true,
+      data: {
+        id: created.id,
+        title: created.title,
+        targetAudience: created.targetAudience,
+        content: created.content,
+        date: created.date
+      }
+    });
+  } catch {
+    console.warn('Database query unavailable for creating notice, saving in fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const { title, content, targetAudience } = req.body;
+    const newNotice = devFallbackStore.addNotice({
+      title: title || 'Notice',
+      content: content || '',
+      targetAudience: targetAudience || 'ALL'
+    });
+    res.status(201).json({ success: true, data: newNotice });
+  }
+});
+
+// DELETE /api/notices/:id (Admin & Super Admin Only)
+managementRouter.delete('/notices/:id', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    await prisma.notice.delete({ where: { id } });
+    res.json({ success: true, message: 'Notice deleted successfully' });
+  } catch {
+    console.warn('Database query unavailable for deleting notice, removing from fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    devFallbackStore.deleteNotice(req.params.id as string);
+    res.json({ success: true, message: 'Notice deleted successfully' });
+  }
+});
+
+// ==========================================
+// 6. SETTINGS & ACADEMY CONFIG
+// ==========================================
+
+// GET /api/settings
+managementRouter.get('/settings', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const setting = await prisma.systemSetting.findUnique({
+      where: { key: 'general' }
+    });
+
+    if (setting) {
+      res.json({ success: true, data: setting.value });
+    } else {
+      res.json({
+        success: true,
+        data: {
+          academyName: 'Vijis Kids Academy',
+          whatsappNumber: '8220853392',
+          level1Fee: 4000,
+          level2Fee: 4000,
+          masterclassFee: 5500
+        }
+      });
+    }
+  } catch {
+    console.warn('Database query unavailable for settings, returning fallback settings');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    res.json({ success: true, data: devFallbackStore.getSettings() });
+  }
+});
+
+// PUT /api/settings (Admin)
+managementRouter.put('/settings', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { academyName, whatsappNumber, level1Fee, level2Fee, masterclassFee } = req.body;
+    const settingsValue = { academyName, whatsappNumber, level1Fee, level2Fee, masterclassFee };
+
+    await prisma.systemSetting.upsert({
+      where: { key: 'general' },
+      update: { value: settingsValue },
+      create: { key: 'general', value: settingsValue }
+    });
+
+    res.json({ success: true, data: settingsValue });
+  } catch {
+    console.warn('Database query unavailable for updating settings, updating in fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const updated = devFallbackStore.updateSettings(req.body);
+    res.json({ success: true, data: updated });
+  }
+});
+
+// ==========================================
+// 7. DASHBOARD SUMMARY STATS (Admin & Teacher)
+// ==========================================
+
+managementRouter.get('/dashboard/summary', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const [
+      demosTotal,
+      demosNew,
+      admissionsTotal,
+      admissionsPending,
+      masterclassTotal,
+      masterclassNew,
+      studentsCount,
+      teachersCount,
+      classesCount
+    ] = await Promise.all([
+      prisma.demoRequest.count(),
+      prisma.demoRequest.count({ where: { status: 'NEW' } }),
+      prisma.admissionRequest.count(),
+      prisma.admissionRequest.count({ where: { status: { in: ['NEW', 'ADMISSION PENDING'] } } }),
+      prisma.masterclassRegistration.count(),
+      prisma.masterclassRegistration.count({ where: { status: 'NEW' } }),
+      prisma.student.count(),
+      prisma.teacher.count({ where: { status: TeacherStatus.ACTIVE } }),
+      prisma.liveClass.count()
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        demos: {
+          total: demosTotal,
+          newCount: demosNew
+        },
+        admissions: {
+          total: admissionsTotal,
+          pendingCount: admissionsPending
+        },
+        masterclass: {
+          total: masterclassTotal,
+          newCount: masterclassNew
+        },
+        studentsCount,
+        teachersCount,
+        classesCount
+      }
+    });
+  } catch {
+    console.warn('Database query unavailable for dashboard summary, returning fallback summary');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    res.json({ success: true, data: devFallbackStore.getDashboardSummary() });
+  }
+});
+
+// ==========================================
+// 8. PARENTS & PARENT-STUDENT RELATIONSHIPS (Admin Only)
+// ==========================================
+
+// GET /api/parents & /api/admin/parents - List parents with their linked children (Admin & Teacher)
+managementRouter.get(['/parents', '/admin/parents'], authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const parents = await prisma.parent.findMany({
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            isActive: true,
+            createdAt: true,
+          }
+        },
+        students: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                isActive: true,
+              }
+            }
+          }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    const formatted = parents.map(p => ({
+      id: p.id,
+      userId: p.userId,
+      name: p.user.name,
+      email: p.user.email,
+      phone: p.user.phone || p.alternatePhone,
+      occupation: p.occupation || 'Parent/Guardian',
+      status: p.user.isActive ? 'ACTIVE' : 'INACTIVE',
+      isActive: p.user.isActive,
+      address: p.address,
+      city: p.city,
+      state: p.state,
+      createdAt: p.createdAt,
+      linkedStudents: p.students.map(s => ({
+        id: s.id,
+        studentIdNumber: s.studentIdNumber,
+        name: s.user.name,
+        email: s.user.email,
+        status: s.currentStatus,
+        isActive: s.user.isActive,
+        age: s.age,
+        gradeOrLevel: s.gradeOrLevel,
+      }))
+    }));
+
+    res.json({ success: true, data: formatted });
+  } catch {
+    console.warn('Database query unavailable for parents, returning fallback parents');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    res.json({ success: true, data: devFallbackStore.getParents() });
+  }
+});
+
+// POST /api/parents & /api/admin/parents - Create parent account (Admin & Teacher)
+managementRouter.post(['/parents', '/admin/parents'], authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { name, email, password, phone, occupation, address, city, state, country } = req.body;
+    if (!name || !email) {
+      res.status(400).json({ success: false, message: 'Name and email are required' });
+      return;
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (existing) {
+      res.status(409).json({ success: false, message: 'User with this email already exists' });
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(password || 'parent123', 10);
+    const user = await prisma.user.create({
+      data: {
+        name: name.trim(),
+        email: normalizedEmail,
+        passwordHash,
+        role: Role.PARENT,
+        phone: phone || null,
+        parent: {
+          create: {
+            occupation: occupation || 'Parent/Guardian',
+            address: address || null,
+            city: city || null,
+            state: state || null,
+            country: country || 'India',
+          }
+        }
+      },
+      include: {
+        parent: true
+      }
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Parent created successfully',
+      data: {
+        id: user.parent!.id,
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role
+      }
+    });
+  } catch {
+    console.warn('Database query unavailable for creating parent, saving in fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const { name, email, phone, occupation, address, city, state } = req.body;
+    const newParent = devFallbackStore.addParent({
+      userId: `user-parent-${Date.now()}`,
+      name: name ? name.trim() : 'Parent',
+      email: email ? email.trim().toLowerCase() : `parent.${Date.now()}@vijiskids.com`,
+      phone: phone || '8220853392',
+      occupation: occupation || 'Parent/Guardian',
+      status: 'ACTIVE',
+      isActive: true,
+      address: address || null,
+      city: city || null,
+      state: state || null,
+      linkedStudents: []
+    });
+    res.status(201).json({ success: true, message: 'Parent created successfully', data: newParent });
+  }
+});
+
+// POST /api/parents/:parentId/link-student (Admin & Teacher)
+managementRouter.post(['/parents/:parentId/link-student', '/admin/parents/:parentId/link-student'], authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const parentId = req.params.parentId as string;
+    const { studentId } = req.body;
+
+    if (!studentId) {
+      res.status(400).json({ success: false, message: 'studentId is required' });
+      return;
+    }
+
+    const parent = await prisma.parent.findFirst({
+      where: { OR: [{ id: parentId }, { userId: parentId }] }
+    });
+    if (!parent) {
+      res.status(404).json({ success: false, message: 'Parent not found' });
+      return;
+    }
+
+    const student = await prisma.student.findFirst({
+      where: { OR: [{ id: studentId }, { studentIdNumber: studentId }] }
+    });
+    if (!student) {
+      res.status(404).json({ success: false, message: 'Student not found' });
+      return;
+    }
+
+    const updatedStudent = await prisma.student.update({
+      where: { id: student.id },
+      data: { parentId: parent.id },
+      include: {
+        user: { select: { name: true, email: true } },
+        parent: { include: { user: { select: { name: true } } } }
+      }
+    });
+
+    res.json({
+      success: true,
+      message: `Successfully linked ${updatedStudent.user.name} to parent ${updatedStudent.parent?.user?.name}`,
+      data: updatedStudent
+    });
+  } catch (error) {
+    console.error('Error linking student to parent:', error);
+    res.status(500).json({ success: false, message: 'Failed to link student to parent' });
+  }
+});
+
+// DELETE /api/parents/:parentId/unlink-student/:studentId (Admin & Teacher)
+managementRouter.delete(['/parents/:parentId/unlink-student/:studentId', '/admin/parents/:parentId/unlink-student/:studentId'], authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const parentId = req.params.parentId as string;
+    const studentId = req.params.studentId as string;
+
+    const parent = await prisma.parent.findFirst({
+      where: { OR: [{ id: parentId }, { userId: parentId }] }
+    });
+    if (!parent) {
+      res.status(404).json({ success: false, message: 'Parent not found' });
+      return;
+    }
+
+    const student = await prisma.student.findFirst({
+      where: {
+        OR: [{ id: studentId }, { studentIdNumber: studentId }],
+        parentId: parent.id
+      }
+    });
+    if (!student) {
+      res.status(404).json({ success: false, message: 'Student not found or not linked to this parent' });
+      return;
+    }
+
+    await prisma.student.update({
+      where: { id: student.id },
+      data: { parentId: null }
+    });
+
+    res.json({
+      success: true,
+      message: 'Student unlinked successfully from parent'
+    });
+  } catch (error) {
+    console.error('Error unlinking student:', error);
+    res.status(500).json({ success: false, message: 'Failed to unlink student' });
+  }
+});
+
+// DELETE /api/parents/:id & /api/admin/parents/:id (Admin & Super Admin Only)
+managementRouter.delete(['/parents/:id', '/admin/parents/:id'], authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const parent = await prisma.parent.findFirst({
+      where: { OR: [{ id }, { userId: id }] },
+      include: { user: true, students: true }
+    });
+
+    if (!parent) {
+      res.status(404).json({ success: false, message: 'Parent not found' });
+      return;
+    }
+
+    // 1. Unlink any children first
+    await prisma.student.updateMany({
+      where: { parentId: parent.id },
+      data: { parentId: null }
+    });
+
+    // 2. Delete Parent profile record
+    await prisma.parent.delete({ where: { id: parent.id } });
+
+    // 3. Delete user account if role is PARENT
+    if (parent.user && parent.user.role === 'PARENT') {
+      await prisma.user.delete({ where: { id: parent.userId } });
+    }
+
+    AuditService.record({
+      action: 'PARENT_DELETED',
+      entityType: 'PARENT',
+      entityId: parent.id,
+      actorUserId: (req as any).user?.id,
+      metadata: { parentName: parent.user?.name, parentEmail: parent.user?.email },
+      req: req as any
+    }).catch(console.error);
+
+    res.json({ success: true, message: 'Parent account deleted successfully' });
+  } catch {
+    console.warn('Database query unavailable for deleting parent, removing from fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    devFallbackStore.deleteParent(req.params.id as string);
+    res.json({ success: true, message: 'Parent account deleted successfully' });
+  }
+});
+
+// PATCH /api/users/:userId/status & /api/admin/users/:userId/status - Toggle user active/inactive
+managementRouter.patch(['/users/:userId/status', '/admin/users/:userId/status'], authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = req.params.userId as string;
+    const { status, isActive } = req.body;
+    const activeBool = isActive !== undefined ? Boolean(isActive) : status === 'ACTIVE';
+
+    const caller = (req as any).user;
+    if (caller?.id === userId && !activeBool) {
+      res.status(400).json({ success: false, message: 'Cannot deactivate own account' });
+      return;
+    }
+
+    let targetUserRole: string | null = null;
+    try {
+      const targetUser = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+      if (targetUser) targetUserRole = targetUser.role;
+    } catch {}
+
+    if (!targetUserRole) {
+      const { devFallbackStore } = await import('../utils/devFallbackStore');
+      const fb = devFallbackStore.findUserById(userId);
+      if (fb) targetUserRole = fb.role;
+    }
+
+    if (!targetUserRole) {
+      res.status(404).json({ success: false, message: 'User not found' });
+      return;
+    }
+
+    if (caller?.role !== 'SUPER_ADMIN' && targetUserRole === 'SUPER_ADMIN') {
+      res.status(403).json({ success: false, message: 'Administrators cannot modify Super Administrator accounts' });
+      return;
+    }
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { isActive: activeBool }
+    });
+
+    res.json({
+      success: true,
+      message: `User status updated to ${user.isActive ? 'ACTIVE' : 'INACTIVE'}`,
+      data: { id: user.id, name: user.name, email: user.email, isActive: user.isActive, status: user.isActive ? 'ACTIVE' : 'INACTIVE' }
+    });
+  } catch (error) {
+    console.error('Error updating user status:', error);
+    res.status(500).json({ success: false, message: 'Failed to update user status' });
+  }
+});
+

@@ -1,0 +1,19 @@
+title = "Viji Phonics Academy Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore mock test credentials and fixtures"
+paths = [
+  '''tests/.*''',
+  '''backend/tests/.*''',
+  '''package-lock\.json''',
+  '''backend/package-lock\.json'''
+]
+regexes = [
+  '''testpassword''',
+  '''Password123!''',
+  '''test_superadmin_secret_jwt_key_at_least_32_chars_long''',
+  '''sk_test_[0-9a-zA-Z]+'''
+]

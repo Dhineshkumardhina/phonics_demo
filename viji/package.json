@@ -1,0 +1,16 @@
+{
+  "name": "viji-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix viji_kids_academy run dev",
+    "dev:frontend": "npm --prefix viji_kids_academy run dev:frontend",
+    "dev:backend": "npm --prefix viji_kids_academy run dev:backend",
+    "build": "npm --prefix viji_kids_academy run build",
+    "install:all": "npm --prefix viji_kids_academy install && npm --prefix viji_kids_academy/backend install",
+    "db:clear-keep-courses": "npm --prefix viji_kids_academy/backend run db:clear-keep-courses",
+    "db:clear": "npm --prefix viji_kids_academy/backend run db:clear",
+    "prisma:push": "npm --prefix viji_kids_academy/backend run prisma:push",
+    "prisma:seed": "npm --prefix viji_kids_academy/backend run prisma:seed"
+  }
+}

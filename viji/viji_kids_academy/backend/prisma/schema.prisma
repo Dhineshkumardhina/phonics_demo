@@ -1,0 +1,770 @@
+// Prisma Schema for VIJI PHONICS ACADEMY
+// Production Database Foundation with Core LMS Architecture
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  TEACHER
+  PARENT
+  STUDENT
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+  GRADUATED
+  SUSPENDED
+}
+
+enum TeacherStatus {
+  ACTIVE
+  INACTIVE
+  ON_LEAVE
+}
+
+enum CourseLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  MASTERCLASS
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LessonType {
+  VIDEO
+  PDF
+  DOCUMENT
+  TEXT
+  QUIZ
+  ASSIGNMENT
+}
+
+enum EnrollmentStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum LiveClassStatus {
+  SCHEDULED
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum LiveClassPlatform {
+  GOOGLE_MEET
+  ZOOM
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  GRADED
+  RESUBMISSION_REQUESTED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  RAZORPAY
+  PAYU
+  STRIPE
+  UPI
+  MANUAL
+  BANK_TRANSFER
+}
+
+enum NotificationType {
+  COURSE_ENROLLED
+  LIVE_CLASS_CREATED
+  LIVE_CLASS_UPDATED
+  LIVE_CLASS_CANCELLED
+  LIVE_CLASS_REMINDER
+  ASSIGNMENT_CREATED
+  ASSIGNMENT_DEADLINE
+  ASSIGNMENT_GRADED
+  PAYMENT_SUCCESS
+  PAYMENT_FAILED
+  INVOICE_CREATED
+  PASSWORD_CHANGED
+  ACCOUNT_SECURITY
+  GENERAL
+  CLASS_REMINDER
+  ASSIGNMENT
+  PAYMENT
+  ANNOUNCEMENT
+}
+
+// ==========================================
+// CORE LMS MODELS
+// ==========================================
+
+/// Core User model holding authentication credentials & base identity
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String
+  role         Role
+  phone        String?
+  avatar       String?
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  // One-to-One Role Profiles
+  student      Student?
+  teacher      Teacher?
+  parent       Parent?
+
+  // Relations
+  notifications       Notification[]
+  payments            Payment[]
+  auditLogs           AuditLog[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  uploadedFiles       UploadedFile[]
+
+  @@index([email])
+  @@index([role])
+  @@index([createdAt])
+  @@map("users")
+}
+
+/// Parent profile linked to User (can have multiple children)
+model Parent {
+  id             String    @id @default(uuid())
+  userId         String    @unique @map("user_id")
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alternatePhone String?   @map("alternate_phone")
+  address        String?
+  city           String?
+  state          String?
+  country        String?   @default("India")
+  occupation     String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // Parent can have multiple children
+  students       Student[]
+
+  @@index([userId])
+  @@map("parents")
+}
+
+/// Student profile linked to User & optionally to a Parent
+model Student {
+  id              String         @id @default(uuid())
+  studentIdNumber String         @unique @map("student_id_number")
+  userId          String         @unique @map("user_id")
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId        String?        @map("parent_id")
+  parent          Parent?        @relation(fields: [parentId], references: [id], onDelete: SetNull)
+  dateOfBirth     DateTime?      @map("date_of_birth")
+  age             String?
+  gradeOrLevel    String?        @map("grade_or_level")
+  currentStatus   StudentStatus  @default(ACTIVE) @map("current_status")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  // Relations
+  enrollments           Enrollment[]
+  assignmentSubmissions AssignmentSubmission[]
+  attendanceRecords     Attendance[]
+  lessonProgress        LessonProgress[]
+  quizSubmissions       QuizSubmission[]
+
+  @@index([userId])
+  @@index([parentId])
+  @@index([studentIdNumber])
+  @@map("students")
+}
+
+/// Teacher profile linked to User (can teach multiple courses & live classes)
+model Teacher {
+  id             String        @id @default(uuid())
+  userId         String        @unique @map("user_id")
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialization String?
+  bio            String?
+  qualifications String?
+  status         TeacherStatus @default(ACTIVE)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  courses        Course[]
+  liveClasses    LiveClass[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("teachers")
+}
+
+/// Course model offering structured curricula
+model Course {
+  id          String       @id @default(uuid())
+  code        String       @unique
+  title       String
+  slug        String       @unique
+  description String?
+  thumbnail   String?
+  level       CourseLevel  @default(BEGINNER)
+  status      CourseStatus @default(PUBLISHED)
+  fee         Decimal      @db.Decimal(10, 2)
+  currency    String       @default("INR")
+  isPublished Boolean      @default(true) @map("is_published")
+  subtitle    String?
+  targetAge   String?      @map("target_age")
+  duration    String?
+  weeklySchedule String?   @map("weekly_schedule")
+  classFormat String?      @map("class_format")
+  topics      String[]     @default([])
+  features    String[]     @default([])
+  teacherId   String?      @map("teacher_id")
+  teacher     Teacher?     @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  // Relations
+  modules       CourseModule[]
+  liveClasses   LiveClass[]
+  assignments   Assignment[]
+  enrollments   Enrollment[]
+  uploadedFiles UploadedFile[]
+
+  @@index([teacherId])
+  @@index([slug])
+  @@index([level])
+  @@index([isPublished])
+  @@map("courses")
+}
+
+/// CourseModule organizing chapters or units within a course
+model CourseModule {
+  id          String      @id @default(uuid())
+  courseId    String      @map("course_id")
+  course      Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  orderIndex  Int         @default(0) @map("order_index")
+  isPublished Boolean     @default(true) @map("is_published")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  lessons     Lesson[]
+  assignments Assignment[]
+
+  @@index([courseId])
+  @@index([orderIndex])
+  @@map("course_modules")
+}
+
+/// Lesson with video, audio drills, and interactive phonics materials
+model Lesson {
+  id              String        @id @default(uuid())
+  moduleId        String        @map("module_id")
+  module          CourseModule  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title           String
+  type            LessonType    @default(VIDEO)
+  isPublished     Boolean       @default(true) @map("is_published")
+  content         String?
+  videoUrl        String?       @map("video_url")
+  audioUrl        String?       @map("audio_url")
+  documentUrl     String?       @map("document_url")
+  allowDownload   Boolean       @default(true) @map("allow_download")
+  quizData        Json?         @map("quiz_data")
+  assignmentId    String?       @map("assignment_id")
+  durationMinutes Int?          @map("duration_minutes")
+  orderIndex      Int           @default(0) @map("order_index")
+  isFreePreview   Boolean       @default(false) @map("is_free_preview")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  progressRecords LessonProgress[]
+  uploadedFiles   UploadedFile[]
+  quizSubmissions QuizSubmission[]
+
+  @@index([moduleId])
+  @@index([orderIndex])
+  @@index([type])
+  @@index([isPublished])
+  @@map("lessons")
+}
+
+/// Progress tracking for student lessons, video playback, and quiz assessments
+model LessonProgress {
+  id                   String           @id @default(uuid())
+  studentId            String           @map("student_id")
+  student              Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lessonId             String           @map("lesson_id")
+  lesson               Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  isCompleted          Boolean          @default(false) @map("is_completed")
+  completedAt          DateTime?        @map("completed_at")
+  lastViewedAt         DateTime         @default(now()) @map("last_viewed_at")
+  videoProgressSeconds Int              @default(0) @map("video_progress_seconds")
+  videoDurationSeconds Int              @default(0) @map("video_duration_seconds")
+  lastPositionSeconds  Int              @default(0) @map("last_position_seconds")
+  quizScore            Decimal?         @map("quiz_score") @db.Decimal(5, 2)
+  quizPassed           Boolean?         @map("quiz_passed")
+  quizAttempts         Int              @default(0) @map("quiz_attempts")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  quizSubmissions      QuizSubmission[]
+
+  @@unique([studentId, lessonId])
+  @@index([studentId])
+  @@index([lessonId])
+  @@map("lesson_progress")
+}
+
+/// Graded quiz submissions for quiz-type lessons
+model QuizSubmission {
+  id             String          @id @default(uuid())
+  studentId      String          @map("student_id")
+  student        Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lessonId       String          @map("lesson_id")
+  lesson         Lesson          @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  progressId     String?         @map("progress_id")
+  progress       LessonProgress? @relation(fields: [progressId], references: [id], onDelete: SetNull)
+  score          Decimal         @db.Decimal(5, 2)
+  maxScore       Decimal         @default(100.00) @map("max_score") @db.Decimal(5, 2)
+  passed         Boolean         @default(false)
+  answers        Json
+  attemptNumber  Int             @default(1) @map("attempt_number")
+  submittedAt    DateTime        @default(now()) @map("submitted_at")
+
+  @@index([studentId])
+  @@index([lessonId])
+  @@index([progressId])
+  @@map("quiz_submissions")
+}
+
+/// Secure learning material file storage metadata
+model UploadedFile {
+  id            String   @id @default(uuid())
+  storageKey    String   @unique @map("storage_key")
+  originalName  String   @map("original_name")
+  sanitizedName String   @map("sanitized_name")
+  mimeType      String   @map("mime_type")
+  sizeBytes     Int      @map("size_bytes")
+  fileCategory  String   @map("file_category")
+  storagePath   String   @map("storage_path")
+  uploaderId    String   @map("uploader_id")
+  uploader      User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  courseId      String?  @map("course_id")
+  course        Course?  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessonId      String?  @map("lesson_id")
+  lesson        Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  assignmentId  String?  @map("assignment_id")
+  submissionId  String?  @map("submission_id")
+  isPrivate     Boolean  @default(true) @map("is_private")
+  allowDownload Boolean  @default(true) @map("allow_download")
+  downloadCount Int      @default(0) @map("download_count")
+  price         Decimal  @default(0.00) @map("price") @db.Decimal(10, 2)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  assignmentAttachments AssignmentAttachment[]
+  submissionAttachments SubmissionAttachment[]
+
+  @@index([courseId])
+  @@index([lessonId])
+  @@index([assignmentId])
+  @@index([submissionId])
+  @@index([uploaderId])
+  @@index([fileCategory])
+  @@map("uploaded_files")
+}
+
+/// Enrollment connecting Student to Course
+model Enrollment {
+  id          String           @id @default(uuid())
+  studentId   String           @map("student_id")
+  student     Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  courseId    String           @map("course_id")
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  status      EnrollmentStatus @default(ACTIVE)
+  enrolledAt  DateTime         @default(now()) @map("enrolled_at")
+  completedAt DateTime?        @map("completed_at")
+  expiresAt   DateTime?        @map("expires_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  payments    Payment[]
+
+  @@unique([studentId, courseId])
+  @@index([studentId])
+  @@index([courseId])
+  @@index([status])
+  @@map("enrollments")
+}
+
+/// Live Zoom or Google Meet interactive video sessions
+model LiveClass {
+  id                 String            @id @default(uuid())
+  courseId           String            @map("course_id")
+  course             Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacherId          String?           @map("teacher_id")
+  teacher            Teacher?          @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  title              String
+  description        String?
+  platform           LiveClassPlatform @default(ZOOM)
+  meetingUrl         String            @map("meeting_url")
+  meetingId          String?           @map("meeting_id")
+  scheduledStart     DateTime          @default(now()) @map("scheduled_start")
+  scheduledEnd       DateTime          @default(now()) @map("scheduled_end")
+  status             LiveClassStatus   @default(SCHEDULED)
+  recordingUrl       String?           @map("recording_url")
+  maxParticipants    Int?              @map("max_participants")
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  attendances        Attendance[]
+
+  @@index([courseId])
+  @@index([teacherId])
+  @@index([scheduledStart])
+  @@index([status])
+  @@map("live_classes")
+}
+
+/// Attendance record for live sessions
+model Attendance {
+  id          String           @id @default(uuid())
+  liveClassId String           @map("live_class_id")
+  liveClass   LiveClass        @relation(fields: [liveClassId], references: [id], onDelete: Cascade)
+  studentId   String           @map("student_id")
+  student     Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status      AttendanceStatus @default(PRESENT)
+  joinedAt    DateTime?        @map("joined_at")
+  leftAt      DateTime?        @map("left_at")
+  notes       String?
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  @@unique([liveClassId, studentId])
+  @@index([liveClassId])
+  @@index([studentId])
+  @@index([status])
+  @@map("attendances")
+}
+
+/// Assignments created for a Course or specific Module
+model Assignment {
+  id                  String                 @id @default(uuid())
+  courseId            String                 @map("course_id")
+  course              Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  moduleId            String?                @map("module_id")
+  module              CourseModule?          @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  title               String
+  description         String
+  instructions        String?
+  maxScore            Decimal                @default(100.00) @map("max_score") @db.Decimal(5, 2)
+  dueDate             DateTime?              @map("due_date")
+  isPublished         Boolean                @default(true) @map("is_published")
+  allowLateSubmission Boolean                @default(false) @map("allow_late_submission")
+  createdAt           DateTime               @default(now()) @map("created_at")
+  updatedAt           DateTime               @updatedAt @map("updated_at")
+
+  // Relations
+  submissions         AssignmentSubmission[]
+  attachments         AssignmentAttachment[]
+
+  @@index([courseId])
+  @@index([moduleId])
+  @@index([dueDate])
+  @@index([isPublished])
+  @@map("assignments")
+}
+
+/// Attachments provided with an Assignment
+model AssignmentAttachment {
+  id           String        @id @default(uuid())
+  assignmentId String        @map("assignment_id")
+  assignment   Assignment    @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  fileId       String?       @map("file_id")
+  file         UploadedFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  fileName     String        @map("file_name")
+  fileUrl      String        @map("file_url")
+  fileSize     Int?          @map("file_size")
+  fileType     String?       @map("file_type")
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  @@index([assignmentId])
+  @@index([fileId])
+  @@map("assignment_attachments")
+}
+
+/// Student submission for an Assignment
+model AssignmentSubmission {
+  id                String                 @id @default(uuid())
+  assignmentId      String                 @map("assignment_id")
+  assignment        Assignment             @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId         String                 @map("student_id")
+  student           Student                @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  submissionText    String?                @map("submission_text")
+  fileUrl           String?                @map("file_url")
+  audioRecordingUrl String?                @map("audio_recording_url")
+  status            SubmissionStatus       @default(SUBMITTED)
+  score             Decimal?               @db.Decimal(5, 2)
+  grade             String?
+  feedback          String?
+  gradedAt          DateTime?              @map("graded_at")
+  gradedBy          String?                @map("graded_by")
+  submittedAt       DateTime               @default(now()) @map("submitted_at")
+  createdAt         DateTime               @default(now()) @map("created_at")
+  updatedAt         DateTime               @updatedAt @map("updated_at")
+
+  // Relations
+  attachments       SubmissionAttachment[]
+
+  @@unique([assignmentId, studentId])
+  @@index([assignmentId])
+  @@index([studentId])
+  @@index([status])
+  @@map("assignment_submissions")
+}
+
+/// Attachments uploaded by students for a submission
+model SubmissionAttachment {
+  id           String               @id @default(uuid())
+  submissionId String               @map("submission_id")
+  submission   AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  fileId       String?              @map("file_id")
+  file         UploadedFile?        @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  fileName     String               @map("file_name")
+  fileUrl      String               @map("file_url")
+  fileSize     Int?                 @map("file_size")
+  fileType     String?              @map("file_type")
+  createdAt    DateTime             @default(now()) @map("created_at")
+
+  @@index([submissionId])
+  @@index([fileId])
+  @@map("submission_attachments")
+}
+
+/// Financial payments & invoices
+model Payment {
+  id                   String          @id @default(uuid())
+  userId               String          @map("user_id")
+  user                 User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enrollmentId         String?         @map("enrollment_id")
+  enrollment           Enrollment?     @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  amount               Decimal         @db.Decimal(10, 2)
+  currency             String          @default("INR")
+  provider             PaymentProvider @default(MANUAL)
+  transactionReference String?         @unique @map("transaction_reference")
+  status               PaymentStatus   @default(PENDING)
+  paymentDate          DateTime?       @map("payment_date")
+  invoiceNumber        String?         @unique @map("invoice_number")
+  notes                String?
+  createdAt            DateTime        @default(now()) @map("created_at")
+  updatedAt            DateTime        @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([enrollmentId])
+  @@index([status])
+  @@index([transactionReference])
+  @@map("payments")
+}
+
+/// User notifications
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      NotificationType @default(GENERAL)
+  isRead    Boolean          @default(false) @map("is_read")
+  readAt    DateTime?        @map("read_at")
+  metadata  Json?
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+/// Administrative audit logs
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  details    Json?
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([action])
+  @@index([entityType])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ==========================================
+// PRESERVED PLATFORM LEAD & UTILITY MODELS
+// ==========================================
+
+model DemoRequest {
+  id            String   @id @default(uuid())
+  parentName    String   @map("parent_name")
+  childName     String   @map("child_name")
+  childAge      String   @map("child_age")
+  phone         String
+  email         String?
+  courseLevel   String   @map("course_level")
+  preferredDay  String   @map("preferred_day")
+  preferredTime String   @map("preferred_time")
+  message       String?
+  status        String   @default("NEW")
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("demo_requests")
+}
+
+model AdmissionRequest {
+  id            String   @id @default(uuid())
+  parentName    String   @map("parent_name")
+  childName     String   @map("child_name")
+  childAge      String   @map("child_age")
+  phone         String
+  email         String?
+  courseLevel   String   @map("course_level")
+  preferredDay  String   @map("preferred_day")
+  preferredTime String   @map("preferred_time")
+  message       String?
+  status        String   @default("NEW")
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("admission_requests")
+}
+
+model MasterclassRegistration {
+  id              String   @id @default(uuid())
+  fullName        String   @map("full_name")
+  phone           String
+  email           String
+  participantType String   @map("participant_type")
+  courseTitle     String   @map("course_title")
+  totalFee        Decimal  @map("total_fee") @db.Decimal(10, 2)
+  status          String   @default("NEW")
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("masterclass_registrations")
+}
+
+model Notice {
+  id             String   @id @default(uuid())
+  title          String
+  targetAudience String   @map("target_audience")
+  content        String
+  date           String
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([targetAudience])
+  @@index([createdAt])
+  @@map("notices")
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+
+/// Secure session / Refresh Token entity supporting rotation and revocation
+model RefreshToken {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique @map("token_hash")
+  userId     String    @map("user_id")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  replacedBy String?   @map("replaced_by")
+  userAgent  String?   @map("user_agent")
+  ipAddress  String?   @map("ip_address")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+/// One-time password reset token
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique @map("token_hash")
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("password_reset_tokens")
+}

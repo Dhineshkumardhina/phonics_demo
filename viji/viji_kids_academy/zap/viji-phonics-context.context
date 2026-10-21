@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<configuration>
+    <context>
+        <name>VIJI-PHONICS-STAGING</name>
+        <desc>Authorized security testing context for VIJI PHONICS ACADEMY local staging</desc>
+        <inscope>true</inscope>
+        
+        <!-- TARGET IN-SCOPE URLS -->
+        <incregexes>http://localhost:3030.*</incregexes>
+        <incregexes>http://localhost:5000/api.*</incregexes>
+        <incregexes>http://127.0.0.1:3030.*</incregexes>
+        <incregexes>http://127.0.0.1:5000/api.*</incregexes>
+
+        <!-- STRICT OUT-OF-SCOPE EXCLUSIONS (Do NOT attack third parties) -->
+        <excregexes>https://meet\.google\.com.*</excregexes>
+        <excregexes>https://.*\.zoom\.us.*</excregexes>
+        <excregexes>https://api\.razorpay\.com.*</excregexes>
+        <excregexes>https://checkout\.razorpay\.com.*</excregexes>
+        <excregexes>https://api\.stripe\.com.*</excregexes>
+        <excregexes>https://fonts\.googleapis\.com.*</excregexes>
+        <excregexes>https://fonts\.gstatic\.com.*</excregexes>
+        <excregexes>http://localhost:5000/api/auth/logout</excregexes>
+
+        <tech>
+            <include>Db.PostgreSQL</include>
+            <include>Language.JavaScript</include>
+            <include>OS.Linux</include>
+            <include>OS.Windows</include>
+            <exclude>Db.CouchDB</exclude>
+            <exclude>Db.Firebird</exclude>
+            <exclude>Db.HypersonicSQL</exclude>
+            <exclude>Db.IBM DB2</exclude>
+            <exclude>Db.Microsoft Access</exclude>
+            <exclude>Db.Microsoft SQL Server</exclude>
+            <exclude>Db.MongoDB</exclude>
+            <exclude>Db.MySQL</exclude>
+            <exclude>Db.Oracle</exclude>
+            <exclude>Db.SAP MaxDB</exclude>
+            <exclude>Db.SQLite</exclude>
+            <exclude>Db.Sybase</exclude>
+            <exclude>Language.ASP</exclude>
+            <exclude>Language.C</exclude>
+            <exclude>Language.PHP</exclude>
+            <exclude>Language.Python</exclude>
+            <exclude>Language.Ruby</exclude>
+            <exclude>OS.MacOS</exclude>
+        </tech>
+
+        <urlScanRules/>
+    </context>
+</configuration>

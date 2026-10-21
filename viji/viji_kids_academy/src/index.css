@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-navy: #122144;
+  --color-brand-yellow: #FFD166;
+  --color-brand-blue: #118AB2;
+  --color-brand-green: #06D6A0;
+  --color-brand-orange: #F78C6B;
+  --color-brand-purple: #8338EC;
+  --color-brand-light: #F8FAFC;
+  --font-sans: 'Quicksand', system-ui, sans-serif;
+  
+  --color-sidebar-bg: #122144;
+  --color-sidebar-hover: #1c326b;
+  --color-sidebar-text: #ffffff;
+  --color-sidebar-text-muted: #94a3b8;
+
+  /* Custom xs breakpoint for very small devices */
+  --breakpoint-xs: 475px;
+}
+
+/* Base typography & responsive smoothing */
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply bg-brand-light text-slate-800 antialiased selection:bg-brand-orange/20 selection:text-brand-navy;
+    min-height: 100vh;
+  }
+
+  /* Sleek modern scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #f1f5f9;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+    border: 2px solid #f1f5f9;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  /* Accessibility: Respect user prefers-reduced-motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Custom utilities & hardware-accelerated transitions */
+@layer utilities {
+  .flex-center {
+    @apply flex items-center justify-center;
+  }
+
+  /* Hide scrollbar while keeping scroll functionality */
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .smooth-transition {
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .smooth-transform {
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+  }
+
+  .smooth-transform:hover {
+    transform: translateY(-4px);
+  }
+
+  /* GPU-accelerated rendering hints */
+  .gpu-layer {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+
+  /* Safe horizontal padding (notch / dynamic island aware) */
+  .px-safe {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  /* Minimum accessible tap target */
+  .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Responsive table wrapper — horizontal scroll on mobile */
+  .table-responsive {
+    @apply w-full overflow-x-auto -mx-0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Mobile card rows — stack table columns vertically on xs */
+  .mobile-card-row {
+    @apply block sm:table-row;
+  }
+  .mobile-card-cell {
+    @apply block sm:table-cell px-4 py-1 sm:py-3;
+  }
+  .mobile-card-cell::before {
+    content: attr(data-label);
+    @apply font-bold text-slate-500 text-[10px] uppercase tracking-wider block sm:hidden mb-0.5;
+  }
+
+  /* Clamp fluid font sizes */
+  .text-fluid-lg {
+    font-size: clamp(1.25rem, 4vw, 2rem);
+  }
+  .text-fluid-xl {
+    font-size: clamp(1.5rem, 5vw, 3rem);
+  }
+  .text-fluid-2xl {
+    font-size: clamp(1.75rem, 6vw, 4rem);
+  }
+}

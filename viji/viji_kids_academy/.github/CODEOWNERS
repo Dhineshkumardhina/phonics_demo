@@ -1,0 +1,31 @@
+# ==============================================================================
+# VIJI PHONICS ACADEMY — CODEOWNERS
+# Critical path review requirements for DevSecOps, Infrastructure & Security
+# ==============================================================================
+
+# Global fallback maintainer
+* @Dhineshkumardhina
+
+# 1. CI/CD & DevSecOps Workflows
+/.github/workflows/         @Dhineshkumardhina
+/.github/dependabot.yml     @Dhineshkumardhina
+/.gitleaks.toml             @Dhineshkumardhina
+
+# 2. Database, Prisma Schema & Migrations
+/backend/prisma/            @Dhineshkumardhina
+
+# 3. Core Security, Auth & RBAC
+/backend/src/routes/auth.routes.ts              @Dhineshkumardhina
+/backend/src/routes/rbac.routes.ts              @Dhineshkumardhina
+/backend/src/middleware/rateLimiter.ts          @Dhineshkumardhina
+/backend/src/middleware/securityHeaders.ts      @Dhineshkumardhina
+/backend/src/middleware/sanitizer.ts            @Dhineshkumardhina
+/src/security/                                  @Dhineshkumardhina
+
+# 4. Financial & Payment Processing
+/backend/src/routes/paymentWebhook.routes.ts    @Dhineshkumardhina
+
+# 5. Deployment Configurations
+/wrangler.jsonc             @Dhineshkumardhina
+/vercel.json                @Dhineshkumardhina
+/api/                       @Dhineshkumardhina

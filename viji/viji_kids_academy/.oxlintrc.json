@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/set-state-in-effect": "off",
+    "react-hooks/exhaustive-deps": "off",
+
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": "off"
+  },
+  "overrides": [
+    {
+      "files": ["backend/tests/**", "tests/**", "*.test.ts", "*.spec.ts"],
+      "rules": {
+        "no-unused-vars": "off"
+      }
+    }
+  ]
+}
