@@ -139821,8 +139821,8 @@ async function handleAuthentication(req, res, expectedRole, portalLabel) {
     const identifier = (validated.data.identifier || validated.data.email).trim();
     const normalizedIdentifier = identifier.toLowerCase();
     let user = null;
-    try {
-      user = await prisma.user.findUnique({
+    const findUserFromDb = async () => {
+      let found = await prisma.user.findUnique({
         where: { email: normalizedIdentifier },
         select: {
           id: true,
@@ -139835,8 +139835,8 @@ async function handleAuthentication(req, res, expectedRole, portalLabel) {
           student: { select: { studentIdNumber: true } }
         }
       });
-      if (!user) {
-        user = await prisma.user.findFirst({
+      if (!found) {
+        found = await prisma.user.findFirst({
           where: {
             phone: identifier,
             ...expectedRole ? { role: Array.isArray(expectedRole) ? { in: expectedRole } : expectedRole } : {}
@@ -139853,7 +139853,7 @@ async function handleAuthentication(req, res, expectedRole, portalLabel) {
           }
         });
       }
-      if (!user) {
+      if (!found) {
         const student = await prisma.student.findUnique({
           where: { studentIdNumber: identifier.toUpperCase() },
           select: {
@@ -139889,25 +139889,37 @@ async function handleAuthentication(req, res, expectedRole, portalLabel) {
         });
         if (student) {
           if (expectedRole === "PARENT" && student.parent?.user) {
-            user = student.parent.user;
+            found = student.parent.user;
           } else if (student.user) {
-            user = student.user;
+            found = student.user;
           }
         }
       }
-    } catch {
-      if (process.env.NODE_ENV === "production") {
-        res.status(503).json({
-          success: false,
-          code: "AUTH_DATABASE_UNAVAILABLE",
-          message: "Authentication service is temporarily unavailable. Please try again shortly."
-        });
-        return;
+      return found;
+    };
+    try {
+      user = await findUserFromDb();
+    } catch (dbErr) {
+      console.warn(`[AUTH] Initial DB query failed (${dbErr?.message || dbErr}). Retrying in 600ms for serverless cold-start...`);
+      try {
+        await new Promise((r5) => setTimeout(r5, 600));
+        user = await findUserFromDb();
+      } catch (retryErr) {
+        console.error(`[AUTH] Database query failed after retry:`, retryErr?.message || retryErr);
+        const allowDevFallback = process.env.NODE_ENV !== "production" || process.env.ALLOW_DEV_FALLBACK_AUTH === "true";
+        if (!allowDevFallback) {
+          res.status(503).json({
+            success: false,
+            code: "AUTH_DATABASE_UNAVAILABLE",
+            message: "Authentication service is temporarily unavailable. Please try again shortly."
+          });
+          return;
+        }
       }
-      console.warn(`[AUTH] Database query unavailable in local environment.`);
     }
     if (!user && !isDbConnected()) {
-      if (process.env.NODE_ENV === "production") {
+      const allowDevFallback = process.env.NODE_ENV !== "production" || process.env.ALLOW_DEV_FALLBACK_AUTH === "true";
+      if (!allowDevFallback) {
         res.status(503).json({
           success: false,
           code: "AUTH_DATABASE_UNAVAILABLE",
@@ -139915,23 +139927,20 @@ async function handleAuthentication(req, res, expectedRole, portalLabel) {
         });
         return;
       }
-      const allowDevFallback = process.env.NODE_ENV !== "production" || process.env.ALLOW_DEV_FALLBACK_AUTH === "true";
-      if (allowDevFallback) {
-        user = FALLBACK_USERS.find(
-          (u) => u.email.toLowerCase() === normalizedIdentifier || u.student?.studentIdNumber?.toUpperCase() === identifier.toUpperCase()
-        );
-        if (!user) {
-          try {
-            const { devFallbackStore: devFallbackStore2 } = (init_devFallbackStore(), __toCommonJS(devFallbackStore_exports));
-            const fallbackFound = devFallbackStore2.findUserByIdentifier(identifier);
-            if (fallbackFound) {
-              user = {
-                ...fallbackFound,
-                isFallback: true
-              };
-            }
-          } catch {
+      user = FALLBACK_USERS.find(
+        (u) => u.email.toLowerCase() === normalizedIdentifier || u.student?.studentIdNumber?.toUpperCase() === identifier.toUpperCase()
+      );
+      if (!user) {
+        try {
+          const { devFallbackStore: devFallbackStore2 } = (init_devFallbackStore(), __toCommonJS(devFallbackStore_exports));
+          const fallbackFound = devFallbackStore2.findUserByIdentifier(identifier);
+          if (fallbackFound) {
+            user = {
+              ...fallbackFound,
+              isFallback: true
+            };
           }
+        } catch {
         }
       }
     }

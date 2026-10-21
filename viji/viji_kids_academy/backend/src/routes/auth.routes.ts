@@ -231,9 +231,9 @@ async function handleAuthentication(
 
     let user: any = null;
 
-    try {
+    const findUserFromDb = async () => {
       // 1. Fast index lookup by unique email
-      user = await prisma.user.findUnique({
+      let found = await prisma.user.findUnique({
         where: { email: normalizedIdentifier },
         select: {
           id: true,
@@ -248,8 +248,8 @@ async function handleAuthentication(
       });
 
       // 2. Fallback lookup by unique phone number
-      if (!user) {
-        user = await prisma.user.findFirst({
+      if (!found) {
+        found = await prisma.user.findFirst({
           where: {
             phone: identifier,
             ...(expectedRole ? { role: Array.isArray(expectedRole) ? { in: expectedRole as any } : (expectedRole as any) } : {})
@@ -268,7 +268,7 @@ async function handleAuthentication(
       }
 
       // 3. Fallback lookup by unique studentIdNumber
-      if (!user) {
+      if (!found) {
         const student = await prisma.student.findUnique({
           where: { studentIdNumber: identifier.toUpperCase() },
           select: {
@@ -304,29 +304,40 @@ async function handleAuthentication(
         });
         if (student) {
           if (expectedRole === 'PARENT' && student.parent?.user) {
-            user = student.parent.user;
+            found = student.parent.user;
           } else if (student.user) {
-            user = student.user;
+            found = student.user;
           }
         }
       }
+      return found;
+    };
+
+    try {
+      user = await findUserFromDb();
     } catch (dbErr: any) {
-      // If database query fails in production, fail closed immediately
-      if (process.env.NODE_ENV === 'production') {
-        res.status(503).json({
-          success: false,
-          code: 'AUTH_DATABASE_UNAVAILABLE',
-          message: 'Authentication service is temporarily unavailable. Please try again shortly.'
-        });
-        return;
+      console.warn(`[AUTH] Initial DB query failed (${dbErr?.message || dbErr}). Retrying in 600ms for serverless cold-start...`);
+      try {
+        await new Promise((r) => setTimeout(r, 600));
+        user = await findUserFromDb();
+      } catch (retryErr: any) {
+        console.error(`[AUTH] Database query failed after retry:`, retryErr?.message || retryErr);
+        const allowDevFallback = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_FALLBACK_AUTH === 'true';
+        if (!allowDevFallback) {
+          res.status(503).json({
+            success: false,
+            code: 'AUTH_DATABASE_UNAVAILABLE',
+            message: 'Authentication service is temporarily unavailable. Please try again shortly.'
+          });
+          return;
+        }
       }
-      // In dev mode: log the error and fall through to dev fallback store
-      console.warn(`[AUTH] Database query failed in dev mode (falling back to dev store):`, dbErr?.message || dbErr);
     }
 
-    // In local dev/test mode only: if database is not connected, check predefined test fixtures
+    // In dev mode or when explicit fallback auth is enabled: check predefined fixtures if DB is unavailable
     if (!user && !isDbConnected()) {
-      if (process.env.NODE_ENV === 'production') {
+      const allowDevFallback = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_FALLBACK_AUTH === 'true';
+      if (!allowDevFallback) {
         res.status(503).json({
           success: false,
           code: 'AUTH_DATABASE_UNAVAILABLE',
@@ -335,27 +346,24 @@ async function handleAuthentication(
         return;
       }
 
-      const allowDevFallback = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_FALLBACK_AUTH === 'true';
-      if (allowDevFallback) {
-        user = FALLBACK_USERS.find(
-          (u) =>
-            u.email.toLowerCase() === normalizedIdentifier ||
-            u.student?.studentIdNumber?.toUpperCase() === identifier.toUpperCase()
-        );
+      user = FALLBACK_USERS.find(
+        (u) =>
+          u.email.toLowerCase() === normalizedIdentifier ||
+          u.student?.studentIdNumber?.toUpperCase() === identifier.toUpperCase()
+      );
 
-        if (!user) {
-          try {
-            const { devFallbackStore } = require('../utils/devFallbackStore');
-            const fallbackFound = devFallbackStore.findUserByIdentifier(identifier);
-            if (fallbackFound) {
-              user = {
-                ...fallbackFound,
-                isFallback: true
-              };
-            }
-          } catch {
-            // ignore
+      if (!user) {
+        try {
+          const { devFallbackStore } = require('../utils/devFallbackStore');
+          const fallbackFound = devFallbackStore.findUserByIdentifier(identifier);
+          if (fallbackFound) {
+            user = {
+              ...fallbackFound,
+              isFallback: true
+            };
           }
+        } catch {
+          // ignore
         }
       }
     }
