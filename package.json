@@ -1,0 +1,15 @@
+{
+  "name": "xerova-viji-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix viji/viji_kids_academy run dev",
+    "dev:all": "npm --prefix viji/viji_kids_academy run dev:all",
+    "dev:frontend": "npm --prefix viji/viji_kids_academy run dev:frontend",
+    "dev:backend": "npm --prefix viji/viji_kids_academy run dev:backend",
+    "build": "npm --prefix viji/viji_kids_academy run build",
+    "install:all": "npm --prefix viji/viji_kids_academy install && npm --prefix viji/viji_kids_academy/backend install",
+    "test": "npm --prefix viji/viji_kids_academy run test",
+    "lint": "npm --prefix viji/viji_kids_academy run lint"
+  }
+}
