@@ -35,16 +35,21 @@ export const setDbConnected = (val: boolean): void => {
 export const createPrismaClient = (): PrismaClient => {
   const connectionString = process.env.DATABASE_URL;
 
-  // In Cloudflare Workers edge runtime (which lacks native TCP sockets), use Neon WebSocket adapter
-  if (process.env.CF_WORKER || process.env.CF_PAGES) {
+  // In serverless / edge runtime (Vercel, AWS Lambda, Cloudflare) or whenever Neon is configured, use Neon WebSocket adapter
+  if (
+    process.env.VERCEL ||
+    process.env.CF_WORKER ||
+    process.env.CF_PAGES ||
+    (connectionString && connectionString.includes('neon.tech'))
+  ) {
     try {
       const adapter = new PrismaNeon({ connectionString });
       return new PrismaClient({
         adapter,
         log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
       });
-    } catch {
-      // Fallback if adapter setup fails
+    } catch (adapterErr) {
+      console.warn('Notice: PrismaNeon adapter fallback:', adapterErr);
     }
   }
 

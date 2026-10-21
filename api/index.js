@@ -103001,14 +103001,15 @@ var isDbConnected = () => {
 };
 var createPrismaClient = () => {
   const connectionString = process.env.DATABASE_URL;
-  if (process.env.CF_WORKER || process.env.CF_PAGES) {
+  if (process.env.VERCEL || process.env.CF_WORKER || process.env.CF_PAGES || connectionString && connectionString.includes("neon.tech")) {
     try {
       const adapter = new PrismaNeonAdapterFactory({ connectionString });
       return new import_client.PrismaClient({
         adapter,
         log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"]
       });
-    } catch {
+    } catch (adapterErr) {
+      console.warn("Notice: PrismaNeon adapter fallback:", adapterErr);
     }
   }
   return new import_client.PrismaClient({
