@@ -1,4 +1,3 @@
-const path = require('path'); const bm = path.resolve(__dirname, '../viji/viji_kids_academy/backend/node_modules'); process.env.NODE_PATH = bm; try { require('module').Module._initPaths(); } catch(e){}
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -307,8 +306,8 @@ var require_common = __commonJS({
         return namespaces;
       }
       function enabled(name3) {
-        for (const skip of createDebug.skips) {
-          if (matchesTemplate(name3, skip)) {
+        for (const skip2 of createDebug.skips) {
+          if (matchesTemplate(name3, skip2)) {
             return false;
           }
         }
@@ -5278,9 +5277,9 @@ var require_lib = __commonJS({
     module2.exports._codecDataCache = { __proto__: null };
     module2.exports.getCodec = function getCodec(encoding) {
       if (!module2.exports.encodings) {
-        var raw = require_encodings();
+        var raw2 = require_encodings();
         module2.exports.encodings = { __proto__: null };
-        mergeModules(module2.exports.encodings, raw);
+        mergeModules(module2.exports.encodings, raw2);
       }
       var enc = module2.exports._canonicalizeEncoding(encoding);
       var codecOptions = {};
@@ -16008,8 +16007,8 @@ var require_raw = __commonJS({
     var debug3 = require_src()("body-parser:raw");
     var read = require_read();
     var { normalizeOptions, passthrough } = require_utils();
-    module2.exports = raw;
-    function raw(options) {
+    module2.exports = raw2;
+    function raw2(options) {
       const normalizedOptions = normalizeOptions(options, "application/octet-stream");
       const readOptions = {
         ...normalizedOptions,
@@ -19045,7 +19044,7 @@ var require_view = __commonJS({
     var dirname = path8.dirname;
     var basename = path8.basename;
     var extname = path8.extname;
-    var join5 = path8.join;
+    var join6 = path8.join;
     var resolve3 = path8.resolve;
     module2.exports = View;
     function View(name3, options) {
@@ -19107,12 +19106,12 @@ var require_view = __commonJS({
     };
     View.prototype.resolve = function resolve4(dir, file2) {
       var ext = this.ext;
-      var path9 = join5(dir, file2);
+      var path9 = join6(dir, file2);
       var stat = tryStat(path9);
       if (stat && stat.isFile()) {
         return path9;
       }
-      path9 = join5(dir, basename(file2, ext), "index" + ext);
+      path9 = join6(dir, basename(file2, ext), "index" + ext);
       stat = tryStat(path9);
       if (stat && stat.isFile()) {
         return path9;
@@ -23012,7 +23011,7 @@ var require_send = __commonJS({
     var Stream2 = require("stream");
     var util3 = require("util");
     var extname = path8.extname;
-    var join5 = path8.join;
+    var join6 = path8.join;
     var normalize = path8.normalize;
     var resolve3 = path8.resolve;
     var sep2 = path8.sep;
@@ -23184,7 +23183,7 @@ var require_send = __commonJS({
           return res;
         }
         parts = path9.split(sep2);
-        path9 = normalize(join5(root5, path9));
+        path9 = normalize(join6(root5, path9));
       } else {
         if (UP_PATH_REGEXP.test(path9)) {
           debug3('malicious path "%s"', path9);
@@ -23317,7 +23316,7 @@ var require_send = __commonJS({
           if (err) return self.onStatError(err);
           return self.error(404);
         }
-        var p4 = join5(path9, self._index[i5]);
+        var p4 = join6(path9, self._index[i5]);
         debug3('stat "%s"', p4);
         fs9.stat(p4, function(err2, stat) {
           if (err2) return next(err2);
@@ -25172,11 +25171,11 @@ var require_postgres_interval = __commonJS({
     "use strict";
     var extend2 = require_mutable();
     module2.exports = PostgresInterval;
-    function PostgresInterval(raw) {
+    function PostgresInterval(raw2) {
       if (!(this instanceof PostgresInterval)) {
-        return new PostgresInterval(raw);
+        return new PostgresInterval(raw2);
       }
-      extend2(this, parse5(raw));
+      extend2(this, parse5(raw2));
     }
     var properties = ["seconds", "minutes", "hours", "days", "months", "years"];
     PostgresInterval.prototype.toPostgres = function() {
@@ -30222,6 +30221,6341 @@ var require_lib5 = __commonJS({
         return native;
       }
     });
+  }
+});
+
+// backend/node_modules/@prisma/client/runtime/library.js
+var require_library = __commonJS({
+  "backend/node_modules/@prisma/client/runtime/library.js"(exports2, module2) {
+    "use strict";
+    var yu = Object.create;
+    var jt = Object.defineProperty;
+    var bu2 = Object.getOwnPropertyDescriptor;
+    var Eu = Object.getOwnPropertyNames;
+    var wu = Object.getPrototypeOf;
+    var xu = Object.prototype.hasOwnProperty;
+    var Do = (e5, r5) => () => (e5 && (r5 = e5(e5 = 0)), r5);
+    var ue = (e5, r5) => () => (r5 || e5((r5 = { exports: {} }).exports, r5), r5.exports);
+    var tr2 = (e5, r5) => {
+      for (var t in r5) jt(e5, t, { get: r5[t], enumerable: true });
+    };
+    var Oo = (e5, r5, t, n3) => {
+      if (r5 && typeof r5 == "object" || typeof r5 == "function") for (let i5 of Eu(r5)) !xu.call(e5, i5) && i5 !== t && jt(e5, i5, { get: () => r5[i5], enumerable: !(n3 = bu2(r5, i5)) || n3.enumerable });
+      return e5;
+    };
+    var O2 = (e5, r5, t) => (t = e5 != null ? yu(wu(e5)) : {}, Oo(r5 || !e5 || !e5.__esModule ? jt(t, "default", { value: e5, enumerable: true }) : t, e5));
+    var vu2 = (e5) => Oo(jt({}, "__esModule", { value: true }), e5);
+    var hi = ue((_g, is2) => {
+      "use strict";
+      is2.exports = (e5, r5 = process.argv) => {
+        let t = e5.startsWith("-") ? "" : e5.length === 1 ? "-" : "--", n3 = r5.indexOf(t + e5), i5 = r5.indexOf("--");
+        return n3 !== -1 && (i5 === -1 || n3 < i5);
+      };
+    });
+    var as2 = ue((Ng, ss2) => {
+      "use strict";
+      var Fc = require("node:os"), os4 = require("node:tty"), de = hi(), { env: G2 } = process, Qe;
+      de("no-color") || de("no-colors") || de("color=false") || de("color=never") ? Qe = 0 : (de("color") || de("colors") || de("color=true") || de("color=always")) && (Qe = 1);
+      "FORCE_COLOR" in G2 && (G2.FORCE_COLOR === "true" ? Qe = 1 : G2.FORCE_COLOR === "false" ? Qe = 0 : Qe = G2.FORCE_COLOR.length === 0 ? 1 : Math.min(parseInt(G2.FORCE_COLOR, 10), 3));
+      function yi2(e5) {
+        return e5 === 0 ? false : { level: e5, hasBasic: true, has256: e5 >= 2, has16m: e5 >= 3 };
+      }
+      function bi2(e5, r5) {
+        if (Qe === 0) return 0;
+        if (de("color=16m") || de("color=full") || de("color=truecolor")) return 3;
+        if (de("color=256")) return 2;
+        if (e5 && !r5 && Qe === void 0) return 0;
+        let t = Qe || 0;
+        if (G2.TERM === "dumb") return t;
+        if (process.platform === "win32") {
+          let n3 = Fc.release().split(".");
+          return Number(n3[0]) >= 10 && Number(n3[2]) >= 10586 ? Number(n3[2]) >= 14931 ? 3 : 2 : 1;
+        }
+        if ("CI" in G2) return ["TRAVIS", "CIRCLECI", "APPVEYOR", "GITLAB_CI", "GITHUB_ACTIONS", "BUILDKITE"].some((n3) => n3 in G2) || G2.CI_NAME === "codeship" ? 1 : t;
+        if ("TEAMCITY_VERSION" in G2) return /^(9\.(0*[1-9]\d*)\.|\d{2,}\.)/.test(G2.TEAMCITY_VERSION) ? 1 : 0;
+        if (G2.COLORTERM === "truecolor") return 3;
+        if ("TERM_PROGRAM" in G2) {
+          let n3 = parseInt((G2.TERM_PROGRAM_VERSION || "").split(".")[0], 10);
+          switch (G2.TERM_PROGRAM) {
+            case "iTerm.app":
+              return n3 >= 3 ? 3 : 2;
+            case "Apple_Terminal":
+              return 2;
+          }
+        }
+        return /-256(color)?$/i.test(G2.TERM) ? 2 : /^screen|^xterm|^vt100|^vt220|^rxvt|color|ansi|cygwin|linux/i.test(G2.TERM) || "COLORTERM" in G2 ? 1 : t;
+      }
+      function Mc(e5) {
+        let r5 = bi2(e5, e5 && e5.isTTY);
+        return yi2(r5);
+      }
+      ss2.exports = { supportsColor: Mc, stdout: yi2(bi2(true, os4.isatty(1))), stderr: yi2(bi2(true, os4.isatty(2))) };
+    });
+    var cs2 = ue((Lg, us2) => {
+      "use strict";
+      var $c2 = as2(), br2 = hi();
+      function ls(e5) {
+        if (/^\d{3,4}$/.test(e5)) {
+          let t = /(\d{1,2})(\d{2})/.exec(e5) || [];
+          return { major: 0, minor: parseInt(t[1], 10), patch: parseInt(t[2], 10) };
+        }
+        let r5 = (e5 || "").split(".").map((t) => parseInt(t, 10));
+        return { major: r5[0], minor: r5[1], patch: r5[2] };
+      }
+      function Ei2(e5) {
+        let { CI: r5, FORCE_HYPERLINK: t, NETLIFY: n3, TEAMCITY_VERSION: i5, TERM_PROGRAM: o3, TERM_PROGRAM_VERSION: s2, VTE_VERSION: a6, TERM: l3 } = process.env;
+        if (t) return !(t.length > 0 && parseInt(t, 10) === 0);
+        if (br2("no-hyperlink") || br2("no-hyperlinks") || br2("hyperlink=false") || br2("hyperlink=never")) return false;
+        if (br2("hyperlink=true") || br2("hyperlink=always") || n3) return true;
+        if (!$c2.supportsColor(e5) || e5 && !e5.isTTY) return false;
+        if ("WT_SESSION" in process.env) return true;
+        if (process.platform === "win32" || r5 || i5) return false;
+        if (o3) {
+          let u = ls(s2 || "");
+          switch (o3) {
+            case "iTerm.app":
+              return u.major === 3 ? u.minor >= 1 : u.major > 3;
+            case "WezTerm":
+              return u.major >= 20200620;
+            case "vscode":
+              return u.major > 1 || u.major === 1 && u.minor >= 72;
+            case "ghostty":
+              return true;
+          }
+        }
+        if (a6) {
+          if (a6 === "0.50.0") return false;
+          let u = ls(a6);
+          return u.major > 0 || u.minor >= 50;
+        }
+        switch (l3) {
+          case "alacritty":
+            return true;
+        }
+        return false;
+      }
+      us2.exports = { supportsHyperlink: Ei2, stdout: Ei2(process.stdout), stderr: Ei2(process.stderr) };
+    });
+    var ps = ue((Kg, qc) => {
+      qc.exports = { name: "@prisma/internals", version: "6.19.3", description: "This package is intended for Prisma's internal use", main: "dist/index.js", types: "dist/index.d.ts", repository: { type: "git", url: "https://github.com/prisma/prisma.git", directory: "packages/internals" }, homepage: "https://www.prisma.io", author: "Tim Suchanek <suchanek@prisma.io>", bugs: "https://github.com/prisma/prisma/issues", license: "Apache-2.0", scripts: { dev: "DEV=true tsx helpers/build.ts", build: "tsx helpers/build.ts", test: "dotenv -e ../../.db.env -- jest --silent", prepublishOnly: "pnpm run build" }, files: ["README.md", "dist", "!**/libquery_engine*", "!dist/get-generators/engines/*", "scripts"], devDependencies: { "@babel/helper-validator-identifier": "7.25.9", "@opentelemetry/api": "1.9.0", "@swc/core": "1.11.5", "@swc/jest": "0.2.37", "@types/babel__helper-validator-identifier": "7.15.2", "@types/jest": "29.5.14", "@types/node": "18.19.76", "@types/resolve": "1.20.6", archiver: "6.0.2", "checkpoint-client": "1.1.33", "cli-truncate": "4.0.0", dotenv: "16.5.0", empathic: "2.0.0", "escape-string-regexp": "5.0.0", execa: "8.0.1", "fast-glob": "3.3.3", "find-up": "7.0.0", "fp-ts": "2.16.9", "fs-extra": "11.3.0", "global-directory": "4.0.0", globby: "11.1.0", "identifier-regex": "1.0.0", "indent-string": "4.0.0", "is-windows": "1.0.2", "is-wsl": "3.1.0", jest: "29.7.0", "jest-junit": "16.0.0", kleur: "4.1.5", "mock-stdin": "1.0.0", "new-github-issue-url": "0.2.1", "node-fetch": "3.3.2", "npm-packlist": "5.1.3", open: "7.4.2", "p-map": "4.0.0", resolve: "1.22.10", "string-width": "7.2.0", "strip-indent": "4.0.0", "temp-dir": "2.0.0", tempy: "1.0.1", "terminal-link": "4.0.0", tmp: "0.2.3", "ts-pattern": "5.6.2", "ts-toolbelt": "9.6.0", typescript: "5.4.5", yarn: "1.22.22" }, dependencies: { "@prisma/config": "workspace:*", "@prisma/debug": "workspace:*", "@prisma/dmmf": "workspace:*", "@prisma/driver-adapter-utils": "workspace:*", "@prisma/engines": "workspace:*", "@prisma/fetch-engine": "workspace:*", "@prisma/generator": "workspace:*", "@prisma/generator-helper": "workspace:*", "@prisma/get-platform": "workspace:*", "@prisma/prisma-schema-wasm": "7.1.1-3.c2990dca591cba766e3b7ef5d9e8a84796e47ab7", "@prisma/schema-engine-wasm": "7.1.1-3.c2990dca591cba766e3b7ef5d9e8a84796e47ab7", "@prisma/schema-files-loader": "workspace:*", arg: "5.0.2", prompts: "2.4.2" }, peerDependencies: { typescript: ">=5.1.0" }, peerDependenciesMeta: { typescript: { optional: true } }, sideEffects: false };
+    });
+    var Ti2 = ue((gh, Qc) => {
+      Qc.exports = { name: "@prisma/engines-version", version: "7.1.1-3.c2990dca591cba766e3b7ef5d9e8a84796e47ab7", main: "index.js", types: "index.d.ts", license: "Apache-2.0", author: "Tim Suchanek <suchanek@prisma.io>", prisma: { enginesVersion: "c2990dca591cba766e3b7ef5d9e8a84796e47ab7" }, repository: { type: "git", url: "https://github.com/prisma/engines-wrapper.git", directory: "packages/engines-version" }, devDependencies: { "@types/node": "18.19.76", typescript: "4.9.5" }, files: ["index.js", "index.d.ts"], scripts: { build: "tsc -d" } };
+    });
+    var on = ue((nn) => {
+      "use strict";
+      Object.defineProperty(nn, "__esModule", { value: true });
+      nn.enginesVersion = void 0;
+      nn.enginesVersion = Ti2().prisma.enginesVersion;
+    });
+    var hs = ue((Ih, gs) => {
+      "use strict";
+      gs.exports = (e5) => {
+        let r5 = e5.match(/^[ \t]*(?=\S)/gm);
+        return r5 ? r5.reduce((t, n3) => Math.min(t, n3.length), 1 / 0) : 0;
+      };
+    });
+    var Di = ue((kh, Es2) => {
+      "use strict";
+      Es2.exports = (e5, r5 = 1, t) => {
+        if (t = { indent: " ", includeEmptyLines: false, ...t }, typeof e5 != "string") throw new TypeError(`Expected \`input\` to be a \`string\`, got \`${typeof e5}\``);
+        if (typeof r5 != "number") throw new TypeError(`Expected \`count\` to be a \`number\`, got \`${typeof r5}\``);
+        if (typeof t.indent != "string") throw new TypeError(`Expected \`options.indent\` to be a \`string\`, got \`${typeof t.indent}\``);
+        if (r5 === 0) return e5;
+        let n3 = t.includeEmptyLines ? /^/gm : /^(?!\s*$)/gm;
+        return e5.replace(n3, t.indent.repeat(r5));
+      };
+    });
+    var vs2 = ue((jh, tp) => {
+      tp.exports = { name: "dotenv", version: "16.5.0", description: "Loads environment variables from .env file", main: "lib/main.js", types: "lib/main.d.ts", exports: { ".": { types: "./lib/main.d.ts", require: "./lib/main.js", default: "./lib/main.js" }, "./config": "./config.js", "./config.js": "./config.js", "./lib/env-options": "./lib/env-options.js", "./lib/env-options.js": "./lib/env-options.js", "./lib/cli-options": "./lib/cli-options.js", "./lib/cli-options.js": "./lib/cli-options.js", "./package.json": "./package.json" }, scripts: { "dts-check": "tsc --project tests/types/tsconfig.json", lint: "standard", pretest: "npm run lint && npm run dts-check", test: "tap run --allow-empty-coverage --disable-coverage --timeout=60000", "test:coverage": "tap run --show-full-coverage --timeout=60000 --coverage-report=lcov", prerelease: "npm test", release: "standard-version" }, repository: { type: "git", url: "git://github.com/motdotla/dotenv.git" }, homepage: "https://github.com/motdotla/dotenv#readme", funding: "https://dotenvx.com", keywords: ["dotenv", "env", ".env", "environment", "variables", "config", "settings"], readmeFilename: "README.md", license: "BSD-2-Clause", devDependencies: { "@types/node": "^18.11.3", decache: "^4.6.2", sinon: "^14.0.1", standard: "^17.0.0", "standard-version": "^9.5.0", tap: "^19.2.0", typescript: "^4.8.4" }, engines: { node: ">=12" }, browser: { fs: false } };
+    });
+    var As = ue((Bh, _e5) => {
+      "use strict";
+      var Fi2 = require("node:fs"), Mi2 = require("node:path"), np = require("node:os"), ip = require("node:crypto"), op2 = vs2(), Ts = op2.version, sp = /(?:^|^)\s*(?:export\s+)?([\w.-]+)(?:\s*=\s*?|:\s+?)(\s*'(?:\\'|[^'])*'|\s*"(?:\\"|[^"])*"|\s*`(?:\\`|[^`])*`|[^#\r\n]+)?\s*(?:#.*)?(?:$|$)/mg;
+      function ap(e5) {
+        let r5 = {}, t = e5.toString();
+        t = t.replace(/\r\n?/mg, `
+`);
+        let n3;
+        for (; (n3 = sp.exec(t)) != null; ) {
+          let i5 = n3[1], o3 = n3[2] || "";
+          o3 = o3.trim();
+          let s2 = o3[0];
+          o3 = o3.replace(/^(['"`])([\s\S]*)\1$/mg, "$2"), s2 === '"' && (o3 = o3.replace(/\\n/g, `
+`), o3 = o3.replace(/\\r/g, "\r")), r5[i5] = o3;
+        }
+        return r5;
+      }
+      function lp(e5) {
+        let r5 = Rs(e5), t = B.configDotenv({ path: r5 });
+        if (!t.parsed) {
+          let s2 = new Error(`MISSING_DATA: Cannot parse ${r5} for an unknown reason`);
+          throw s2.code = "MISSING_DATA", s2;
+        }
+        let n3 = Ss(e5).split(","), i5 = n3.length, o3;
+        for (let s2 = 0; s2 < i5; s2++) try {
+          let a6 = n3[s2].trim(), l3 = cp(t, a6);
+          o3 = B.decrypt(l3.ciphertext, l3.key);
+          break;
+        } catch (a6) {
+          if (s2 + 1 >= i5) throw a6;
+        }
+        return B.parse(o3);
+      }
+      function up(e5) {
+        console.log(`[dotenv@${Ts}][WARN] ${e5}`);
+      }
+      function ot2(e5) {
+        console.log(`[dotenv@${Ts}][DEBUG] ${e5}`);
+      }
+      function Ss(e5) {
+        return e5 && e5.DOTENV_KEY && e5.DOTENV_KEY.length > 0 ? e5.DOTENV_KEY : process.env.DOTENV_KEY && process.env.DOTENV_KEY.length > 0 ? process.env.DOTENV_KEY : "";
+      }
+      function cp(e5, r5) {
+        let t;
+        try {
+          t = new URL(r5);
+        } catch (a6) {
+          if (a6.code === "ERR_INVALID_URL") {
+            let l3 = new Error("INVALID_DOTENV_KEY: Wrong format. Must be in valid uri format like dotenv://:key_1234@dotenvx.com/vault/.env.vault?environment=development");
+            throw l3.code = "INVALID_DOTENV_KEY", l3;
+          }
+          throw a6;
+        }
+        let n3 = t.password;
+        if (!n3) {
+          let a6 = new Error("INVALID_DOTENV_KEY: Missing key part");
+          throw a6.code = "INVALID_DOTENV_KEY", a6;
+        }
+        let i5 = t.searchParams.get("environment");
+        if (!i5) {
+          let a6 = new Error("INVALID_DOTENV_KEY: Missing environment part");
+          throw a6.code = "INVALID_DOTENV_KEY", a6;
+        }
+        let o3 = `DOTENV_VAULT_${i5.toUpperCase()}`, s2 = e5.parsed[o3];
+        if (!s2) {
+          let a6 = new Error(`NOT_FOUND_DOTENV_ENVIRONMENT: Cannot locate environment ${o3} in your .env.vault file.`);
+          throw a6.code = "NOT_FOUND_DOTENV_ENVIRONMENT", a6;
+        }
+        return { ciphertext: s2, key: n3 };
+      }
+      function Rs(e5) {
+        let r5 = null;
+        if (e5 && e5.path && e5.path.length > 0) if (Array.isArray(e5.path)) for (let t of e5.path) Fi2.existsSync(t) && (r5 = t.endsWith(".vault") ? t : `${t}.vault`);
+        else r5 = e5.path.endsWith(".vault") ? e5.path : `${e5.path}.vault`;
+        else r5 = Mi2.resolve(process.cwd(), ".env.vault");
+        return Fi2.existsSync(r5) ? r5 : null;
+      }
+      function Ps2(e5) {
+        return e5[0] === "~" ? Mi2.join(np.homedir(), e5.slice(1)) : e5;
+      }
+      function pp(e5) {
+        !!(e5 && e5.debug) && ot2("Loading env from encrypted .env.vault");
+        let t = B._parseVault(e5), n3 = process.env;
+        return e5 && e5.processEnv != null && (n3 = e5.processEnv), B.populate(n3, t, e5), { parsed: t };
+      }
+      function dp(e5) {
+        let r5 = Mi2.resolve(process.cwd(), ".env"), t = "utf8", n3 = !!(e5 && e5.debug);
+        e5 && e5.encoding ? t = e5.encoding : n3 && ot2("No encoding is specified. UTF-8 is used by default");
+        let i5 = [r5];
+        if (e5 && e5.path) if (!Array.isArray(e5.path)) i5 = [Ps2(e5.path)];
+        else {
+          i5 = [];
+          for (let l3 of e5.path) i5.push(Ps2(l3));
+        }
+        let o3, s2 = {};
+        for (let l3 of i5) try {
+          let u = B.parse(Fi2.readFileSync(l3, { encoding: t }));
+          B.populate(s2, u, e5);
+        } catch (u) {
+          n3 && ot2(`Failed to load ${l3} ${u.message}`), o3 = u;
+        }
+        let a6 = process.env;
+        return e5 && e5.processEnv != null && (a6 = e5.processEnv), B.populate(a6, s2, e5), o3 ? { parsed: s2, error: o3 } : { parsed: s2 };
+      }
+      function mp(e5) {
+        if (Ss(e5).length === 0) return B.configDotenv(e5);
+        let r5 = Rs(e5);
+        return r5 ? B._configVault(e5) : (up(`You set DOTENV_KEY but you are missing a .env.vault file at ${r5}. Did you forget to build it?`), B.configDotenv(e5));
+      }
+      function fp(e5, r5) {
+        let t = Buffer.from(r5.slice(-64), "hex"), n3 = Buffer.from(e5, "base64"), i5 = n3.subarray(0, 12), o3 = n3.subarray(-16);
+        n3 = n3.subarray(12, -16);
+        try {
+          let s2 = ip.createDecipheriv("aes-256-gcm", t, i5);
+          return s2.setAuthTag(o3), `${s2.update(n3)}${s2.final()}`;
+        } catch (s2) {
+          let a6 = s2 instanceof RangeError, l3 = s2.message === "Invalid key length", u = s2.message === "Unsupported state or unable to authenticate data";
+          if (a6 || l3) {
+            let c5 = new Error("INVALID_DOTENV_KEY: It must be 64 characters long (or more)");
+            throw c5.code = "INVALID_DOTENV_KEY", c5;
+          } else if (u) {
+            let c5 = new Error("DECRYPTION_FAILED: Please check your DOTENV_KEY");
+            throw c5.code = "DECRYPTION_FAILED", c5;
+          } else throw s2;
+        }
+      }
+      function gp(e5, r5, t = {}) {
+        let n3 = !!(t && t.debug), i5 = !!(t && t.override);
+        if (typeof r5 != "object") {
+          let o3 = new Error("OBJECT_REQUIRED: Please check the processEnv argument being passed to populate");
+          throw o3.code = "OBJECT_REQUIRED", o3;
+        }
+        for (let o3 of Object.keys(r5)) Object.prototype.hasOwnProperty.call(e5, o3) ? (i5 === true && (e5[o3] = r5[o3]), n3 && ot2(i5 === true ? `"${o3}" is already defined and WAS overwritten` : `"${o3}" is already defined and was NOT overwritten`)) : e5[o3] = r5[o3];
+      }
+      var B = { configDotenv: dp, _configVault: pp, _parseVault: lp, config: mp, decrypt: fp, parse: ap, populate: gp };
+      _e5.exports.configDotenv = B.configDotenv;
+      _e5.exports._configVault = B._configVault;
+      _e5.exports._parseVault = B._parseVault;
+      _e5.exports.config = B.config;
+      _e5.exports.decrypt = B.decrypt;
+      _e5.exports.parse = B.parse;
+      _e5.exports.populate = B.populate;
+      _e5.exports = B;
+    });
+    var Os = ue((Kh, cn) => {
+      "use strict";
+      cn.exports = (e5 = {}) => {
+        let r5;
+        if (e5.repoUrl) r5 = e5.repoUrl;
+        else if (e5.user && e5.repo) r5 = `https://github.com/${e5.user}/${e5.repo}`;
+        else throw new Error("You need to specify either the `repoUrl` option or both the `user` and `repo` options");
+        let t = new URL(`${r5}/issues/new`), n3 = ["body", "title", "labels", "template", "milestone", "assignee", "projects"];
+        for (let i5 of n3) {
+          let o3 = e5[i5];
+          if (o3 !== void 0) {
+            if (i5 === "labels" || i5 === "projects") {
+              if (!Array.isArray(o3)) throw new TypeError(`The \`${i5}\` option should be an array`);
+              o3 = o3.join(",");
+            }
+            t.searchParams.set(i5, o3);
+          }
+        }
+        return t.toString();
+      };
+      cn.exports.default = cn.exports;
+    });
+    var Ki2 = ue((vb, ea) => {
+      "use strict";
+      ea.exports = /* @__PURE__ */ (function() {
+        function e5(r5, t, n3, i5, o3) {
+          return r5 < t || n3 < t ? r5 > n3 ? n3 + 1 : r5 + 1 : i5 === o3 ? t : t + 1;
+        }
+        return function(r5, t) {
+          if (r5 === t) return 0;
+          if (r5.length > t.length) {
+            var n3 = r5;
+            r5 = t, t = n3;
+          }
+          for (var i5 = r5.length, o3 = t.length; i5 > 0 && r5.charCodeAt(i5 - 1) === t.charCodeAt(o3 - 1); ) i5--, o3--;
+          for (var s2 = 0; s2 < i5 && r5.charCodeAt(s2) === t.charCodeAt(s2); ) s2++;
+          if (i5 -= s2, o3 -= s2, i5 === 0 || o3 < 3) return o3;
+          var a6 = 0, l3, u, c5, p4, d6, f5, h5, g5, I, T4, S3, b6, D = [];
+          for (l3 = 0; l3 < i5; l3++) D.push(l3 + 1), D.push(r5.charCodeAt(s2 + l3));
+          for (var me = D.length - 1; a6 < o3 - 3; ) for (I = t.charCodeAt(s2 + (u = a6)), T4 = t.charCodeAt(s2 + (c5 = a6 + 1)), S3 = t.charCodeAt(s2 + (p4 = a6 + 2)), b6 = t.charCodeAt(s2 + (d6 = a6 + 3)), f5 = a6 += 4, l3 = 0; l3 < me; l3 += 2) h5 = D[l3], g5 = D[l3 + 1], u = e5(h5, u, c5, I, g5), c5 = e5(u, c5, p4, T4, g5), p4 = e5(c5, p4, d6, S3, g5), f5 = e5(p4, d6, f5, b6, g5), D[l3] = f5, d6 = p4, p4 = c5, c5 = u, u = h5;
+          for (; a6 < o3; ) for (I = t.charCodeAt(s2 + (u = a6)), f5 = ++a6, l3 = 0; l3 < me; l3 += 2) h5 = D[l3], D[l3] = f5 = e5(h5, u, f5, I, D[l3 + 1]), u = h5;
+          return f5;
+        };
+      })();
+    });
+    var oa = Do(() => {
+      "use strict";
+    });
+    var sa = Do(() => {
+      "use strict";
+    });
+    var jf = {};
+    tr2(jf, { DMMF: () => ct2, Debug: () => N, Decimal: () => Fe2, Extensions: () => ni, MetricsClient: () => Lr, PrismaClientInitializationError: () => P, PrismaClientKnownRequestError: () => z2, PrismaClientRustPanicError: () => ae, PrismaClientUnknownRequestError: () => V, PrismaClientValidationError: () => Z, Public: () => ii2, Sql: () => ie2, createParam: () => va2, defineDmmfProperty: () => Ca, deserializeJsonResponse: () => Vr, deserializeRawResult: () => Xn, dmmfToRuntimeDataModel: () => Ns, empty: () => Oa, getPrismaClient: () => fu, getRuntime: () => Kn, join: () => Da, makeStrictEnum: () => gu2, makeTypedQueryFactory: () => Ia, objectEnumValues: () => On, raw: () => no, serializeJsonQuery: () => $n, skip: () => Mn2, sqltag: () => io2, warnEnvConflicts: () => hu, warnOnce: () => at });
+    module2.exports = vu2(jf);
+    var ni = {};
+    tr2(ni, { defineExtension: () => ko, getExtensionContext: () => _o2 });
+    function ko(e5) {
+      return typeof e5 == "function" ? e5 : (r5) => r5.$extends(e5);
+    }
+    function _o2(e5) {
+      return e5;
+    }
+    var ii2 = {};
+    tr2(ii2, { validator: () => No });
+    function No(...e5) {
+      return (r5) => r5;
+    }
+    var Bt = {};
+    tr2(Bt, { $: () => qo, bgBlack: () => ku2, bgBlue: () => Fu2, bgCyan: () => $u2, bgGreen: () => Nu, bgMagenta: () => Mu, bgRed: () => _u, bgWhite: () => qu, bgYellow: () => Lu2, black: () => Cu, blue: () => nr, bold: () => W, cyan: () => De, dim: () => Ce2, gray: () => Hr, green: () => qe, grey: () => Ou, hidden: () => Ru, inverse: () => Su, italic: () => Tu, magenta: () => Iu, red: () => ce2, reset: () => Pu, strikethrough: () => Au, underline: () => Y, white: () => Du, yellow: () => Ie2 });
+    var oi;
+    var Lo;
+    var Fo;
+    var Mo;
+    var $o = true;
+    typeof process < "u" && ({ FORCE_COLOR: oi, NODE_DISABLE_COLORS: Lo, NO_COLOR: Fo, TERM: Mo } = process.env || {}, $o = process.stdout && process.stdout.isTTY);
+    var qo = { enabled: !Lo && Fo == null && Mo !== "dumb" && (oi != null && oi !== "0" || $o) };
+    function F(e5, r5) {
+      let t = new RegExp(`\\x1b\\[${r5}m`, "g"), n3 = `\x1B[${e5}m`, i5 = `\x1B[${r5}m`;
+      return function(o3) {
+        return !qo.enabled || o3 == null ? o3 : n3 + (~("" + o3).indexOf(i5) ? o3.replace(t, i5 + n3) : o3) + i5;
+      };
+    }
+    var Pu = F(0, 0);
+    var W = F(1, 22);
+    var Ce2 = F(2, 22);
+    var Tu = F(3, 23);
+    var Y = F(4, 24);
+    var Su = F(7, 27);
+    var Ru = F(8, 28);
+    var Au = F(9, 29);
+    var Cu = F(30, 39);
+    var ce2 = F(31, 39);
+    var qe = F(32, 39);
+    var Ie2 = F(33, 39);
+    var nr = F(34, 39);
+    var Iu = F(35, 39);
+    var De = F(36, 39);
+    var Du = F(37, 39);
+    var Hr = F(90, 39);
+    var Ou = F(90, 39);
+    var ku2 = F(40, 49);
+    var _u = F(41, 49);
+    var Nu = F(42, 49);
+    var Lu2 = F(43, 49);
+    var Fu2 = F(44, 49);
+    var Mu = F(45, 49);
+    var $u2 = F(46, 49);
+    var qu = F(47, 49);
+    var Vu = 100;
+    var Vo = ["green", "yellow", "blue", "magenta", "cyan", "red"];
+    var Yr = [];
+    var jo = Date.now();
+    var ju2 = 0;
+    var si = typeof process < "u" ? process.env : {};
+    globalThis.DEBUG ??= si.DEBUG ?? "";
+    globalThis.DEBUG_COLORS ??= si.DEBUG_COLORS ? si.DEBUG_COLORS === "true" : true;
+    var zr = { enable(e5) {
+      typeof e5 == "string" && (globalThis.DEBUG = e5);
+    }, disable() {
+      let e5 = globalThis.DEBUG;
+      return globalThis.DEBUG = "", e5;
+    }, enabled(e5) {
+      let r5 = globalThis.DEBUG.split(",").map((i5) => i5.replace(/[.+?^${}()|[\]\\]/g, "\\$&")), t = r5.some((i5) => i5 === "" || i5[0] === "-" ? false : e5.match(RegExp(i5.split("*").join(".*") + "$"))), n3 = r5.some((i5) => i5 === "" || i5[0] !== "-" ? false : e5.match(RegExp(i5.slice(1).split("*").join(".*") + "$")));
+      return t && !n3;
+    }, log: (...e5) => {
+      let [r5, t, ...n3] = e5;
+      (console.warn ?? console.log)(`${r5} ${t}`, ...n3);
+    }, formatters: {} };
+    function Bu2(e5) {
+      let r5 = { color: Vo[ju2++ % Vo.length], enabled: zr.enabled(e5), namespace: e5, log: zr.log, extend: () => {
+      } }, t = (...n3) => {
+        let { enabled: i5, namespace: o3, color: s2, log: a6 } = r5;
+        if (n3.length !== 0 && Yr.push([o3, ...n3]), Yr.length > Vu && Yr.shift(), zr.enabled(o3) || i5) {
+          let l3 = n3.map((c5) => typeof c5 == "string" ? c5 : Uu(c5)), u = `+${Date.now() - jo}ms`;
+          jo = Date.now(), globalThis.DEBUG_COLORS ? a6(Bt[s2](W(o3)), ...l3, Bt[s2](u)) : a6(o3, ...l3, u);
+        }
+      };
+      return new Proxy(t, { get: (n3, i5) => r5[i5], set: (n3, i5, o3) => r5[i5] = o3 });
+    }
+    var N = new Proxy(Bu2, { get: (e5, r5) => zr[r5], set: (e5, r5, t) => zr[r5] = t });
+    function Uu(e5, r5 = 2) {
+      let t = /* @__PURE__ */ new Set();
+      return JSON.stringify(e5, (n3, i5) => {
+        if (typeof i5 == "object" && i5 !== null) {
+          if (t.has(i5)) return "[Circular *]";
+          t.add(i5);
+        } else if (typeof i5 == "bigint") return i5.toString();
+        return i5;
+      }, r5);
+    }
+    function Bo(e5 = 7500) {
+      let r5 = Yr.map(([t, ...n3]) => `${t} ${n3.map((i5) => typeof i5 == "string" ? i5 : JSON.stringify(i5)).join(" ")}`).join(`
+`);
+      return r5.length < e5 ? r5 : r5.slice(-e5);
+    }
+    function Uo() {
+      Yr.length = 0;
+    }
+    var gr2 = N;
+    var Go = O2(require("node:fs"));
+    function ai() {
+      let e5 = process.env.PRISMA_QUERY_ENGINE_LIBRARY;
+      if (!(e5 && Go.default.existsSync(e5)) && process.arch === "ia32") throw new Error('The default query engine type (Node-API, "library") is currently not supported for 32bit Node. Please set `engineType = "binary"` in the "generator" block of your "schema.prisma" file (or use the environment variables "PRISMA_CLIENT_ENGINE_TYPE=binary" and/or "PRISMA_CLI_QUERY_ENGINE_TYPE=binary".)');
+    }
+    var li = ["darwin", "darwin-arm64", "debian-openssl-1.0.x", "debian-openssl-1.1.x", "debian-openssl-3.0.x", "rhel-openssl-1.0.x", "rhel-openssl-1.1.x", "rhel-openssl-3.0.x", "linux-arm64-openssl-1.1.x", "linux-arm64-openssl-1.0.x", "linux-arm64-openssl-3.0.x", "linux-arm-openssl-1.1.x", "linux-arm-openssl-1.0.x", "linux-arm-openssl-3.0.x", "linux-musl", "linux-musl-openssl-3.0.x", "linux-musl-arm64-openssl-1.1.x", "linux-musl-arm64-openssl-3.0.x", "linux-nixos", "linux-static-x64", "linux-static-arm64", "windows", "freebsd11", "freebsd12", "freebsd13", "freebsd14", "freebsd15", "openbsd", "netbsd", "arm"];
+    var Ut = "libquery_engine";
+    function Gt(e5, r5) {
+      let t = r5 === "url";
+      return e5.includes("windows") ? t ? "query_engine.dll.node" : `query_engine-${e5}.dll.node` : e5.includes("darwin") ? t ? `${Ut}.dylib.node` : `${Ut}-${e5}.dylib.node` : t ? `${Ut}.so.node` : `${Ut}-${e5}.so.node`;
+    }
+    var Ko = O2(require("node:child_process"));
+    var mi2 = O2(require("node:fs/promises"));
+    var Ht = O2(require("node:os"));
+    var Oe = /* @__PURE__ */ Symbol.for("@ts-pattern/matcher");
+    var Gu = /* @__PURE__ */ Symbol.for("@ts-pattern/isVariadic");
+    var Wt = "@ts-pattern/anonymous-select-key";
+    var ui = (e5) => !!(e5 && typeof e5 == "object");
+    var Qt = (e5) => e5 && !!e5[Oe];
+    var Ee = (e5, r5, t) => {
+      if (Qt(e5)) {
+        let n3 = e5[Oe](), { matched: i5, selections: o3 } = n3.match(r5);
+        return i5 && o3 && Object.keys(o3).forEach((s2) => t(s2, o3[s2])), i5;
+      }
+      if (ui(e5)) {
+        if (!ui(r5)) return false;
+        if (Array.isArray(e5)) {
+          if (!Array.isArray(r5)) return false;
+          let n3 = [], i5 = [], o3 = [];
+          for (let s2 of e5.keys()) {
+            let a6 = e5[s2];
+            Qt(a6) && a6[Gu] ? o3.push(a6) : o3.length ? i5.push(a6) : n3.push(a6);
+          }
+          if (o3.length) {
+            if (o3.length > 1) throw new Error("Pattern error: Using `...P.array(...)` several times in a single pattern is not allowed.");
+            if (r5.length < n3.length + i5.length) return false;
+            let s2 = r5.slice(0, n3.length), a6 = i5.length === 0 ? [] : r5.slice(-i5.length), l3 = r5.slice(n3.length, i5.length === 0 ? 1 / 0 : -i5.length);
+            return n3.every((u, c5) => Ee(u, s2[c5], t)) && i5.every((u, c5) => Ee(u, a6[c5], t)) && (o3.length === 0 || Ee(o3[0], l3, t));
+          }
+          return e5.length === r5.length && e5.every((s2, a6) => Ee(s2, r5[a6], t));
+        }
+        return Reflect.ownKeys(e5).every((n3) => {
+          let i5 = e5[n3];
+          return (n3 in r5 || Qt(o3 = i5) && o3[Oe]().matcherType === "optional") && Ee(i5, r5[n3], t);
+          var o3;
+        });
+      }
+      return Object.is(r5, e5);
+    };
+    var Ge2 = (e5) => {
+      var r5, t, n3;
+      return ui(e5) ? Qt(e5) ? (r5 = (t = (n3 = e5[Oe]()).getSelectionKeys) == null ? void 0 : t.call(n3)) != null ? r5 : [] : Array.isArray(e5) ? Zr(e5, Ge2) : Zr(Object.values(e5), Ge2) : [];
+    };
+    var Zr = (e5, r5) => e5.reduce((t, n3) => t.concat(r5(n3)), []);
+    function pe(e5) {
+      return Object.assign(e5, { optional: () => Qu(e5), and: (r5) => q3(e5, r5), or: (r5) => Wu(e5, r5), select: (r5) => r5 === void 0 ? Qo(e5) : Qo(r5, e5) });
+    }
+    function Qu(e5) {
+      return pe({ [Oe]: () => ({ match: (r5) => {
+        let t = {}, n3 = (i5, o3) => {
+          t[i5] = o3;
+        };
+        return r5 === void 0 ? (Ge2(e5).forEach((i5) => n3(i5, void 0)), { matched: true, selections: t }) : { matched: Ee(e5, r5, n3), selections: t };
+      }, getSelectionKeys: () => Ge2(e5), matcherType: "optional" }) });
+    }
+    function q3(...e5) {
+      return pe({ [Oe]: () => ({ match: (r5) => {
+        let t = {}, n3 = (i5, o3) => {
+          t[i5] = o3;
+        };
+        return { matched: e5.every((i5) => Ee(i5, r5, n3)), selections: t };
+      }, getSelectionKeys: () => Zr(e5, Ge2), matcherType: "and" }) });
+    }
+    function Wu(...e5) {
+      return pe({ [Oe]: () => ({ match: (r5) => {
+        let t = {}, n3 = (i5, o3) => {
+          t[i5] = o3;
+        };
+        return Zr(e5, Ge2).forEach((i5) => n3(i5, void 0)), { matched: e5.some((i5) => Ee(i5, r5, n3)), selections: t };
+      }, getSelectionKeys: () => Zr(e5, Ge2), matcherType: "or" }) });
+    }
+    function A(e5) {
+      return { [Oe]: () => ({ match: (r5) => ({ matched: !!e5(r5) }) }) };
+    }
+    function Qo(...e5) {
+      let r5 = typeof e5[0] == "string" ? e5[0] : void 0, t = e5.length === 2 ? e5[1] : typeof e5[0] == "string" ? void 0 : e5[0];
+      return pe({ [Oe]: () => ({ match: (n3) => {
+        let i5 = { [r5 ?? Wt]: n3 };
+        return { matched: t === void 0 || Ee(t, n3, (o3, s2) => {
+          i5[o3] = s2;
+        }), selections: i5 };
+      }, getSelectionKeys: () => [r5 ?? Wt].concat(t === void 0 ? [] : Ge2(t)) }) });
+    }
+    function ye(e5) {
+      return typeof e5 == "number";
+    }
+    function Ve(e5) {
+      return typeof e5 == "string";
+    }
+    function je(e5) {
+      return typeof e5 == "bigint";
+    }
+    var eg = pe(A(function(e5) {
+      return true;
+    }));
+    var Be = (e5) => Object.assign(pe(e5), { startsWith: (r5) => {
+      return Be(q3(e5, (t = r5, A((n3) => Ve(n3) && n3.startsWith(t)))));
+      var t;
+    }, endsWith: (r5) => {
+      return Be(q3(e5, (t = r5, A((n3) => Ve(n3) && n3.endsWith(t)))));
+      var t;
+    }, minLength: (r5) => Be(q3(e5, ((t) => A((n3) => Ve(n3) && n3.length >= t))(r5))), length: (r5) => Be(q3(e5, ((t) => A((n3) => Ve(n3) && n3.length === t))(r5))), maxLength: (r5) => Be(q3(e5, ((t) => A((n3) => Ve(n3) && n3.length <= t))(r5))), includes: (r5) => {
+      return Be(q3(e5, (t = r5, A((n3) => Ve(n3) && n3.includes(t)))));
+      var t;
+    }, regex: (r5) => {
+      return Be(q3(e5, (t = r5, A((n3) => Ve(n3) && !!n3.match(t)))));
+      var t;
+    } });
+    var rg = Be(A(Ve));
+    var be2 = (e5) => Object.assign(pe(e5), { between: (r5, t) => be2(q3(e5, ((n3, i5) => A((o3) => ye(o3) && n3 <= o3 && i5 >= o3))(r5, t))), lt: (r5) => be2(q3(e5, ((t) => A((n3) => ye(n3) && n3 < t))(r5))), gt: (r5) => be2(q3(e5, ((t) => A((n3) => ye(n3) && n3 > t))(r5))), lte: (r5) => be2(q3(e5, ((t) => A((n3) => ye(n3) && n3 <= t))(r5))), gte: (r5) => be2(q3(e5, ((t) => A((n3) => ye(n3) && n3 >= t))(r5))), int: () => be2(q3(e5, A((r5) => ye(r5) && Number.isInteger(r5)))), finite: () => be2(q3(e5, A((r5) => ye(r5) && Number.isFinite(r5)))), positive: () => be2(q3(e5, A((r5) => ye(r5) && r5 > 0))), negative: () => be2(q3(e5, A((r5) => ye(r5) && r5 < 0))) });
+    var tg = be2(A(ye));
+    var Ue = (e5) => Object.assign(pe(e5), { between: (r5, t) => Ue(q3(e5, ((n3, i5) => A((o3) => je(o3) && n3 <= o3 && i5 >= o3))(r5, t))), lt: (r5) => Ue(q3(e5, ((t) => A((n3) => je(n3) && n3 < t))(r5))), gt: (r5) => Ue(q3(e5, ((t) => A((n3) => je(n3) && n3 > t))(r5))), lte: (r5) => Ue(q3(e5, ((t) => A((n3) => je(n3) && n3 <= t))(r5))), gte: (r5) => Ue(q3(e5, ((t) => A((n3) => je(n3) && n3 >= t))(r5))), positive: () => Ue(q3(e5, A((r5) => je(r5) && r5 > 0))), negative: () => Ue(q3(e5, A((r5) => je(r5) && r5 < 0))) });
+    var ng = Ue(A(je));
+    var ig = pe(A(function(e5) {
+      return typeof e5 == "boolean";
+    }));
+    var og = pe(A(function(e5) {
+      return typeof e5 == "symbol";
+    }));
+    var sg = pe(A(function(e5) {
+      return e5 == null;
+    }));
+    var ag = pe(A(function(e5) {
+      return e5 != null;
+    }));
+    var ci = class extends Error {
+      constructor(r5) {
+        let t;
+        try {
+          t = JSON.stringify(r5);
+        } catch {
+          t = r5;
+        }
+        super(`Pattern matching error: no pattern matches value ${t}`), this.input = void 0, this.input = r5;
+      }
+    };
+    var pi = { matched: false, value: void 0 };
+    function hr(e5) {
+      return new di(e5, pi);
+    }
+    var di = class e5 {
+      constructor(r5, t) {
+        this.input = void 0, this.state = void 0, this.input = r5, this.state = t;
+      }
+      with(...r5) {
+        if (this.state.matched) return this;
+        let t = r5[r5.length - 1], n3 = [r5[0]], i5;
+        r5.length === 3 && typeof r5[1] == "function" ? i5 = r5[1] : r5.length > 2 && n3.push(...r5.slice(1, r5.length - 1));
+        let o3 = false, s2 = {}, a6 = (u, c5) => {
+          o3 = true, s2[u] = c5;
+        }, l3 = !n3.some((u) => Ee(u, this.input, a6)) || i5 && !i5(this.input) ? pi : { matched: true, value: t(o3 ? Wt in s2 ? s2[Wt] : s2 : this.input, this.input) };
+        return new e5(this.input, l3);
+      }
+      when(r5, t) {
+        if (this.state.matched) return this;
+        let n3 = !!r5(this.input);
+        return new e5(this.input, n3 ? { matched: true, value: t(this.input, this.input) } : pi);
+      }
+      otherwise(r5) {
+        return this.state.matched ? this.state.value : r5(this.input);
+      }
+      exhaustive() {
+        if (this.state.matched) return this.state.value;
+        throw new ci(this.input);
+      }
+      run() {
+        return this.exhaustive();
+      }
+      returnType() {
+        return this;
+      }
+    };
+    var Ho = require("node:util");
+    var Ju = { warn: Ie2("prisma:warn") };
+    var Ku = { warn: () => !process.env.PRISMA_DISABLE_WARNINGS };
+    function Jt2(e5, ...r5) {
+      Ku.warn() && console.warn(`${Ju.warn} ${e5}`, ...r5);
+    }
+    var Hu2 = (0, Ho.promisify)(Ko.default.exec);
+    var ee = gr2("prisma:get-platform");
+    var Yu = ["1.0.x", "1.1.x", "3.0.x"];
+    async function Yo() {
+      let e5 = Ht.default.platform(), r5 = process.arch;
+      if (e5 === "freebsd") {
+        let s2 = await Yt2("freebsd-version");
+        if (s2 && s2.trim().length > 0) {
+          let l3 = /^(\d+)\.?/.exec(s2);
+          if (l3) return { platform: "freebsd", targetDistro: `freebsd${l3[1]}`, arch: r5 };
+        }
+      }
+      if (e5 !== "linux") return { platform: e5, arch: r5 };
+      let t = await Zu(), n3 = await sc(), i5 = ec({ arch: r5, archFromUname: n3, familyDistro: t.familyDistro }), { libssl: o3 } = await rc(i5);
+      return { platform: "linux", libssl: o3, arch: r5, archFromUname: n3, ...t };
+    }
+    function zu(e5) {
+      let r5 = /^ID="?([^"\n]*)"?$/im, t = /^ID_LIKE="?([^"\n]*)"?$/im, n3 = r5.exec(e5), i5 = n3 && n3[1] && n3[1].toLowerCase() || "", o3 = t.exec(e5), s2 = o3 && o3[1] && o3[1].toLowerCase() || "", a6 = hr({ id: i5, idLike: s2 }).with({ id: "alpine" }, ({ id: l3 }) => ({ targetDistro: "musl", familyDistro: l3, originalDistro: l3 })).with({ id: "raspbian" }, ({ id: l3 }) => ({ targetDistro: "arm", familyDistro: "debian", originalDistro: l3 })).with({ id: "nixos" }, ({ id: l3 }) => ({ targetDistro: "nixos", originalDistro: l3, familyDistro: "nixos" })).with({ id: "debian" }, { id: "ubuntu" }, ({ id: l3 }) => ({ targetDistro: "debian", familyDistro: "debian", originalDistro: l3 })).with({ id: "rhel" }, { id: "centos" }, { id: "fedora" }, ({ id: l3 }) => ({ targetDistro: "rhel", familyDistro: "rhel", originalDistro: l3 })).when(({ idLike: l3 }) => l3.includes("debian") || l3.includes("ubuntu"), ({ id: l3 }) => ({ targetDistro: "debian", familyDistro: "debian", originalDistro: l3 })).when(({ idLike: l3 }) => i5 === "arch" || l3.includes("arch"), ({ id: l3 }) => ({ targetDistro: "debian", familyDistro: "arch", originalDistro: l3 })).when(({ idLike: l3 }) => l3.includes("centos") || l3.includes("fedora") || l3.includes("rhel") || l3.includes("suse"), ({ id: l3 }) => ({ targetDistro: "rhel", familyDistro: "rhel", originalDistro: l3 })).otherwise(({ id: l3 }) => ({ targetDistro: void 0, familyDistro: void 0, originalDistro: l3 }));
+      return ee(`Found distro info:
+${JSON.stringify(a6, null, 2)}`), a6;
+    }
+    async function Zu() {
+      let e5 = "/etc/os-release";
+      try {
+        let r5 = await mi2.default.readFile(e5, { encoding: "utf-8" });
+        return zu(r5);
+      } catch {
+        return { targetDistro: void 0, familyDistro: void 0, originalDistro: void 0 };
+      }
+    }
+    function Xu(e5) {
+      let r5 = /^OpenSSL\s(\d+\.\d+)\.\d+/.exec(e5);
+      if (r5) {
+        let t = `${r5[1]}.x`;
+        return zo(t);
+      }
+    }
+    function Wo(e5) {
+      let r5 = /libssl\.so\.(\d)(\.\d)?/.exec(e5);
+      if (r5) {
+        let t = `${r5[1]}${r5[2] ?? ".0"}.x`;
+        return zo(t);
+      }
+    }
+    function zo(e5) {
+      let r5 = (() => {
+        if (Xo(e5)) return e5;
+        let t = e5.split(".");
+        return t[1] = "0", t.join(".");
+      })();
+      if (Yu.includes(r5)) return r5;
+    }
+    function ec(e5) {
+      return hr(e5).with({ familyDistro: "musl" }, () => (ee('Trying platform-specific paths for "alpine"'), ["/lib", "/usr/lib"])).with({ familyDistro: "debian" }, ({ archFromUname: r5 }) => (ee('Trying platform-specific paths for "debian" (and "ubuntu")'), [`/usr/lib/${r5}-linux-gnu`, `/lib/${r5}-linux-gnu`])).with({ familyDistro: "rhel" }, () => (ee('Trying platform-specific paths for "rhel"'), ["/lib64", "/usr/lib64"])).otherwise(({ familyDistro: r5, arch: t, archFromUname: n3 }) => (ee(`Don't know any platform-specific paths for "${r5}" on ${t} (${n3})`), []));
+    }
+    async function rc(e5) {
+      let r5 = 'grep -v "libssl.so.0"', t = await Jo(e5);
+      if (t) {
+        ee(`Found libssl.so file using platform-specific paths: ${t}`);
+        let o3 = Wo(t);
+        if (ee(`The parsed libssl version is: ${o3}`), o3) return { libssl: o3, strategy: "libssl-specific-path" };
+      }
+      ee('Falling back to "ldconfig" and other generic paths');
+      let n3 = await Yt2(`ldconfig -p | sed "s/.*=>s*//" | sed "s|.*/||" | grep libssl | sort | ${r5}`);
+      if (n3 || (n3 = await Jo(["/lib64", "/usr/lib64", "/lib", "/usr/lib"])), n3) {
+        ee(`Found libssl.so file using "ldconfig" or other generic paths: ${n3}`);
+        let o3 = Wo(n3);
+        if (ee(`The parsed libssl version is: ${o3}`), o3) return { libssl: o3, strategy: "ldconfig" };
+      }
+      let i5 = await Yt2("openssl version -v");
+      if (i5) {
+        ee(`Found openssl binary with version: ${i5}`);
+        let o3 = Xu(i5);
+        if (ee(`The parsed openssl version is: ${o3}`), o3) return { libssl: o3, strategy: "openssl-binary" };
+      }
+      return ee("Couldn't find any version of libssl or OpenSSL in the system"), {};
+    }
+    async function Jo(e5) {
+      for (let r5 of e5) {
+        let t = await tc(r5);
+        if (t) return t;
+      }
+    }
+    async function tc(e5) {
+      try {
+        return (await mi2.default.readdir(e5)).find((t) => t.startsWith("libssl.so.") && !t.startsWith("libssl.so.0"));
+      } catch (r5) {
+        if (r5.code === "ENOENT") return;
+        throw r5;
+      }
+    }
+    async function ir() {
+      let { binaryTarget: e5 } = await Zo();
+      return e5;
+    }
+    function nc(e5) {
+      return e5.binaryTarget !== void 0;
+    }
+    async function fi() {
+      let { memoized: e5, ...r5 } = await Zo();
+      return r5;
+    }
+    var Kt = {};
+    async function Zo() {
+      if (nc(Kt)) return Promise.resolve({ ...Kt, memoized: true });
+      let e5 = await Yo(), r5 = ic(e5);
+      return Kt = { ...e5, binaryTarget: r5 }, { ...Kt, memoized: false };
+    }
+    function ic(e5) {
+      let { platform: r5, arch: t, archFromUname: n3, libssl: i5, targetDistro: o3, familyDistro: s2, originalDistro: a6 } = e5;
+      r5 === "linux" && !["x64", "arm64"].includes(t) && Jt2(`Prisma only officially supports Linux on amd64 (x86_64) and arm64 (aarch64) system architectures (detected "${t}" instead). If you are using your own custom Prisma engines, you can ignore this warning, as long as you've compiled the engines for your system architecture "${n3}".`);
+      let l3 = "1.1.x";
+      if (r5 === "linux" && i5 === void 0) {
+        let c5 = hr({ familyDistro: s2 }).with({ familyDistro: "debian" }, () => "Please manually install OpenSSL via `apt-get update -y && apt-get install -y openssl` and try installing Prisma again. If you're running Prisma on Docker, add this command to your Dockerfile, or switch to an image that already has OpenSSL installed.").otherwise(() => "Please manually install OpenSSL and try installing Prisma again.");
+        Jt2(`Prisma failed to detect the libssl/openssl version to use, and may not work as expected. Defaulting to "openssl-${l3}".
+${c5}`);
+      }
+      let u = "debian";
+      if (r5 === "linux" && o3 === void 0 && ee(`Distro is "${a6}". Falling back to Prisma engines built for "${u}".`), r5 === "darwin" && t === "arm64") return "darwin-arm64";
+      if (r5 === "darwin") return "darwin";
+      if (r5 === "win32") return "windows";
+      if (r5 === "freebsd") return o3;
+      if (r5 === "openbsd") return "openbsd";
+      if (r5 === "netbsd") return "netbsd";
+      if (r5 === "linux" && o3 === "nixos") return "linux-nixos";
+      if (r5 === "linux" && t === "arm64") return `${o3 === "musl" ? "linux-musl-arm64" : "linux-arm64"}-openssl-${i5 || l3}`;
+      if (r5 === "linux" && t === "arm") return `linux-arm-openssl-${i5 || l3}`;
+      if (r5 === "linux" && o3 === "musl") {
+        let c5 = "linux-musl";
+        return !i5 || Xo(i5) ? c5 : `${c5}-openssl-${i5}`;
+      }
+      return r5 === "linux" && o3 && i5 ? `${o3}-openssl-${i5}` : (r5 !== "linux" && Jt2(`Prisma detected unknown OS "${r5}" and may not work as expected. Defaulting to "linux".`), i5 ? `${u}-openssl-${i5}` : o3 ? `${o3}-openssl-${l3}` : `${u}-openssl-${l3}`);
+    }
+    async function oc(e5) {
+      try {
+        return await e5();
+      } catch {
+        return;
+      }
+    }
+    function Yt2(e5) {
+      return oc(async () => {
+        let r5 = await Hu2(e5);
+        return ee(`Command "${e5}" successfully returned "${r5.stdout}"`), r5.stdout;
+      });
+    }
+    async function sc() {
+      return typeof Ht.default.machine == "function" ? Ht.default.machine() : (await Yt2("uname -m"))?.trim();
+    }
+    function Xo(e5) {
+      return e5.startsWith("1.");
+    }
+    var Xt3 = {};
+    tr2(Xt3, { beep: () => kc, clearScreen: () => Cc, clearTerminal: () => Ic, cursorBackward: () => mc, cursorDown: () => pc, cursorForward: () => dc, cursorGetPosition: () => hc, cursorHide: () => Ec, cursorLeft: () => ts2, cursorMove: () => cc2, cursorNextLine: () => yc, cursorPrevLine: () => bc, cursorRestorePosition: () => gc, cursorSavePosition: () => fc, cursorShow: () => wc, cursorTo: () => uc, cursorUp: () => rs, enterAlternativeScreen: () => Dc, eraseDown: () => Tc, eraseEndLine: () => vc, eraseLine: () => ns, eraseLines: () => xc, eraseScreen: () => gi2, eraseStartLine: () => Pc, eraseUp: () => Sc, exitAlternativeScreen: () => Oc, iTerm: () => Lc, image: () => Nc, link: () => _c5, scrollDown: () => Ac, scrollUp: () => Rc });
+    var Zt2 = O2(require("node:process"), 1);
+    var zt = globalThis.window?.document !== void 0;
+    var gg = globalThis.process?.versions?.node !== void 0;
+    var hg = globalThis.process?.versions?.bun !== void 0;
+    var yg = globalThis.Deno?.version?.deno !== void 0;
+    var bg = globalThis.process?.versions?.electron !== void 0;
+    var Eg = globalThis.navigator?.userAgent?.includes("jsdom") === true;
+    var wg = typeof WorkerGlobalScope < "u" && globalThis instanceof WorkerGlobalScope;
+    var xg = typeof DedicatedWorkerGlobalScope < "u" && globalThis instanceof DedicatedWorkerGlobalScope;
+    var vg = typeof SharedWorkerGlobalScope < "u" && globalThis instanceof SharedWorkerGlobalScope;
+    var Pg = typeof ServiceWorkerGlobalScope < "u" && globalThis instanceof ServiceWorkerGlobalScope;
+    var Xr = globalThis.navigator?.userAgentData?.platform;
+    var Tg = Xr === "macOS" || globalThis.navigator?.platform === "MacIntel" || globalThis.navigator?.userAgent?.includes(" Mac ") === true || globalThis.process?.platform === "darwin";
+    var Sg = Xr === "Windows" || globalThis.navigator?.platform === "Win32" || globalThis.process?.platform === "win32";
+    var Rg = Xr === "Linux" || globalThis.navigator?.platform?.startsWith("Linux") === true || globalThis.navigator?.userAgent?.includes(" Linux ") === true || globalThis.process?.platform === "linux";
+    var Ag = Xr === "iOS" || globalThis.navigator?.platform === "MacIntel" && globalThis.navigator?.maxTouchPoints > 1 || /iPad|iPhone|iPod/.test(globalThis.navigator?.platform);
+    var Cg = Xr === "Android" || globalThis.navigator?.platform === "Android" || globalThis.navigator?.userAgent?.includes(" Android ") === true || globalThis.process?.platform === "android";
+    var C = "\x1B[";
+    var rt2 = "\x1B]";
+    var yr = "\x07";
+    var et2 = ";";
+    var es2 = !zt && Zt2.default.env.TERM_PROGRAM === "Apple_Terminal";
+    var ac = !zt && Zt2.default.platform === "win32";
+    var lc = zt ? () => {
+      throw new Error("`process.cwd()` only works in Node.js, not the browser.");
+    } : Zt2.default.cwd;
+    var uc = (e5, r5) => {
+      if (typeof e5 != "number") throw new TypeError("The `x` argument is required");
+      return typeof r5 != "number" ? C + (e5 + 1) + "G" : C + (r5 + 1) + et2 + (e5 + 1) + "H";
+    };
+    var cc2 = (e5, r5) => {
+      if (typeof e5 != "number") throw new TypeError("The `x` argument is required");
+      let t = "";
+      return e5 < 0 ? t += C + -e5 + "D" : e5 > 0 && (t += C + e5 + "C"), r5 < 0 ? t += C + -r5 + "A" : r5 > 0 && (t += C + r5 + "B"), t;
+    };
+    var rs = (e5 = 1) => C + e5 + "A";
+    var pc = (e5 = 1) => C + e5 + "B";
+    var dc = (e5 = 1) => C + e5 + "C";
+    var mc = (e5 = 1) => C + e5 + "D";
+    var ts2 = C + "G";
+    var fc = es2 ? "\x1B7" : C + "s";
+    var gc = es2 ? "\x1B8" : C + "u";
+    var hc = C + "6n";
+    var yc = C + "E";
+    var bc = C + "F";
+    var Ec = C + "?25l";
+    var wc = C + "?25h";
+    var xc = (e5) => {
+      let r5 = "";
+      for (let t = 0; t < e5; t++) r5 += ns + (t < e5 - 1 ? rs() : "");
+      return e5 && (r5 += ts2), r5;
+    };
+    var vc = C + "K";
+    var Pc = C + "1K";
+    var ns = C + "2K";
+    var Tc = C + "J";
+    var Sc = C + "1J";
+    var gi2 = C + "2J";
+    var Rc = C + "S";
+    var Ac = C + "T";
+    var Cc = "\x1Bc";
+    var Ic = ac ? `${gi2}${C}0f` : `${gi2}${C}3J${C}H`;
+    var Dc = C + "?1049h";
+    var Oc = C + "?1049l";
+    var kc = yr;
+    var _c5 = (e5, r5) => [rt2, "8", et2, et2, r5, yr, e5, rt2, "8", et2, et2, yr].join("");
+    var Nc = (e5, r5 = {}) => {
+      let t = `${rt2}1337;File=inline=1`;
+      return r5.width && (t += `;width=${r5.width}`), r5.height && (t += `;height=${r5.height}`), r5.preserveAspectRatio === false && (t += ";preserveAspectRatio=0"), t + ":" + Buffer.from(e5).toString("base64") + yr;
+    };
+    var Lc = { setCwd: (e5 = lc()) => `${rt2}50;CurrentDir=${e5}${yr}`, annotation(e5, r5 = {}) {
+      let t = `${rt2}1337;`, n3 = r5.x !== void 0, i5 = r5.y !== void 0;
+      if ((n3 || i5) && !(n3 && i5 && r5.length !== void 0)) throw new Error("`x`, `y` and `length` must be defined when `x` or `y` is defined");
+      return e5 = e5.replaceAll("|", ""), t += r5.isHidden ? "AddHiddenAnnotation=" : "AddAnnotation=", r5.length > 0 ? t += (n3 ? [e5, r5.length, r5.x, r5.y] : [r5.length, e5]).join("|") : t += e5, t + yr;
+    } };
+    var en = O2(cs2(), 1);
+    function or(e5, r5, { target: t = "stdout", ...n3 } = {}) {
+      return en.default[t] ? Xt3.link(e5, r5) : n3.fallback === false ? e5 : typeof n3.fallback == "function" ? n3.fallback(e5, r5) : `${e5} (\u200B${r5}\u200B)`;
+    }
+    or.isSupported = en.default.stdout;
+    or.stderr = (e5, r5, t = {}) => or(e5, r5, { target: "stderr", ...t });
+    or.stderr.isSupported = en.default.stderr;
+    function wi2(e5) {
+      return or(e5, e5, { fallback: Y });
+    }
+    var Vc = ps();
+    var xi2 = Vc.version;
+    function Er2(e5) {
+      let r5 = jc();
+      return r5 || (e5?.config.engineType === "library" ? "library" : e5?.config.engineType === "binary" ? "binary" : e5?.config.engineType === "client" ? "client" : Bc());
+    }
+    function jc() {
+      let e5 = process.env.PRISMA_CLIENT_ENGINE_TYPE;
+      return e5 === "library" ? "library" : e5 === "binary" ? "binary" : e5 === "client" ? "client" : void 0;
+    }
+    function Bc() {
+      return "library";
+    }
+    function vi2(e5) {
+      return e5.name === "DriverAdapterError" && typeof e5.cause == "object";
+    }
+    function rn(e5) {
+      return { ok: true, value: e5, map(r5) {
+        return rn(r5(e5));
+      }, flatMap(r5) {
+        return r5(e5);
+      } };
+    }
+    function sr(e5) {
+      return { ok: false, error: e5, map() {
+        return sr(e5);
+      }, flatMap() {
+        return sr(e5);
+      } };
+    }
+    var ds2 = N("driver-adapter-utils");
+    var Pi = class {
+      registeredErrors = [];
+      consumeError(r5) {
+        return this.registeredErrors[r5];
+      }
+      registerNewError(r5) {
+        let t = 0;
+        for (; this.registeredErrors[t] !== void 0; ) t++;
+        return this.registeredErrors[t] = { error: r5 }, t;
+      }
+    };
+    var tn = (e5, r5 = new Pi()) => {
+      let t = { adapterName: e5.adapterName, errorRegistry: r5, queryRaw: ke(r5, e5.queryRaw.bind(e5)), executeRaw: ke(r5, e5.executeRaw.bind(e5)), executeScript: ke(r5, e5.executeScript.bind(e5)), dispose: ke(r5, e5.dispose.bind(e5)), provider: e5.provider, startTransaction: async (...n3) => (await ke(r5, e5.startTransaction.bind(e5))(...n3)).map((o3) => Uc(r5, o3)) };
+      return e5.getConnectionInfo && (t.getConnectionInfo = Gc(r5, e5.getConnectionInfo.bind(e5))), t;
+    };
+    var Uc = (e5, r5) => ({ adapterName: r5.adapterName, provider: r5.provider, options: r5.options, queryRaw: ke(e5, r5.queryRaw.bind(r5)), executeRaw: ke(e5, r5.executeRaw.bind(r5)), commit: ke(e5, r5.commit.bind(r5)), rollback: ke(e5, r5.rollback.bind(r5)) });
+    function ke(e5, r5) {
+      return async (...t) => {
+        try {
+          return rn(await r5(...t));
+        } catch (n3) {
+          if (ds2("[error@wrapAsync]", n3), vi2(n3)) return sr(n3.cause);
+          let i5 = e5.registerNewError(n3);
+          return sr({ kind: "GenericJs", id: i5 });
+        }
+      };
+    }
+    function Gc(e5, r5) {
+      return (...t) => {
+        try {
+          return rn(r5(...t));
+        } catch (n3) {
+          if (ds2("[error@wrapSync]", n3), vi2(n3)) return sr(n3.cause);
+          let i5 = e5.registerNewError(n3);
+          return sr({ kind: "GenericJs", id: i5 });
+        }
+      };
+    }
+    var Wc = O2(on());
+    var M2 = O2(require("node:path"));
+    var Jc = O2(on());
+    var wh = N("prisma:engines");
+    function ms2() {
+      return M2.default.join(__dirname, "../");
+    }
+    M2.default.join(__dirname, "../query-engine-darwin");
+    M2.default.join(__dirname, "../query-engine-darwin-arm64");
+    M2.default.join(__dirname, "../query-engine-debian-openssl-1.0.x");
+    M2.default.join(__dirname, "../query-engine-debian-openssl-1.1.x");
+    M2.default.join(__dirname, "../query-engine-debian-openssl-3.0.x");
+    M2.default.join(__dirname, "../query-engine-linux-static-x64");
+    M2.default.join(__dirname, "../query-engine-linux-static-arm64");
+    M2.default.join(__dirname, "../query-engine-rhel-openssl-1.0.x");
+    M2.default.join(__dirname, "../query-engine-rhel-openssl-1.1.x");
+    M2.default.join(__dirname, "../query-engine-rhel-openssl-3.0.x");
+    M2.default.join(__dirname, "../libquery_engine-darwin.dylib.node");
+    M2.default.join(__dirname, "../libquery_engine-darwin-arm64.dylib.node");
+    M2.default.join(__dirname, "../libquery_engine-debian-openssl-1.0.x.so.node");
+    M2.default.join(__dirname, "../libquery_engine-debian-openssl-1.1.x.so.node");
+    M2.default.join(__dirname, "../libquery_engine-debian-openssl-3.0.x.so.node");
+    M2.default.join(__dirname, "../libquery_engine-linux-arm64-openssl-1.0.x.so.node");
+    M2.default.join(__dirname, "../libquery_engine-linux-arm64-openssl-1.1.x.so.node");
+    M2.default.join(__dirname, "../libquery_engine-linux-arm64-openssl-3.0.x.so.node");
+    M2.default.join(__dirname, "../libquery_engine-linux-musl.so.node");
+    M2.default.join(__dirname, "../libquery_engine-linux-musl-openssl-3.0.x.so.node");
+    M2.default.join(__dirname, "../libquery_engine-rhel-openssl-1.0.x.so.node");
+    M2.default.join(__dirname, "../libquery_engine-rhel-openssl-1.1.x.so.node");
+    M2.default.join(__dirname, "../libquery_engine-rhel-openssl-3.0.x.so.node");
+    M2.default.join(__dirname, "../query_engine-windows.dll.node");
+    var Si2 = O2(require("node:fs"));
+    var fs9 = gr2("chmodPlusX");
+    function Ri2(e5) {
+      if (process.platform === "win32") return;
+      let r5 = Si2.default.statSync(e5), t = r5.mode | 64 | 8 | 1;
+      if (r5.mode === t) {
+        fs9(`Execution permissions of ${e5} are fine`);
+        return;
+      }
+      let n3 = t.toString(8).slice(-3);
+      fs9(`Have to call chmodPlusX on ${e5}`), Si2.default.chmodSync(e5, n3);
+    }
+    function Ai(e5) {
+      let r5 = e5.e, t = (a6) => `Prisma cannot find the required \`${a6}\` system library in your system`, n3 = r5.message.includes("cannot open shared object file"), i5 = `Please refer to the documentation about Prisma's system requirements: ${wi2("https://pris.ly/d/system-requirements")}`, o3 = `Unable to require(\`${Ce2(e5.id)}\`).`, s2 = hr({ message: r5.message, code: r5.code }).with({ code: "ENOENT" }, () => "File does not exist.").when(({ message: a6 }) => n3 && a6.includes("libz"), () => `${t("libz")}. Please install it and try again.`).when(({ message: a6 }) => n3 && a6.includes("libgcc_s"), () => `${t("libgcc_s")}. Please install it and try again.`).when(({ message: a6 }) => n3 && a6.includes("libssl"), () => {
+        let a6 = e5.platformInfo.libssl ? `openssl-${e5.platformInfo.libssl}` : "openssl";
+        return `${t("libssl")}. Please install ${a6} and try again.`;
+      }).when(({ message: a6 }) => a6.includes("GLIBC"), () => `Prisma has detected an incompatible version of the \`glibc\` C standard library installed in your system. This probably means your system may be too old to run Prisma. ${i5}`).when(({ message: a6 }) => e5.platformInfo.platform === "linux" && a6.includes("symbol not found"), () => `The Prisma engines are not compatible with your system ${e5.platformInfo.originalDistro} on (${e5.platformInfo.archFromUname}) which uses the \`${e5.platformInfo.binaryTarget}\` binaryTarget by default. ${i5}`).otherwise(() => `The Prisma engines do not seem to be compatible with your system. ${i5}`);
+      return `${o3}
+${s2}
+
+Details: ${r5.message}`;
+    }
+    var ys2 = O2(hs(), 1);
+    function Ci(e5) {
+      let r5 = (0, ys2.default)(e5);
+      if (r5 === 0) return e5;
+      let t = new RegExp(`^[ \\t]{${r5}}`, "gm");
+      return e5.replace(t, "");
+    }
+    var bs = "prisma+postgres";
+    var sn = `${bs}:`;
+    function an(e5) {
+      return e5?.toString().startsWith(`${sn}//`) ?? false;
+    }
+    function Ii(e5) {
+      if (!an(e5)) return false;
+      let { host: r5 } = new URL(e5);
+      return r5.includes("localhost") || r5.includes("127.0.0.1") || r5.includes("[::1]");
+    }
+    var ws = O2(Di());
+    function ki(e5) {
+      return String(new Oi(e5));
+    }
+    var Oi = class {
+      constructor(r5) {
+        this.config = r5;
+      }
+      toString() {
+        let { config: r5 } = this, t = r5.provider.fromEnvVar ? `env("${r5.provider.fromEnvVar}")` : r5.provider.value, n3 = JSON.parse(JSON.stringify({ provider: t, binaryTargets: Kc(r5.binaryTargets) }));
+        return `generator ${r5.name} {
+${(0, ws.default)(Hc(n3), 2)}
+}`;
+      }
+    };
+    function Kc(e5) {
+      let r5;
+      if (e5.length > 0) {
+        let t = e5.find((n3) => n3.fromEnvVar !== null);
+        t ? r5 = `env("${t.fromEnvVar}")` : r5 = e5.map((n3) => n3.native ? "native" : n3.value);
+      } else r5 = void 0;
+      return r5;
+    }
+    function Hc(e5) {
+      let r5 = Object.keys(e5).reduce((t, n3) => Math.max(t, n3.length), 0);
+      return Object.entries(e5).map(([t, n3]) => `${t.padEnd(r5)} = ${Yc(n3)}`).join(`
+`);
+    }
+    function Yc(e5) {
+      return JSON.parse(JSON.stringify(e5, (r5, t) => Array.isArray(t) ? `[${t.map((n3) => JSON.stringify(n3)).join(", ")}]` : JSON.stringify(t)));
+    }
+    var nt2 = {};
+    tr2(nt2, { error: () => Xc, info: () => Zc, log: () => zc, query: () => ep, should: () => xs, tags: () => tt2, warn: () => _i });
+    var tt2 = { error: ce2("prisma:error"), warn: Ie2("prisma:warn"), info: De("prisma:info"), query: nr("prisma:query") };
+    var xs = { warn: () => !process.env.PRISMA_DISABLE_WARNINGS };
+    function zc(...e5) {
+      console.log(...e5);
+    }
+    function _i(e5, ...r5) {
+      xs.warn() && console.warn(`${tt2.warn} ${e5}`, ...r5);
+    }
+    function Zc(e5, ...r5) {
+      console.info(`${tt2.info} ${e5}`, ...r5);
+    }
+    function Xc(e5, ...r5) {
+      console.error(`${tt2.error} ${e5}`, ...r5);
+    }
+    function ep(e5, ...r5) {
+      console.log(`${tt2.query} ${e5}`, ...r5);
+    }
+    function ln2(e5, r5) {
+      if (!e5) throw new Error(`${r5}. This should never happen. If you see this error, please, open an issue at https://pris.ly/prisma-prisma-bug-report`);
+    }
+    function ar(e5, r5) {
+      throw new Error(r5);
+    }
+    function Ni({ onlyFirst: e5 = false } = {}) {
+      let t = ["[\\u001B\\u009B][[\\]()#;?]*(?:(?:(?:(?:;[-a-zA-Z\\d\\/#&.:=?%@~_]+)*|[a-zA-Z\\d]+(?:;[-a-zA-Z\\d\\/#&.:=?%@~_]*)*)?(?:\\u0007|\\u001B\\u005C|\\u009C))", "(?:(?:\\d{1,4}(?:;\\d{0,4})*)?[\\dA-PR-TZcf-nq-uy=><~]))"].join("|");
+      return new RegExp(t, e5 ? void 0 : "g");
+    }
+    var rp = Ni();
+    function wr2(e5) {
+      if (typeof e5 != "string") throw new TypeError(`Expected a \`string\`, got \`${typeof e5}\``);
+      return e5.replace(rp, "");
+    }
+    var it2 = O2(require("node:path"));
+    function Li(e5) {
+      return it2.default.sep === it2.default.posix.sep ? e5 : e5.split(it2.default.sep).join(it2.default.posix.sep);
+    }
+    var qi = O2(As());
+    var un = O2(require("node:fs"));
+    var xr2 = O2(require("node:path"));
+    function Cs2(e5) {
+      let r5 = e5.ignoreProcessEnv ? {} : process.env, t = (n3) => n3.match(/(.?\${(?:[a-zA-Z0-9_]+)?})/g)?.reduce(function(o3, s2) {
+        let a6 = /(.?)\${([a-zA-Z0-9_]+)?}/g.exec(s2);
+        if (!a6) return o3;
+        let l3 = a6[1], u, c5;
+        if (l3 === "\\") c5 = a6[0], u = c5.replace("\\$", "$");
+        else {
+          let p4 = a6[2];
+          c5 = a6[0].substring(l3.length), u = Object.hasOwnProperty.call(r5, p4) ? r5[p4] : e5.parsed[p4] || "", u = t(u);
+        }
+        return o3.replace(c5, u);
+      }, n3) ?? n3;
+      for (let n3 in e5.parsed) {
+        let i5 = Object.hasOwnProperty.call(r5, n3) ? r5[n3] : e5.parsed[n3];
+        e5.parsed[n3] = t(i5);
+      }
+      for (let n3 in e5.parsed) r5[n3] = e5.parsed[n3];
+      return e5;
+    }
+    var $i = gr2("prisma:tryLoadEnv");
+    function st({ rootEnvPath: e5, schemaEnvPath: r5 }, t = { conflictCheck: "none" }) {
+      let n3 = Is2(e5);
+      t.conflictCheck !== "none" && hp(n3, r5, t.conflictCheck);
+      let i5 = null;
+      return Ds(n3?.path, r5) || (i5 = Is2(r5)), !n3 && !i5 && $i("No Environment variables loaded"), i5?.dotenvResult.error ? console.error(ce2(W("Schema Env Error: ")) + i5.dotenvResult.error) : { message: [n3?.message, i5?.message].filter(Boolean).join(`
+`), parsed: { ...n3?.dotenvResult?.parsed, ...i5?.dotenvResult?.parsed } };
+    }
+    function hp(e5, r5, t) {
+      let n3 = e5?.dotenvResult.parsed, i5 = !Ds(e5?.path, r5);
+      if (n3 && r5 && i5 && un.default.existsSync(r5)) {
+        let o3 = qi.default.parse(un.default.readFileSync(r5)), s2 = [];
+        for (let a6 in o3) n3[a6] === o3[a6] && s2.push(a6);
+        if (s2.length > 0) {
+          let a6 = xr2.default.relative(process.cwd(), e5.path), l3 = xr2.default.relative(process.cwd(), r5);
+          if (t === "error") {
+            let u = `There is a conflict between env var${s2.length > 1 ? "s" : ""} in ${Y(a6)} and ${Y(l3)}
+Conflicting env vars:
+${s2.map((c5) => `  ${W(c5)}`).join(`
+`)}
+
+We suggest to move the contents of ${Y(l3)} to ${Y(a6)} to consolidate your env vars.
+`;
+            throw new Error(u);
+          } else if (t === "warn") {
+            let u = `Conflict for env var${s2.length > 1 ? "s" : ""} ${s2.map((c5) => W(c5)).join(", ")} in ${Y(a6)} and ${Y(l3)}
+Env vars from ${Y(l3)} overwrite the ones from ${Y(a6)}
+      `;
+            console.warn(`${Ie2("warn(prisma)")} ${u}`);
+          }
+        }
+      }
+    }
+    function Is2(e5) {
+      if (yp(e5)) {
+        $i(`Environment variables loaded from ${e5}`);
+        let r5 = qi.default.config({ path: e5, debug: process.env.DOTENV_CONFIG_DEBUG ? true : void 0 });
+        return { dotenvResult: Cs2(r5), message: Ce2(`Environment variables loaded from ${xr2.default.relative(process.cwd(), e5)}`), path: e5 };
+      } else $i(`Environment variables not found at ${e5}`);
+      return null;
+    }
+    function Ds(e5, r5) {
+      return e5 && r5 && xr2.default.resolve(e5) === xr2.default.resolve(r5);
+    }
+    function yp(e5) {
+      return !!(e5 && un.default.existsSync(e5));
+    }
+    function Vi(e5, r5) {
+      return Object.prototype.hasOwnProperty.call(e5, r5);
+    }
+    function pn(e5, r5) {
+      let t = {};
+      for (let n3 of Object.keys(e5)) t[n3] = r5(e5[n3], n3);
+      return t;
+    }
+    function ji(e5, r5) {
+      if (e5.length === 0) return;
+      let t = e5[0];
+      for (let n3 = 1; n3 < e5.length; n3++) r5(t, e5[n3]) < 0 && (t = e5[n3]);
+      return t;
+    }
+    function x2(e5, r5) {
+      Object.defineProperty(e5, "name", { value: r5, configurable: true });
+    }
+    var ks = /* @__PURE__ */ new Set();
+    var at = (e5, r5, ...t) => {
+      ks.has(e5) || (ks.add(e5), _i(r5, ...t));
+    };
+    var P = class e5 extends Error {
+      clientVersion;
+      errorCode;
+      retryable;
+      constructor(r5, t, n3) {
+        super(r5), this.name = "PrismaClientInitializationError", this.clientVersion = t, this.errorCode = n3, Error.captureStackTrace(e5);
+      }
+      get [Symbol.toStringTag]() {
+        return "PrismaClientInitializationError";
+      }
+    };
+    x2(P, "PrismaClientInitializationError");
+    var z2 = class extends Error {
+      code;
+      meta;
+      clientVersion;
+      batchRequestIdx;
+      constructor(r5, { code: t, clientVersion: n3, meta: i5, batchRequestIdx: o3 }) {
+        super(r5), this.name = "PrismaClientKnownRequestError", this.code = t, this.clientVersion = n3, this.meta = i5, Object.defineProperty(this, "batchRequestIdx", { value: o3, enumerable: false, writable: true });
+      }
+      get [Symbol.toStringTag]() {
+        return "PrismaClientKnownRequestError";
+      }
+    };
+    x2(z2, "PrismaClientKnownRequestError");
+    var ae = class extends Error {
+      clientVersion;
+      constructor(r5, t) {
+        super(r5), this.name = "PrismaClientRustPanicError", this.clientVersion = t;
+      }
+      get [Symbol.toStringTag]() {
+        return "PrismaClientRustPanicError";
+      }
+    };
+    x2(ae, "PrismaClientRustPanicError");
+    var V = class extends Error {
+      clientVersion;
+      batchRequestIdx;
+      constructor(r5, { clientVersion: t, batchRequestIdx: n3 }) {
+        super(r5), this.name = "PrismaClientUnknownRequestError", this.clientVersion = t, Object.defineProperty(this, "batchRequestIdx", { value: n3, writable: true, enumerable: false });
+      }
+      get [Symbol.toStringTag]() {
+        return "PrismaClientUnknownRequestError";
+      }
+    };
+    x2(V, "PrismaClientUnknownRequestError");
+    var Z = class extends Error {
+      name = "PrismaClientValidationError";
+      clientVersion;
+      constructor(r5, { clientVersion: t }) {
+        super(r5), this.clientVersion = t;
+      }
+      get [Symbol.toStringTag]() {
+        return "PrismaClientValidationError";
+      }
+    };
+    x2(Z, "PrismaClientValidationError");
+    var we = class {
+      _map = /* @__PURE__ */ new Map();
+      get(r5) {
+        return this._map.get(r5)?.value;
+      }
+      set(r5, t) {
+        this._map.set(r5, { value: t });
+      }
+      getOrCreate(r5, t) {
+        let n3 = this._map.get(r5);
+        if (n3) return n3.value;
+        let i5 = t();
+        return this.set(r5, i5), i5;
+      }
+    };
+    function We(e5) {
+      return e5.substring(0, 1).toLowerCase() + e5.substring(1);
+    }
+    function _s6(e5, r5) {
+      let t = {};
+      for (let n3 of e5) {
+        let i5 = n3[r5];
+        t[i5] = n3;
+      }
+      return t;
+    }
+    function lt(e5) {
+      let r5;
+      return { get() {
+        return r5 || (r5 = { value: e5() }), r5.value;
+      } };
+    }
+    function Ns(e5) {
+      return { models: Bi(e5.models), enums: Bi(e5.enums), types: Bi(e5.types) };
+    }
+    function Bi(e5) {
+      let r5 = {};
+      for (let { name: t, ...n3 } of e5) r5[t] = n3;
+      return r5;
+    }
+    function vr2(e5) {
+      return e5 instanceof Date || Object.prototype.toString.call(e5) === "[object Date]";
+    }
+    function mn(e5) {
+      return e5.toString() !== "Invalid Date";
+    }
+    var Pr = 9e15;
+    var Ye = 1e9;
+    var Ui = "0123456789abcdef";
+    var hn = "2.3025850929940456840179914546843642076011014886287729760333279009675726096773524802359972050895982983419677840422862486334095254650828067566662873690987816894829072083255546808437998948262331985283935053089653777326288461633662222876982198867465436674744042432743651550489343149393914796194044002221051017141748003688084012647080685567743216228355220114804663715659121373450747856947683463616792101806445070648000277502684916746550586856935673420670581136429224554405758925724208241314695689016758940256776311356919292033376587141660230105703089634572075440370847469940168269282808481184289314848524948644871927809676271275775397027668605952496716674183485704422507197965004714951050492214776567636938662976979522110718264549734772662425709429322582798502585509785265383207606726317164309505995087807523710333101197857547331541421808427543863591778117054309827482385045648019095610299291824318237525357709750539565187697510374970888692180205189339507238539205144634197265287286965110862571492198849978748873771345686209167058";
+    var yn = "3.1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679821480865132823066470938446095505822317253594081284811174502841027019385211055596446229489549303819644288109756659334461284756482337867831652712019091456485669234603486104543266482133936072602491412737245870066063155881748815209209628292540917153643678925903600113305305488204665213841469519415116094330572703657595919530921861173819326117931051185480744623799627495673518857527248912279381830119491298336733624406566430860213949463952247371907021798609437027705392171762931767523846748184676694051320005681271452635608277857713427577896091736371787214684409012249534301465495853710507922796892589235420199561121290219608640344181598136297747713099605187072113499999983729780499510597317328160963185950244594553469083026425223082533446850352619311881710100031378387528865875332083814206171776691473035982534904287554687311595628638823537875937519577818577805321712268066130019278766111959092164201989380952572010654858632789";
+    var Gi = { precision: 20, rounding: 4, modulo: 1, toExpNeg: -7, toExpPos: 21, minE: -Pr, maxE: Pr, crypto: false };
+    var $s;
+    var Ne;
+    var w = true;
+    var En2 = "[DecimalError] ";
+    var He2 = En2 + "Invalid argument: ";
+    var qs2 = En2 + "Precision limit exceeded";
+    var Vs2 = En2 + "crypto unavailable";
+    var js2 = "[object Decimal]";
+    var X = Math.floor;
+    var U2 = Math.pow;
+    var bp = /^0b([01]+(\.[01]*)?|\.[01]+)(p[+-]?\d+)?$/i;
+    var Ep = /^0x([0-9a-f]+(\.[0-9a-f]*)?|\.[0-9a-f]+)(p[+-]?\d+)?$/i;
+    var wp = /^0o([0-7]+(\.[0-7]*)?|\.[0-7]+)(p[+-]?\d+)?$/i;
+    var Bs = /^(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i;
+    var fe = 1e7;
+    var E2 = 7;
+    var xp = 9007199254740991;
+    var vp = hn.length - 1;
+    var Qi = yn.length - 1;
+    var m4 = { toStringTag: js2 };
+    m4.absoluteValue = m4.abs = function() {
+      var e5 = new this.constructor(this);
+      return e5.s < 0 && (e5.s = 1), y(e5);
+    };
+    m4.ceil = function() {
+      return y(new this.constructor(this), this.e + 1, 2);
+    };
+    m4.clampedTo = m4.clamp = function(e5, r5) {
+      var t, n3 = this, i5 = n3.constructor;
+      if (e5 = new i5(e5), r5 = new i5(r5), !e5.s || !r5.s) return new i5(NaN);
+      if (e5.gt(r5)) throw Error(He2 + r5);
+      return t = n3.cmp(e5), t < 0 ? e5 : n3.cmp(r5) > 0 ? r5 : new i5(n3);
+    };
+    m4.comparedTo = m4.cmp = function(e5) {
+      var r5, t, n3, i5, o3 = this, s2 = o3.d, a6 = (e5 = new o3.constructor(e5)).d, l3 = o3.s, u = e5.s;
+      if (!s2 || !a6) return !l3 || !u ? NaN : l3 !== u ? l3 : s2 === a6 ? 0 : !s2 ^ l3 < 0 ? 1 : -1;
+      if (!s2[0] || !a6[0]) return s2[0] ? l3 : a6[0] ? -u : 0;
+      if (l3 !== u) return l3;
+      if (o3.e !== e5.e) return o3.e > e5.e ^ l3 < 0 ? 1 : -1;
+      for (n3 = s2.length, i5 = a6.length, r5 = 0, t = n3 < i5 ? n3 : i5; r5 < t; ++r5) if (s2[r5] !== a6[r5]) return s2[r5] > a6[r5] ^ l3 < 0 ? 1 : -1;
+      return n3 === i5 ? 0 : n3 > i5 ^ l3 < 0 ? 1 : -1;
+    };
+    m4.cosine = m4.cos = function() {
+      var e5, r5, t = this, n3 = t.constructor;
+      return t.d ? t.d[0] ? (e5 = n3.precision, r5 = n3.rounding, n3.precision = e5 + Math.max(t.e, t.sd()) + E2, n3.rounding = 1, t = Pp(n3, Js(n3, t)), n3.precision = e5, n3.rounding = r5, y(Ne == 2 || Ne == 3 ? t.neg() : t, e5, r5, true)) : new n3(1) : new n3(NaN);
+    };
+    m4.cubeRoot = m4.cbrt = function() {
+      var e5, r5, t, n3, i5, o3, s2, a6, l3, u, c5 = this, p4 = c5.constructor;
+      if (!c5.isFinite() || c5.isZero()) return new p4(c5);
+      for (w = false, o3 = c5.s * U2(c5.s * c5, 1 / 3), !o3 || Math.abs(o3) == 1 / 0 ? (t = J(c5.d), e5 = c5.e, (o3 = (e5 - t.length + 1) % 3) && (t += o3 == 1 || o3 == -2 ? "0" : "00"), o3 = U2(t, 1 / 3), e5 = X((e5 + 1) / 3) - (e5 % 3 == (e5 < 0 ? -1 : 2)), o3 == 1 / 0 ? t = "5e" + e5 : (t = o3.toExponential(), t = t.slice(0, t.indexOf("e") + 1) + e5), n3 = new p4(t), n3.s = c5.s) : n3 = new p4(o3.toString()), s2 = (e5 = p4.precision) + 3; ; ) if (a6 = n3, l3 = a6.times(a6).times(a6), u = l3.plus(c5), n3 = L(u.plus(c5).times(a6), u.plus(l3), s2 + 2, 1), J(a6.d).slice(0, s2) === (t = J(n3.d)).slice(0, s2)) if (t = t.slice(s2 - 3, s2 + 1), t == "9999" || !i5 && t == "4999") {
+        if (!i5 && (y(a6, e5 + 1, 0), a6.times(a6).times(a6).eq(c5))) {
+          n3 = a6;
+          break;
+        }
+        s2 += 4, i5 = 1;
+      } else {
+        (!+t || !+t.slice(1) && t.charAt(0) == "5") && (y(n3, e5 + 1, 1), r5 = !n3.times(n3).times(n3).eq(c5));
+        break;
+      }
+      return w = true, y(n3, e5, p4.rounding, r5);
+    };
+    m4.decimalPlaces = m4.dp = function() {
+      var e5, r5 = this.d, t = NaN;
+      if (r5) {
+        if (e5 = r5.length - 1, t = (e5 - X(this.e / E2)) * E2, e5 = r5[e5], e5) for (; e5 % 10 == 0; e5 /= 10) t--;
+        t < 0 && (t = 0);
+      }
+      return t;
+    };
+    m4.dividedBy = m4.div = function(e5) {
+      return L(this, new this.constructor(e5));
+    };
+    m4.dividedToIntegerBy = m4.divToInt = function(e5) {
+      var r5 = this, t = r5.constructor;
+      return y(L(r5, new t(e5), 0, 1, 1), t.precision, t.rounding);
+    };
+    m4.equals = m4.eq = function(e5) {
+      return this.cmp(e5) === 0;
+    };
+    m4.floor = function() {
+      return y(new this.constructor(this), this.e + 1, 3);
+    };
+    m4.greaterThan = m4.gt = function(e5) {
+      return this.cmp(e5) > 0;
+    };
+    m4.greaterThanOrEqualTo = m4.gte = function(e5) {
+      var r5 = this.cmp(e5);
+      return r5 == 1 || r5 === 0;
+    };
+    m4.hyperbolicCosine = m4.cosh = function() {
+      var e5, r5, t, n3, i5, o3 = this, s2 = o3.constructor, a6 = new s2(1);
+      if (!o3.isFinite()) return new s2(o3.s ? 1 / 0 : NaN);
+      if (o3.isZero()) return a6;
+      t = s2.precision, n3 = s2.rounding, s2.precision = t + Math.max(o3.e, o3.sd()) + 4, s2.rounding = 1, i5 = o3.d.length, i5 < 32 ? (e5 = Math.ceil(i5 / 3), r5 = (1 / xn(4, e5)).toString()) : (e5 = 16, r5 = "2.3283064365386962890625e-10"), o3 = Tr(s2, 1, o3.times(r5), new s2(1), true);
+      for (var l3, u = e5, c5 = new s2(8); u--; ) l3 = o3.times(o3), o3 = a6.minus(l3.times(c5.minus(l3.times(c5))));
+      return y(o3, s2.precision = t, s2.rounding = n3, true);
+    };
+    m4.hyperbolicSine = m4.sinh = function() {
+      var e5, r5, t, n3, i5 = this, o3 = i5.constructor;
+      if (!i5.isFinite() || i5.isZero()) return new o3(i5);
+      if (r5 = o3.precision, t = o3.rounding, o3.precision = r5 + Math.max(i5.e, i5.sd()) + 4, o3.rounding = 1, n3 = i5.d.length, n3 < 3) i5 = Tr(o3, 2, i5, i5, true);
+      else {
+        e5 = 1.4 * Math.sqrt(n3), e5 = e5 > 16 ? 16 : e5 | 0, i5 = i5.times(1 / xn(5, e5)), i5 = Tr(o3, 2, i5, i5, true);
+        for (var s2, a6 = new o3(5), l3 = new o3(16), u = new o3(20); e5--; ) s2 = i5.times(i5), i5 = i5.times(a6.plus(s2.times(l3.times(s2).plus(u))));
+      }
+      return o3.precision = r5, o3.rounding = t, y(i5, r5, t, true);
+    };
+    m4.hyperbolicTangent = m4.tanh = function() {
+      var e5, r5, t = this, n3 = t.constructor;
+      return t.isFinite() ? t.isZero() ? new n3(t) : (e5 = n3.precision, r5 = n3.rounding, n3.precision = e5 + 7, n3.rounding = 1, L(t.sinh(), t.cosh(), n3.precision = e5, n3.rounding = r5)) : new n3(t.s);
+    };
+    m4.inverseCosine = m4.acos = function() {
+      var e5 = this, r5 = e5.constructor, t = e5.abs().cmp(1), n3 = r5.precision, i5 = r5.rounding;
+      return t !== -1 ? t === 0 ? e5.isNeg() ? xe(r5, n3, i5) : new r5(0) : new r5(NaN) : e5.isZero() ? xe(r5, n3 + 4, i5).times(0.5) : (r5.precision = n3 + 6, r5.rounding = 1, e5 = new r5(1).minus(e5).div(e5.plus(1)).sqrt().atan(), r5.precision = n3, r5.rounding = i5, e5.times(2));
+    };
+    m4.inverseHyperbolicCosine = m4.acosh = function() {
+      var e5, r5, t = this, n3 = t.constructor;
+      return t.lte(1) ? new n3(t.eq(1) ? 0 : NaN) : t.isFinite() ? (e5 = n3.precision, r5 = n3.rounding, n3.precision = e5 + Math.max(Math.abs(t.e), t.sd()) + 4, n3.rounding = 1, w = false, t = t.times(t).minus(1).sqrt().plus(t), w = true, n3.precision = e5, n3.rounding = r5, t.ln()) : new n3(t);
+    };
+    m4.inverseHyperbolicSine = m4.asinh = function() {
+      var e5, r5, t = this, n3 = t.constructor;
+      return !t.isFinite() || t.isZero() ? new n3(t) : (e5 = n3.precision, r5 = n3.rounding, n3.precision = e5 + 2 * Math.max(Math.abs(t.e), t.sd()) + 6, n3.rounding = 1, w = false, t = t.times(t).plus(1).sqrt().plus(t), w = true, n3.precision = e5, n3.rounding = r5, t.ln());
+    };
+    m4.inverseHyperbolicTangent = m4.atanh = function() {
+      var e5, r5, t, n3, i5 = this, o3 = i5.constructor;
+      return i5.isFinite() ? i5.e >= 0 ? new o3(i5.abs().eq(1) ? i5.s / 0 : i5.isZero() ? i5 : NaN) : (e5 = o3.precision, r5 = o3.rounding, n3 = i5.sd(), Math.max(n3, e5) < 2 * -i5.e - 1 ? y(new o3(i5), e5, r5, true) : (o3.precision = t = n3 - i5.e, i5 = L(i5.plus(1), new o3(1).minus(i5), t + e5, 1), o3.precision = e5 + 4, o3.rounding = 1, i5 = i5.ln(), o3.precision = e5, o3.rounding = r5, i5.times(0.5))) : new o3(NaN);
+    };
+    m4.inverseSine = m4.asin = function() {
+      var e5, r5, t, n3, i5 = this, o3 = i5.constructor;
+      return i5.isZero() ? new o3(i5) : (r5 = i5.abs().cmp(1), t = o3.precision, n3 = o3.rounding, r5 !== -1 ? r5 === 0 ? (e5 = xe(o3, t + 4, n3).times(0.5), e5.s = i5.s, e5) : new o3(NaN) : (o3.precision = t + 6, o3.rounding = 1, i5 = i5.div(new o3(1).minus(i5.times(i5)).sqrt().plus(1)).atan(), o3.precision = t, o3.rounding = n3, i5.times(2)));
+    };
+    m4.inverseTangent = m4.atan = function() {
+      var e5, r5, t, n3, i5, o3, s2, a6, l3, u = this, c5 = u.constructor, p4 = c5.precision, d6 = c5.rounding;
+      if (u.isFinite()) {
+        if (u.isZero()) return new c5(u);
+        if (u.abs().eq(1) && p4 + 4 <= Qi) return s2 = xe(c5, p4 + 4, d6).times(0.25), s2.s = u.s, s2;
+      } else {
+        if (!u.s) return new c5(NaN);
+        if (p4 + 4 <= Qi) return s2 = xe(c5, p4 + 4, d6).times(0.5), s2.s = u.s, s2;
+      }
+      for (c5.precision = a6 = p4 + 10, c5.rounding = 1, t = Math.min(28, a6 / E2 + 2 | 0), e5 = t; e5; --e5) u = u.div(u.times(u).plus(1).sqrt().plus(1));
+      for (w = false, r5 = Math.ceil(a6 / E2), n3 = 1, l3 = u.times(u), s2 = new c5(u), i5 = u; e5 !== -1; ) if (i5 = i5.times(l3), o3 = s2.minus(i5.div(n3 += 2)), i5 = i5.times(l3), s2 = o3.plus(i5.div(n3 += 2)), s2.d[r5] !== void 0) for (e5 = r5; s2.d[e5] === o3.d[e5] && e5--; ) ;
+      return t && (s2 = s2.times(2 << t - 1)), w = true, y(s2, c5.precision = p4, c5.rounding = d6, true);
+    };
+    m4.isFinite = function() {
+      return !!this.d;
+    };
+    m4.isInteger = m4.isInt = function() {
+      return !!this.d && X(this.e / E2) > this.d.length - 2;
+    };
+    m4.isNaN = function() {
+      return !this.s;
+    };
+    m4.isNegative = m4.isNeg = function() {
+      return this.s < 0;
+    };
+    m4.isPositive = m4.isPos = function() {
+      return this.s > 0;
+    };
+    m4.isZero = function() {
+      return !!this.d && this.d[0] === 0;
+    };
+    m4.lessThan = m4.lt = function(e5) {
+      return this.cmp(e5) < 0;
+    };
+    m4.lessThanOrEqualTo = m4.lte = function(e5) {
+      return this.cmp(e5) < 1;
+    };
+    m4.logarithm = m4.log = function(e5) {
+      var r5, t, n3, i5, o3, s2, a6, l3, u = this, c5 = u.constructor, p4 = c5.precision, d6 = c5.rounding, f5 = 5;
+      if (e5 == null) e5 = new c5(10), r5 = true;
+      else {
+        if (e5 = new c5(e5), t = e5.d, e5.s < 0 || !t || !t[0] || e5.eq(1)) return new c5(NaN);
+        r5 = e5.eq(10);
+      }
+      if (t = u.d, u.s < 0 || !t || !t[0] || u.eq(1)) return new c5(t && !t[0] ? -1 / 0 : u.s != 1 ? NaN : t ? 0 : 1 / 0);
+      if (r5) if (t.length > 1) o3 = true;
+      else {
+        for (i5 = t[0]; i5 % 10 === 0; ) i5 /= 10;
+        o3 = i5 !== 1;
+      }
+      if (w = false, a6 = p4 + f5, s2 = Ke(u, a6), n3 = r5 ? bn(c5, a6 + 10) : Ke(e5, a6), l3 = L(s2, n3, a6, 1), ut2(l3.d, i5 = p4, d6)) do
+        if (a6 += 10, s2 = Ke(u, a6), n3 = r5 ? bn(c5, a6 + 10) : Ke(e5, a6), l3 = L(s2, n3, a6, 1), !o3) {
+          +J(l3.d).slice(i5 + 1, i5 + 15) + 1 == 1e14 && (l3 = y(l3, p4 + 1, 0));
+          break;
+        }
+      while (ut2(l3.d, i5 += 10, d6));
+      return w = true, y(l3, p4, d6);
+    };
+    m4.minus = m4.sub = function(e5) {
+      var r5, t, n3, i5, o3, s2, a6, l3, u, c5, p4, d6, f5 = this, h5 = f5.constructor;
+      if (e5 = new h5(e5), !f5.d || !e5.d) return !f5.s || !e5.s ? e5 = new h5(NaN) : f5.d ? e5.s = -e5.s : e5 = new h5(e5.d || f5.s !== e5.s ? f5 : NaN), e5;
+      if (f5.s != e5.s) return e5.s = -e5.s, f5.plus(e5);
+      if (u = f5.d, d6 = e5.d, a6 = h5.precision, l3 = h5.rounding, !u[0] || !d6[0]) {
+        if (d6[0]) e5.s = -e5.s;
+        else if (u[0]) e5 = new h5(f5);
+        else return new h5(l3 === 3 ? -0 : 0);
+        return w ? y(e5, a6, l3) : e5;
+      }
+      if (t = X(e5.e / E2), c5 = X(f5.e / E2), u = u.slice(), o3 = c5 - t, o3) {
+        for (p4 = o3 < 0, p4 ? (r5 = u, o3 = -o3, s2 = d6.length) : (r5 = d6, t = c5, s2 = u.length), n3 = Math.max(Math.ceil(a6 / E2), s2) + 2, o3 > n3 && (o3 = n3, r5.length = 1), r5.reverse(), n3 = o3; n3--; ) r5.push(0);
+        r5.reverse();
+      } else {
+        for (n3 = u.length, s2 = d6.length, p4 = n3 < s2, p4 && (s2 = n3), n3 = 0; n3 < s2; n3++) if (u[n3] != d6[n3]) {
+          p4 = u[n3] < d6[n3];
+          break;
+        }
+        o3 = 0;
+      }
+      for (p4 && (r5 = u, u = d6, d6 = r5, e5.s = -e5.s), s2 = u.length, n3 = d6.length - s2; n3 > 0; --n3) u[s2++] = 0;
+      for (n3 = d6.length; n3 > o3; ) {
+        if (u[--n3] < d6[n3]) {
+          for (i5 = n3; i5 && u[--i5] === 0; ) u[i5] = fe - 1;
+          --u[i5], u[n3] += fe;
+        }
+        u[n3] -= d6[n3];
+      }
+      for (; u[--s2] === 0; ) u.pop();
+      for (; u[0] === 0; u.shift()) --t;
+      return u[0] ? (e5.d = u, e5.e = wn(u, t), w ? y(e5, a6, l3) : e5) : new h5(l3 === 3 ? -0 : 0);
+    };
+    m4.modulo = m4.mod = function(e5) {
+      var r5, t = this, n3 = t.constructor;
+      return e5 = new n3(e5), !t.d || !e5.s || e5.d && !e5.d[0] ? new n3(NaN) : !e5.d || t.d && !t.d[0] ? y(new n3(t), n3.precision, n3.rounding) : (w = false, n3.modulo == 9 ? (r5 = L(t, e5.abs(), 0, 3, 1), r5.s *= e5.s) : r5 = L(t, e5, 0, n3.modulo, 1), r5 = r5.times(e5), w = true, t.minus(r5));
+    };
+    m4.naturalExponential = m4.exp = function() {
+      return Wi2(this);
+    };
+    m4.naturalLogarithm = m4.ln = function() {
+      return Ke(this);
+    };
+    m4.negated = m4.neg = function() {
+      var e5 = new this.constructor(this);
+      return e5.s = -e5.s, y(e5);
+    };
+    m4.plus = m4.add = function(e5) {
+      var r5, t, n3, i5, o3, s2, a6, l3, u, c5, p4 = this, d6 = p4.constructor;
+      if (e5 = new d6(e5), !p4.d || !e5.d) return !p4.s || !e5.s ? e5 = new d6(NaN) : p4.d || (e5 = new d6(e5.d || p4.s === e5.s ? p4 : NaN)), e5;
+      if (p4.s != e5.s) return e5.s = -e5.s, p4.minus(e5);
+      if (u = p4.d, c5 = e5.d, a6 = d6.precision, l3 = d6.rounding, !u[0] || !c5[0]) return c5[0] || (e5 = new d6(p4)), w ? y(e5, a6, l3) : e5;
+      if (o3 = X(p4.e / E2), n3 = X(e5.e / E2), u = u.slice(), i5 = o3 - n3, i5) {
+        for (i5 < 0 ? (t = u, i5 = -i5, s2 = c5.length) : (t = c5, n3 = o3, s2 = u.length), o3 = Math.ceil(a6 / E2), s2 = o3 > s2 ? o3 + 1 : s2 + 1, i5 > s2 && (i5 = s2, t.length = 1), t.reverse(); i5--; ) t.push(0);
+        t.reverse();
+      }
+      for (s2 = u.length, i5 = c5.length, s2 - i5 < 0 && (i5 = s2, t = c5, c5 = u, u = t), r5 = 0; i5; ) r5 = (u[--i5] = u[i5] + c5[i5] + r5) / fe | 0, u[i5] %= fe;
+      for (r5 && (u.unshift(r5), ++n3), s2 = u.length; u[--s2] == 0; ) u.pop();
+      return e5.d = u, e5.e = wn(u, n3), w ? y(e5, a6, l3) : e5;
+    };
+    m4.precision = m4.sd = function(e5) {
+      var r5, t = this;
+      if (e5 !== void 0 && e5 !== !!e5 && e5 !== 1 && e5 !== 0) throw Error(He2 + e5);
+      return t.d ? (r5 = Us(t.d), e5 && t.e + 1 > r5 && (r5 = t.e + 1)) : r5 = NaN, r5;
+    };
+    m4.round = function() {
+      var e5 = this, r5 = e5.constructor;
+      return y(new r5(e5), e5.e + 1, r5.rounding);
+    };
+    m4.sine = m4.sin = function() {
+      var e5, r5, t = this, n3 = t.constructor;
+      return t.isFinite() ? t.isZero() ? new n3(t) : (e5 = n3.precision, r5 = n3.rounding, n3.precision = e5 + Math.max(t.e, t.sd()) + E2, n3.rounding = 1, t = Sp(n3, Js(n3, t)), n3.precision = e5, n3.rounding = r5, y(Ne > 2 ? t.neg() : t, e5, r5, true)) : new n3(NaN);
+    };
+    m4.squareRoot = m4.sqrt = function() {
+      var e5, r5, t, n3, i5, o3, s2 = this, a6 = s2.d, l3 = s2.e, u = s2.s, c5 = s2.constructor;
+      if (u !== 1 || !a6 || !a6[0]) return new c5(!u || u < 0 && (!a6 || a6[0]) ? NaN : a6 ? s2 : 1 / 0);
+      for (w = false, u = Math.sqrt(+s2), u == 0 || u == 1 / 0 ? (r5 = J(a6), (r5.length + l3) % 2 == 0 && (r5 += "0"), u = Math.sqrt(r5), l3 = X((l3 + 1) / 2) - (l3 < 0 || l3 % 2), u == 1 / 0 ? r5 = "5e" + l3 : (r5 = u.toExponential(), r5 = r5.slice(0, r5.indexOf("e") + 1) + l3), n3 = new c5(r5)) : n3 = new c5(u.toString()), t = (l3 = c5.precision) + 3; ; ) if (o3 = n3, n3 = o3.plus(L(s2, o3, t + 2, 1)).times(0.5), J(o3.d).slice(0, t) === (r5 = J(n3.d)).slice(0, t)) if (r5 = r5.slice(t - 3, t + 1), r5 == "9999" || !i5 && r5 == "4999") {
+        if (!i5 && (y(o3, l3 + 1, 0), o3.times(o3).eq(s2))) {
+          n3 = o3;
+          break;
+        }
+        t += 4, i5 = 1;
+      } else {
+        (!+r5 || !+r5.slice(1) && r5.charAt(0) == "5") && (y(n3, l3 + 1, 1), e5 = !n3.times(n3).eq(s2));
+        break;
+      }
+      return w = true, y(n3, l3, c5.rounding, e5);
+    };
+    m4.tangent = m4.tan = function() {
+      var e5, r5, t = this, n3 = t.constructor;
+      return t.isFinite() ? t.isZero() ? new n3(t) : (e5 = n3.precision, r5 = n3.rounding, n3.precision = e5 + 10, n3.rounding = 1, t = t.sin(), t.s = 1, t = L(t, new n3(1).minus(t.times(t)).sqrt(), e5 + 10, 0), n3.precision = e5, n3.rounding = r5, y(Ne == 2 || Ne == 4 ? t.neg() : t, e5, r5, true)) : new n3(NaN);
+    };
+    m4.times = m4.mul = function(e5) {
+      var r5, t, n3, i5, o3, s2, a6, l3, u, c5 = this, p4 = c5.constructor, d6 = c5.d, f5 = (e5 = new p4(e5)).d;
+      if (e5.s *= c5.s, !d6 || !d6[0] || !f5 || !f5[0]) return new p4(!e5.s || d6 && !d6[0] && !f5 || f5 && !f5[0] && !d6 ? NaN : !d6 || !f5 ? e5.s / 0 : e5.s * 0);
+      for (t = X(c5.e / E2) + X(e5.e / E2), l3 = d6.length, u = f5.length, l3 < u && (o3 = d6, d6 = f5, f5 = o3, s2 = l3, l3 = u, u = s2), o3 = [], s2 = l3 + u, n3 = s2; n3--; ) o3.push(0);
+      for (n3 = u; --n3 >= 0; ) {
+        for (r5 = 0, i5 = l3 + n3; i5 > n3; ) a6 = o3[i5] + f5[n3] * d6[i5 - n3 - 1] + r5, o3[i5--] = a6 % fe | 0, r5 = a6 / fe | 0;
+        o3[i5] = (o3[i5] + r5) % fe | 0;
+      }
+      for (; !o3[--s2]; ) o3.pop();
+      return r5 ? ++t : o3.shift(), e5.d = o3, e5.e = wn(o3, t), w ? y(e5, p4.precision, p4.rounding) : e5;
+    };
+    m4.toBinary = function(e5, r5) {
+      return Ji(this, 2, e5, r5);
+    };
+    m4.toDecimalPlaces = m4.toDP = function(e5, r5) {
+      var t = this, n3 = t.constructor;
+      return t = new n3(t), e5 === void 0 ? t : (ne(e5, 0, Ye), r5 === void 0 ? r5 = n3.rounding : ne(r5, 0, 8), y(t, e5 + t.e + 1, r5));
+    };
+    m4.toExponential = function(e5, r5) {
+      var t, n3 = this, i5 = n3.constructor;
+      return e5 === void 0 ? t = ve(n3, true) : (ne(e5, 0, Ye), r5 === void 0 ? r5 = i5.rounding : ne(r5, 0, 8), n3 = y(new i5(n3), e5 + 1, r5), t = ve(n3, true, e5 + 1)), n3.isNeg() && !n3.isZero() ? "-" + t : t;
+    };
+    m4.toFixed = function(e5, r5) {
+      var t, n3, i5 = this, o3 = i5.constructor;
+      return e5 === void 0 ? t = ve(i5) : (ne(e5, 0, Ye), r5 === void 0 ? r5 = o3.rounding : ne(r5, 0, 8), n3 = y(new o3(i5), e5 + i5.e + 1, r5), t = ve(n3, false, e5 + n3.e + 1)), i5.isNeg() && !i5.isZero() ? "-" + t : t;
+    };
+    m4.toFraction = function(e5) {
+      var r5, t, n3, i5, o3, s2, a6, l3, u, c5, p4, d6, f5 = this, h5 = f5.d, g5 = f5.constructor;
+      if (!h5) return new g5(f5);
+      if (u = t = new g5(1), n3 = l3 = new g5(0), r5 = new g5(n3), o3 = r5.e = Us(h5) - f5.e - 1, s2 = o3 % E2, r5.d[0] = U2(10, s2 < 0 ? E2 + s2 : s2), e5 == null) e5 = o3 > 0 ? r5 : u;
+      else {
+        if (a6 = new g5(e5), !a6.isInt() || a6.lt(u)) throw Error(He2 + a6);
+        e5 = a6.gt(r5) ? o3 > 0 ? r5 : u : a6;
+      }
+      for (w = false, a6 = new g5(J(h5)), c5 = g5.precision, g5.precision = o3 = h5.length * E2 * 2; p4 = L(a6, r5, 0, 1, 1), i5 = t.plus(p4.times(n3)), i5.cmp(e5) != 1; ) t = n3, n3 = i5, i5 = u, u = l3.plus(p4.times(i5)), l3 = i5, i5 = r5, r5 = a6.minus(p4.times(i5)), a6 = i5;
+      return i5 = L(e5.minus(t), n3, 0, 1, 1), l3 = l3.plus(i5.times(u)), t = t.plus(i5.times(n3)), l3.s = u.s = f5.s, d6 = L(u, n3, o3, 1).minus(f5).abs().cmp(L(l3, t, o3, 1).minus(f5).abs()) < 1 ? [u, n3] : [l3, t], g5.precision = c5, w = true, d6;
+    };
+    m4.toHexadecimal = m4.toHex = function(e5, r5) {
+      return Ji(this, 16, e5, r5);
+    };
+    m4.toNearest = function(e5, r5) {
+      var t = this, n3 = t.constructor;
+      if (t = new n3(t), e5 == null) {
+        if (!t.d) return t;
+        e5 = new n3(1), r5 = n3.rounding;
+      } else {
+        if (e5 = new n3(e5), r5 === void 0 ? r5 = n3.rounding : ne(r5, 0, 8), !t.d) return e5.s ? t : e5;
+        if (!e5.d) return e5.s && (e5.s = t.s), e5;
+      }
+      return e5.d[0] ? (w = false, t = L(t, e5, 0, r5, 1).times(e5), w = true, y(t)) : (e5.s = t.s, t = e5), t;
+    };
+    m4.toNumber = function() {
+      return +this;
+    };
+    m4.toOctal = function(e5, r5) {
+      return Ji(this, 8, e5, r5);
+    };
+    m4.toPower = m4.pow = function(e5) {
+      var r5, t, n3, i5, o3, s2, a6 = this, l3 = a6.constructor, u = +(e5 = new l3(e5));
+      if (!a6.d || !e5.d || !a6.d[0] || !e5.d[0]) return new l3(U2(+a6, u));
+      if (a6 = new l3(a6), a6.eq(1)) return a6;
+      if (n3 = l3.precision, o3 = l3.rounding, e5.eq(1)) return y(a6, n3, o3);
+      if (r5 = X(e5.e / E2), r5 >= e5.d.length - 1 && (t = u < 0 ? -u : u) <= xp) return i5 = Gs2(l3, a6, t, n3), e5.s < 0 ? new l3(1).div(i5) : y(i5, n3, o3);
+      if (s2 = a6.s, s2 < 0) {
+        if (r5 < e5.d.length - 1) return new l3(NaN);
+        if ((e5.d[r5] & 1) == 0 && (s2 = 1), a6.e == 0 && a6.d[0] == 1 && a6.d.length == 1) return a6.s = s2, a6;
+      }
+      return t = U2(+a6, u), r5 = t == 0 || !isFinite(t) ? X(u * (Math.log("0." + J(a6.d)) / Math.LN10 + a6.e + 1)) : new l3(t + "").e, r5 > l3.maxE + 1 || r5 < l3.minE - 1 ? new l3(r5 > 0 ? s2 / 0 : 0) : (w = false, l3.rounding = a6.s = 1, t = Math.min(12, (r5 + "").length), i5 = Wi2(e5.times(Ke(a6, n3 + t)), n3), i5.d && (i5 = y(i5, n3 + 5, 1), ut2(i5.d, n3, o3) && (r5 = n3 + 10, i5 = y(Wi2(e5.times(Ke(a6, r5 + t)), r5), r5 + 5, 1), +J(i5.d).slice(n3 + 1, n3 + 15) + 1 == 1e14 && (i5 = y(i5, n3 + 1, 0)))), i5.s = s2, w = true, l3.rounding = o3, y(i5, n3, o3));
+    };
+    m4.toPrecision = function(e5, r5) {
+      var t, n3 = this, i5 = n3.constructor;
+      return e5 === void 0 ? t = ve(n3, n3.e <= i5.toExpNeg || n3.e >= i5.toExpPos) : (ne(e5, 1, Ye), r5 === void 0 ? r5 = i5.rounding : ne(r5, 0, 8), n3 = y(new i5(n3), e5, r5), t = ve(n3, e5 <= n3.e || n3.e <= i5.toExpNeg, e5)), n3.isNeg() && !n3.isZero() ? "-" + t : t;
+    };
+    m4.toSignificantDigits = m4.toSD = function(e5, r5) {
+      var t = this, n3 = t.constructor;
+      return e5 === void 0 ? (e5 = n3.precision, r5 = n3.rounding) : (ne(e5, 1, Ye), r5 === void 0 ? r5 = n3.rounding : ne(r5, 0, 8)), y(new n3(t), e5, r5);
+    };
+    m4.toString = function() {
+      var e5 = this, r5 = e5.constructor, t = ve(e5, e5.e <= r5.toExpNeg || e5.e >= r5.toExpPos);
+      return e5.isNeg() && !e5.isZero() ? "-" + t : t;
+    };
+    m4.truncated = m4.trunc = function() {
+      return y(new this.constructor(this), this.e + 1, 1);
+    };
+    m4.valueOf = m4.toJSON = function() {
+      var e5 = this, r5 = e5.constructor, t = ve(e5, e5.e <= r5.toExpNeg || e5.e >= r5.toExpPos);
+      return e5.isNeg() ? "-" + t : t;
+    };
+    function J(e5) {
+      var r5, t, n3, i5 = e5.length - 1, o3 = "", s2 = e5[0];
+      if (i5 > 0) {
+        for (o3 += s2, r5 = 1; r5 < i5; r5++) n3 = e5[r5] + "", t = E2 - n3.length, t && (o3 += Je2(t)), o3 += n3;
+        s2 = e5[r5], n3 = s2 + "", t = E2 - n3.length, t && (o3 += Je2(t));
+      } else if (s2 === 0) return "0";
+      for (; s2 % 10 === 0; ) s2 /= 10;
+      return o3 + s2;
+    }
+    function ne(e5, r5, t) {
+      if (e5 !== ~~e5 || e5 < r5 || e5 > t) throw Error(He2 + e5);
+    }
+    function ut2(e5, r5, t, n3) {
+      var i5, o3, s2, a6;
+      for (o3 = e5[0]; o3 >= 10; o3 /= 10) --r5;
+      return --r5 < 0 ? (r5 += E2, i5 = 0) : (i5 = Math.ceil((r5 + 1) / E2), r5 %= E2), o3 = U2(10, E2 - r5), a6 = e5[i5] % o3 | 0, n3 == null ? r5 < 3 ? (r5 == 0 ? a6 = a6 / 100 | 0 : r5 == 1 && (a6 = a6 / 10 | 0), s2 = t < 4 && a6 == 99999 || t > 3 && a6 == 49999 || a6 == 5e4 || a6 == 0) : s2 = (t < 4 && a6 + 1 == o3 || t > 3 && a6 + 1 == o3 / 2) && (e5[i5 + 1] / o3 / 100 | 0) == U2(10, r5 - 2) - 1 || (a6 == o3 / 2 || a6 == 0) && (e5[i5 + 1] / o3 / 100 | 0) == 0 : r5 < 4 ? (r5 == 0 ? a6 = a6 / 1e3 | 0 : r5 == 1 ? a6 = a6 / 100 | 0 : r5 == 2 && (a6 = a6 / 10 | 0), s2 = (n3 || t < 4) && a6 == 9999 || !n3 && t > 3 && a6 == 4999) : s2 = ((n3 || t < 4) && a6 + 1 == o3 || !n3 && t > 3 && a6 + 1 == o3 / 2) && (e5[i5 + 1] / o3 / 1e3 | 0) == U2(10, r5 - 3) - 1, s2;
+    }
+    function fn(e5, r5, t) {
+      for (var n3, i5 = [0], o3, s2 = 0, a6 = e5.length; s2 < a6; ) {
+        for (o3 = i5.length; o3--; ) i5[o3] *= r5;
+        for (i5[0] += Ui.indexOf(e5.charAt(s2++)), n3 = 0; n3 < i5.length; n3++) i5[n3] > t - 1 && (i5[n3 + 1] === void 0 && (i5[n3 + 1] = 0), i5[n3 + 1] += i5[n3] / t | 0, i5[n3] %= t);
+      }
+      return i5.reverse();
+    }
+    function Pp(e5, r5) {
+      var t, n3, i5;
+      if (r5.isZero()) return r5;
+      n3 = r5.d.length, n3 < 32 ? (t = Math.ceil(n3 / 3), i5 = (1 / xn(4, t)).toString()) : (t = 16, i5 = "2.3283064365386962890625e-10"), e5.precision += t, r5 = Tr(e5, 1, r5.times(i5), new e5(1));
+      for (var o3 = t; o3--; ) {
+        var s2 = r5.times(r5);
+        r5 = s2.times(s2).minus(s2).times(8).plus(1);
+      }
+      return e5.precision -= t, r5;
+    }
+    var L = /* @__PURE__ */ (function() {
+      function e5(n3, i5, o3) {
+        var s2, a6 = 0, l3 = n3.length;
+        for (n3 = n3.slice(); l3--; ) s2 = n3[l3] * i5 + a6, n3[l3] = s2 % o3 | 0, a6 = s2 / o3 | 0;
+        return a6 && n3.unshift(a6), n3;
+      }
+      function r5(n3, i5, o3, s2) {
+        var a6, l3;
+        if (o3 != s2) l3 = o3 > s2 ? 1 : -1;
+        else for (a6 = l3 = 0; a6 < o3; a6++) if (n3[a6] != i5[a6]) {
+          l3 = n3[a6] > i5[a6] ? 1 : -1;
+          break;
+        }
+        return l3;
+      }
+      function t(n3, i5, o3, s2) {
+        for (var a6 = 0; o3--; ) n3[o3] -= a6, a6 = n3[o3] < i5[o3] ? 1 : 0, n3[o3] = a6 * s2 + n3[o3] - i5[o3];
+        for (; !n3[0] && n3.length > 1; ) n3.shift();
+      }
+      return function(n3, i5, o3, s2, a6, l3) {
+        var u, c5, p4, d6, f5, h5, g5, I, T4, S3, b6, D, me, se, Kr, j5, te, Ae, K3, fr2, Vt = n3.constructor, ti = n3.s == i5.s ? 1 : -1, H = n3.d, k5 = i5.d;
+        if (!H || !H[0] || !k5 || !k5[0]) return new Vt(!n3.s || !i5.s || (H ? k5 && H[0] == k5[0] : !k5) ? NaN : H && H[0] == 0 || !k5 ? ti * 0 : ti / 0);
+        for (l3 ? (f5 = 1, c5 = n3.e - i5.e) : (l3 = fe, f5 = E2, c5 = X(n3.e / f5) - X(i5.e / f5)), K3 = k5.length, te = H.length, T4 = new Vt(ti), S3 = T4.d = [], p4 = 0; k5[p4] == (H[p4] || 0); p4++) ;
+        if (k5[p4] > (H[p4] || 0) && c5--, o3 == null ? (se = o3 = Vt.precision, s2 = Vt.rounding) : a6 ? se = o3 + (n3.e - i5.e) + 1 : se = o3, se < 0) S3.push(1), h5 = true;
+        else {
+          if (se = se / f5 + 2 | 0, p4 = 0, K3 == 1) {
+            for (d6 = 0, k5 = k5[0], se++; (p4 < te || d6) && se--; p4++) Kr = d6 * l3 + (H[p4] || 0), S3[p4] = Kr / k5 | 0, d6 = Kr % k5 | 0;
+            h5 = d6 || p4 < te;
+          } else {
+            for (d6 = l3 / (k5[0] + 1) | 0, d6 > 1 && (k5 = e5(k5, d6, l3), H = e5(H, d6, l3), K3 = k5.length, te = H.length), j5 = K3, b6 = H.slice(0, K3), D = b6.length; D < K3; ) b6[D++] = 0;
+            fr2 = k5.slice(), fr2.unshift(0), Ae = k5[0], k5[1] >= l3 / 2 && ++Ae;
+            do
+              d6 = 0, u = r5(k5, b6, K3, D), u < 0 ? (me = b6[0], K3 != D && (me = me * l3 + (b6[1] || 0)), d6 = me / Ae | 0, d6 > 1 ? (d6 >= l3 && (d6 = l3 - 1), g5 = e5(k5, d6, l3), I = g5.length, D = b6.length, u = r5(g5, b6, I, D), u == 1 && (d6--, t(g5, K3 < I ? fr2 : k5, I, l3))) : (d6 == 0 && (u = d6 = 1), g5 = k5.slice()), I = g5.length, I < D && g5.unshift(0), t(b6, g5, D, l3), u == -1 && (D = b6.length, u = r5(k5, b6, K3, D), u < 1 && (d6++, t(b6, K3 < D ? fr2 : k5, D, l3))), D = b6.length) : u === 0 && (d6++, b6 = [0]), S3[p4++] = d6, u && b6[0] ? b6[D++] = H[j5] || 0 : (b6 = [H[j5]], D = 1);
+            while ((j5++ < te || b6[0] !== void 0) && se--);
+            h5 = b6[0] !== void 0;
+          }
+          S3[0] || S3.shift();
+        }
+        if (f5 == 1) T4.e = c5, $s = h5;
+        else {
+          for (p4 = 1, d6 = S3[0]; d6 >= 10; d6 /= 10) p4++;
+          T4.e = p4 + c5 * f5 - 1, y(T4, a6 ? o3 + T4.e + 1 : o3, s2, h5);
+        }
+        return T4;
+      };
+    })();
+    function y(e5, r5, t, n3) {
+      var i5, o3, s2, a6, l3, u, c5, p4, d6, f5 = e5.constructor;
+      e: if (r5 != null) {
+        if (p4 = e5.d, !p4) return e5;
+        for (i5 = 1, a6 = p4[0]; a6 >= 10; a6 /= 10) i5++;
+        if (o3 = r5 - i5, o3 < 0) o3 += E2, s2 = r5, c5 = p4[d6 = 0], l3 = c5 / U2(10, i5 - s2 - 1) % 10 | 0;
+        else if (d6 = Math.ceil((o3 + 1) / E2), a6 = p4.length, d6 >= a6) if (n3) {
+          for (; a6++ <= d6; ) p4.push(0);
+          c5 = l3 = 0, i5 = 1, o3 %= E2, s2 = o3 - E2 + 1;
+        } else break e;
+        else {
+          for (c5 = a6 = p4[d6], i5 = 1; a6 >= 10; a6 /= 10) i5++;
+          o3 %= E2, s2 = o3 - E2 + i5, l3 = s2 < 0 ? 0 : c5 / U2(10, i5 - s2 - 1) % 10 | 0;
+        }
+        if (n3 = n3 || r5 < 0 || p4[d6 + 1] !== void 0 || (s2 < 0 ? c5 : c5 % U2(10, i5 - s2 - 1)), u = t < 4 ? (l3 || n3) && (t == 0 || t == (e5.s < 0 ? 3 : 2)) : l3 > 5 || l3 == 5 && (t == 4 || n3 || t == 6 && (o3 > 0 ? s2 > 0 ? c5 / U2(10, i5 - s2) : 0 : p4[d6 - 1]) % 10 & 1 || t == (e5.s < 0 ? 8 : 7)), r5 < 1 || !p4[0]) return p4.length = 0, u ? (r5 -= e5.e + 1, p4[0] = U2(10, (E2 - r5 % E2) % E2), e5.e = -r5 || 0) : p4[0] = e5.e = 0, e5;
+        if (o3 == 0 ? (p4.length = d6, a6 = 1, d6--) : (p4.length = d6 + 1, a6 = U2(10, E2 - o3), p4[d6] = s2 > 0 ? (c5 / U2(10, i5 - s2) % U2(10, s2) | 0) * a6 : 0), u) for (; ; ) if (d6 == 0) {
+          for (o3 = 1, s2 = p4[0]; s2 >= 10; s2 /= 10) o3++;
+          for (s2 = p4[0] += a6, a6 = 1; s2 >= 10; s2 /= 10) a6++;
+          o3 != a6 && (e5.e++, p4[0] == fe && (p4[0] = 1));
+          break;
+        } else {
+          if (p4[d6] += a6, p4[d6] != fe) break;
+          p4[d6--] = 0, a6 = 1;
+        }
+        for (o3 = p4.length; p4[--o3] === 0; ) p4.pop();
+      }
+      return w && (e5.e > f5.maxE ? (e5.d = null, e5.e = NaN) : e5.e < f5.minE && (e5.e = 0, e5.d = [0])), e5;
+    }
+    function ve(e5, r5, t) {
+      if (!e5.isFinite()) return Ws2(e5);
+      var n3, i5 = e5.e, o3 = J(e5.d), s2 = o3.length;
+      return r5 ? (t && (n3 = t - s2) > 0 ? o3 = o3.charAt(0) + "." + o3.slice(1) + Je2(n3) : s2 > 1 && (o3 = o3.charAt(0) + "." + o3.slice(1)), o3 = o3 + (e5.e < 0 ? "e" : "e+") + e5.e) : i5 < 0 ? (o3 = "0." + Je2(-i5 - 1) + o3, t && (n3 = t - s2) > 0 && (o3 += Je2(n3))) : i5 >= s2 ? (o3 += Je2(i5 + 1 - s2), t && (n3 = t - i5 - 1) > 0 && (o3 = o3 + "." + Je2(n3))) : ((n3 = i5 + 1) < s2 && (o3 = o3.slice(0, n3) + "." + o3.slice(n3)), t && (n3 = t - s2) > 0 && (i5 + 1 === s2 && (o3 += "."), o3 += Je2(n3))), o3;
+    }
+    function wn(e5, r5) {
+      var t = e5[0];
+      for (r5 *= E2; t >= 10; t /= 10) r5++;
+      return r5;
+    }
+    function bn(e5, r5, t) {
+      if (r5 > vp) throw w = true, t && (e5.precision = t), Error(qs2);
+      return y(new e5(hn), r5, 1, true);
+    }
+    function xe(e5, r5, t) {
+      if (r5 > Qi) throw Error(qs2);
+      return y(new e5(yn), r5, t, true);
+    }
+    function Us(e5) {
+      var r5 = e5.length - 1, t = r5 * E2 + 1;
+      if (r5 = e5[r5], r5) {
+        for (; r5 % 10 == 0; r5 /= 10) t--;
+        for (r5 = e5[0]; r5 >= 10; r5 /= 10) t++;
+      }
+      return t;
+    }
+    function Je2(e5) {
+      for (var r5 = ""; e5--; ) r5 += "0";
+      return r5;
+    }
+    function Gs2(e5, r5, t, n3) {
+      var i5, o3 = new e5(1), s2 = Math.ceil(n3 / E2 + 4);
+      for (w = false; ; ) {
+        if (t % 2 && (o3 = o3.times(r5), Fs(o3.d, s2) && (i5 = true)), t = X(t / 2), t === 0) {
+          t = o3.d.length - 1, i5 && o3.d[t] === 0 && ++o3.d[t];
+          break;
+        }
+        r5 = r5.times(r5), Fs(r5.d, s2);
+      }
+      return w = true, o3;
+    }
+    function Ls(e5) {
+      return e5.d[e5.d.length - 1] & 1;
+    }
+    function Qs2(e5, r5, t) {
+      for (var n3, i5, o3 = new e5(r5[0]), s2 = 0; ++s2 < r5.length; ) {
+        if (i5 = new e5(r5[s2]), !i5.s) {
+          o3 = i5;
+          break;
+        }
+        n3 = o3.cmp(i5), (n3 === t || n3 === 0 && o3.s === t) && (o3 = i5);
+      }
+      return o3;
+    }
+    function Wi2(e5, r5) {
+      var t, n3, i5, o3, s2, a6, l3, u = 0, c5 = 0, p4 = 0, d6 = e5.constructor, f5 = d6.rounding, h5 = d6.precision;
+      if (!e5.d || !e5.d[0] || e5.e > 17) return new d6(e5.d ? e5.d[0] ? e5.s < 0 ? 0 : 1 / 0 : 1 : e5.s ? e5.s < 0 ? 0 : e5 : NaN);
+      for (r5 == null ? (w = false, l3 = h5) : l3 = r5, a6 = new d6(0.03125); e5.e > -2; ) e5 = e5.times(a6), p4 += 5;
+      for (n3 = Math.log(U2(2, p4)) / Math.LN10 * 2 + 5 | 0, l3 += n3, t = o3 = s2 = new d6(1), d6.precision = l3; ; ) {
+        if (o3 = y(o3.times(e5), l3, 1), t = t.times(++c5), a6 = s2.plus(L(o3, t, l3, 1)), J(a6.d).slice(0, l3) === J(s2.d).slice(0, l3)) {
+          for (i5 = p4; i5--; ) s2 = y(s2.times(s2), l3, 1);
+          if (r5 == null) if (u < 3 && ut2(s2.d, l3 - n3, f5, u)) d6.precision = l3 += 10, t = o3 = a6 = new d6(1), c5 = 0, u++;
+          else return y(s2, d6.precision = h5, f5, w = true);
+          else return d6.precision = h5, s2;
+        }
+        s2 = a6;
+      }
+    }
+    function Ke(e5, r5) {
+      var t, n3, i5, o3, s2, a6, l3, u, c5, p4, d6, f5 = 1, h5 = 10, g5 = e5, I = g5.d, T4 = g5.constructor, S3 = T4.rounding, b6 = T4.precision;
+      if (g5.s < 0 || !I || !I[0] || !g5.e && I[0] == 1 && I.length == 1) return new T4(I && !I[0] ? -1 / 0 : g5.s != 1 ? NaN : I ? 0 : g5);
+      if (r5 == null ? (w = false, c5 = b6) : c5 = r5, T4.precision = c5 += h5, t = J(I), n3 = t.charAt(0), Math.abs(o3 = g5.e) < 15e14) {
+        for (; n3 < 7 && n3 != 1 || n3 == 1 && t.charAt(1) > 3; ) g5 = g5.times(e5), t = J(g5.d), n3 = t.charAt(0), f5++;
+        o3 = g5.e, n3 > 1 ? (g5 = new T4("0." + t), o3++) : g5 = new T4(n3 + "." + t.slice(1));
+      } else return u = bn(T4, c5 + 2, b6).times(o3 + ""), g5 = Ke(new T4(n3 + "." + t.slice(1)), c5 - h5).plus(u), T4.precision = b6, r5 == null ? y(g5, b6, S3, w = true) : g5;
+      for (p4 = g5, l3 = s2 = g5 = L(g5.minus(1), g5.plus(1), c5, 1), d6 = y(g5.times(g5), c5, 1), i5 = 3; ; ) {
+        if (s2 = y(s2.times(d6), c5, 1), u = l3.plus(L(s2, new T4(i5), c5, 1)), J(u.d).slice(0, c5) === J(l3.d).slice(0, c5)) if (l3 = l3.times(2), o3 !== 0 && (l3 = l3.plus(bn(T4, c5 + 2, b6).times(o3 + ""))), l3 = L(l3, new T4(f5), c5, 1), r5 == null) if (ut2(l3.d, c5 - h5, S3, a6)) T4.precision = c5 += h5, u = s2 = g5 = L(p4.minus(1), p4.plus(1), c5, 1), d6 = y(g5.times(g5), c5, 1), i5 = a6 = 1;
+        else return y(l3, T4.precision = b6, S3, w = true);
+        else return T4.precision = b6, l3;
+        l3 = u, i5 += 2;
+      }
+    }
+    function Ws2(e5) {
+      return String(e5.s * e5.s / 0);
+    }
+    function gn(e5, r5) {
+      var t, n3, i5;
+      for ((t = r5.indexOf(".")) > -1 && (r5 = r5.replace(".", "")), (n3 = r5.search(/e/i)) > 0 ? (t < 0 && (t = n3), t += +r5.slice(n3 + 1), r5 = r5.substring(0, n3)) : t < 0 && (t = r5.length), n3 = 0; r5.charCodeAt(n3) === 48; n3++) ;
+      for (i5 = r5.length; r5.charCodeAt(i5 - 1) === 48; --i5) ;
+      if (r5 = r5.slice(n3, i5), r5) {
+        if (i5 -= n3, e5.e = t = t - n3 - 1, e5.d = [], n3 = (t + 1) % E2, t < 0 && (n3 += E2), n3 < i5) {
+          for (n3 && e5.d.push(+r5.slice(0, n3)), i5 -= E2; n3 < i5; ) e5.d.push(+r5.slice(n3, n3 += E2));
+          r5 = r5.slice(n3), n3 = E2 - r5.length;
+        } else n3 -= i5;
+        for (; n3--; ) r5 += "0";
+        e5.d.push(+r5), w && (e5.e > e5.constructor.maxE ? (e5.d = null, e5.e = NaN) : e5.e < e5.constructor.minE && (e5.e = 0, e5.d = [0]));
+      } else e5.e = 0, e5.d = [0];
+      return e5;
+    }
+    function Tp(e5, r5) {
+      var t, n3, i5, o3, s2, a6, l3, u, c5;
+      if (r5.indexOf("_") > -1) {
+        if (r5 = r5.replace(/(\d)_(?=\d)/g, "$1"), Bs.test(r5)) return gn(e5, r5);
+      } else if (r5 === "Infinity" || r5 === "NaN") return +r5 || (e5.s = NaN), e5.e = NaN, e5.d = null, e5;
+      if (Ep.test(r5)) t = 16, r5 = r5.toLowerCase();
+      else if (bp.test(r5)) t = 2;
+      else if (wp.test(r5)) t = 8;
+      else throw Error(He2 + r5);
+      for (o3 = r5.search(/p/i), o3 > 0 ? (l3 = +r5.slice(o3 + 1), r5 = r5.substring(2, o3)) : r5 = r5.slice(2), o3 = r5.indexOf("."), s2 = o3 >= 0, n3 = e5.constructor, s2 && (r5 = r5.replace(".", ""), a6 = r5.length, o3 = a6 - o3, i5 = Gs2(n3, new n3(t), o3, o3 * 2)), u = fn(r5, t, fe), c5 = u.length - 1, o3 = c5; u[o3] === 0; --o3) u.pop();
+      return o3 < 0 ? new n3(e5.s * 0) : (e5.e = wn(u, c5), e5.d = u, w = false, s2 && (e5 = L(e5, i5, a6 * 4)), l3 && (e5 = e5.times(Math.abs(l3) < 54 ? U2(2, l3) : Le.pow(2, l3))), w = true, e5);
+    }
+    function Sp(e5, r5) {
+      var t, n3 = r5.d.length;
+      if (n3 < 3) return r5.isZero() ? r5 : Tr(e5, 2, r5, r5);
+      t = 1.4 * Math.sqrt(n3), t = t > 16 ? 16 : t | 0, r5 = r5.times(1 / xn(5, t)), r5 = Tr(e5, 2, r5, r5);
+      for (var i5, o3 = new e5(5), s2 = new e5(16), a6 = new e5(20); t--; ) i5 = r5.times(r5), r5 = r5.times(o3.plus(i5.times(s2.times(i5).minus(a6))));
+      return r5;
+    }
+    function Tr(e5, r5, t, n3, i5) {
+      var o3, s2, a6, l3, u = 1, c5 = e5.precision, p4 = Math.ceil(c5 / E2);
+      for (w = false, l3 = t.times(t), a6 = new e5(n3); ; ) {
+        if (s2 = L(a6.times(l3), new e5(r5++ * r5++), c5, 1), a6 = i5 ? n3.plus(s2) : n3.minus(s2), n3 = L(s2.times(l3), new e5(r5++ * r5++), c5, 1), s2 = a6.plus(n3), s2.d[p4] !== void 0) {
+          for (o3 = p4; s2.d[o3] === a6.d[o3] && o3--; ) ;
+          if (o3 == -1) break;
+        }
+        o3 = a6, a6 = n3, n3 = s2, s2 = o3, u++;
+      }
+      return w = true, s2.d.length = p4 + 1, s2;
+    }
+    function xn(e5, r5) {
+      for (var t = e5; --r5; ) t *= e5;
+      return t;
+    }
+    function Js(e5, r5) {
+      var t, n3 = r5.s < 0, i5 = xe(e5, e5.precision, 1), o3 = i5.times(0.5);
+      if (r5 = r5.abs(), r5.lte(o3)) return Ne = n3 ? 4 : 1, r5;
+      if (t = r5.divToInt(i5), t.isZero()) Ne = n3 ? 3 : 2;
+      else {
+        if (r5 = r5.minus(t.times(i5)), r5.lte(o3)) return Ne = Ls(t) ? n3 ? 2 : 3 : n3 ? 4 : 1, r5;
+        Ne = Ls(t) ? n3 ? 1 : 4 : n3 ? 3 : 2;
+      }
+      return r5.minus(i5).abs();
+    }
+    function Ji(e5, r5, t, n3) {
+      var i5, o3, s2, a6, l3, u, c5, p4, d6, f5 = e5.constructor, h5 = t !== void 0;
+      if (h5 ? (ne(t, 1, Ye), n3 === void 0 ? n3 = f5.rounding : ne(n3, 0, 8)) : (t = f5.precision, n3 = f5.rounding), !e5.isFinite()) c5 = Ws2(e5);
+      else {
+        for (c5 = ve(e5), s2 = c5.indexOf("."), h5 ? (i5 = 2, r5 == 16 ? t = t * 4 - 3 : r5 == 8 && (t = t * 3 - 2)) : i5 = r5, s2 >= 0 && (c5 = c5.replace(".", ""), d6 = new f5(1), d6.e = c5.length - s2, d6.d = fn(ve(d6), 10, i5), d6.e = d6.d.length), p4 = fn(c5, 10, i5), o3 = l3 = p4.length; p4[--l3] == 0; ) p4.pop();
+        if (!p4[0]) c5 = h5 ? "0p+0" : "0";
+        else {
+          if (s2 < 0 ? o3-- : (e5 = new f5(e5), e5.d = p4, e5.e = o3, e5 = L(e5, d6, t, n3, 0, i5), p4 = e5.d, o3 = e5.e, u = $s), s2 = p4[t], a6 = i5 / 2, u = u || p4[t + 1] !== void 0, u = n3 < 4 ? (s2 !== void 0 || u) && (n3 === 0 || n3 === (e5.s < 0 ? 3 : 2)) : s2 > a6 || s2 === a6 && (n3 === 4 || u || n3 === 6 && p4[t - 1] & 1 || n3 === (e5.s < 0 ? 8 : 7)), p4.length = t, u) for (; ++p4[--t] > i5 - 1; ) p4[t] = 0, t || (++o3, p4.unshift(1));
+          for (l3 = p4.length; !p4[l3 - 1]; --l3) ;
+          for (s2 = 0, c5 = ""; s2 < l3; s2++) c5 += Ui.charAt(p4[s2]);
+          if (h5) {
+            if (l3 > 1) if (r5 == 16 || r5 == 8) {
+              for (s2 = r5 == 16 ? 4 : 3, --l3; l3 % s2; l3++) c5 += "0";
+              for (p4 = fn(c5, i5, r5), l3 = p4.length; !p4[l3 - 1]; --l3) ;
+              for (s2 = 1, c5 = "1."; s2 < l3; s2++) c5 += Ui.charAt(p4[s2]);
+            } else c5 = c5.charAt(0) + "." + c5.slice(1);
+            c5 = c5 + (o3 < 0 ? "p" : "p+") + o3;
+          } else if (o3 < 0) {
+            for (; ++o3; ) c5 = "0" + c5;
+            c5 = "0." + c5;
+          } else if (++o3 > l3) for (o3 -= l3; o3--; ) c5 += "0";
+          else o3 < l3 && (c5 = c5.slice(0, o3) + "." + c5.slice(o3));
+        }
+        c5 = (r5 == 16 ? "0x" : r5 == 2 ? "0b" : r5 == 8 ? "0o" : "") + c5;
+      }
+      return e5.s < 0 ? "-" + c5 : c5;
+    }
+    function Fs(e5, r5) {
+      if (e5.length > r5) return e5.length = r5, true;
+    }
+    function Rp(e5) {
+      return new this(e5).abs();
+    }
+    function Ap(e5) {
+      return new this(e5).acos();
+    }
+    function Cp(e5) {
+      return new this(e5).acosh();
+    }
+    function Ip(e5, r5) {
+      return new this(e5).plus(r5);
+    }
+    function Dp(e5) {
+      return new this(e5).asin();
+    }
+    function Op(e5) {
+      return new this(e5).asinh();
+    }
+    function kp(e5) {
+      return new this(e5).atan();
+    }
+    function _p(e5) {
+      return new this(e5).atanh();
+    }
+    function Np(e5, r5) {
+      e5 = new this(e5), r5 = new this(r5);
+      var t, n3 = this.precision, i5 = this.rounding, o3 = n3 + 4;
+      return !e5.s || !r5.s ? t = new this(NaN) : !e5.d && !r5.d ? (t = xe(this, o3, 1).times(r5.s > 0 ? 0.25 : 0.75), t.s = e5.s) : !r5.d || e5.isZero() ? (t = r5.s < 0 ? xe(this, n3, i5) : new this(0), t.s = e5.s) : !e5.d || r5.isZero() ? (t = xe(this, o3, 1).times(0.5), t.s = e5.s) : r5.s < 0 ? (this.precision = o3, this.rounding = 1, t = this.atan(L(e5, r5, o3, 1)), r5 = xe(this, o3, 1), this.precision = n3, this.rounding = i5, t = e5.s < 0 ? t.minus(r5) : t.plus(r5)) : t = this.atan(L(e5, r5, o3, 1)), t;
+    }
+    function Lp(e5) {
+      return new this(e5).cbrt();
+    }
+    function Fp(e5) {
+      return y(e5 = new this(e5), e5.e + 1, 2);
+    }
+    function Mp(e5, r5, t) {
+      return new this(e5).clamp(r5, t);
+    }
+    function $p(e5) {
+      if (!e5 || typeof e5 != "object") throw Error(En2 + "Object expected");
+      var r5, t, n3, i5 = e5.defaults === true, o3 = ["precision", 1, Ye, "rounding", 0, 8, "toExpNeg", -Pr, 0, "toExpPos", 0, Pr, "maxE", 0, Pr, "minE", -Pr, 0, "modulo", 0, 9];
+      for (r5 = 0; r5 < o3.length; r5 += 3) if (t = o3[r5], i5 && (this[t] = Gi[t]), (n3 = e5[t]) !== void 0) if (X(n3) === n3 && n3 >= o3[r5 + 1] && n3 <= o3[r5 + 2]) this[t] = n3;
+      else throw Error(He2 + t + ": " + n3);
+      if (t = "crypto", i5 && (this[t] = Gi[t]), (n3 = e5[t]) !== void 0) if (n3 === true || n3 === false || n3 === 0 || n3 === 1) if (n3) if (typeof crypto < "u" && crypto && (crypto.getRandomValues || crypto.randomBytes)) this[t] = true;
+      else throw Error(Vs2);
+      else this[t] = false;
+      else throw Error(He2 + t + ": " + n3);
+      return this;
+    }
+    function qp(e5) {
+      return new this(e5).cos();
+    }
+    function Vp(e5) {
+      return new this(e5).cosh();
+    }
+    function Ks(e5) {
+      var r5, t, n3;
+      function i5(o3) {
+        var s2, a6, l3, u = this;
+        if (!(u instanceof i5)) return new i5(o3);
+        if (u.constructor = i5, Ms2(o3)) {
+          u.s = o3.s, w ? !o3.d || o3.e > i5.maxE ? (u.e = NaN, u.d = null) : o3.e < i5.minE ? (u.e = 0, u.d = [0]) : (u.e = o3.e, u.d = o3.d.slice()) : (u.e = o3.e, u.d = o3.d ? o3.d.slice() : o3.d);
+          return;
+        }
+        if (l3 = typeof o3, l3 === "number") {
+          if (o3 === 0) {
+            u.s = 1 / o3 < 0 ? -1 : 1, u.e = 0, u.d = [0];
+            return;
+          }
+          if (o3 < 0 ? (o3 = -o3, u.s = -1) : u.s = 1, o3 === ~~o3 && o3 < 1e7) {
+            for (s2 = 0, a6 = o3; a6 >= 10; a6 /= 10) s2++;
+            w ? s2 > i5.maxE ? (u.e = NaN, u.d = null) : s2 < i5.minE ? (u.e = 0, u.d = [0]) : (u.e = s2, u.d = [o3]) : (u.e = s2, u.d = [o3]);
+            return;
+          }
+          if (o3 * 0 !== 0) {
+            o3 || (u.s = NaN), u.e = NaN, u.d = null;
+            return;
+          }
+          return gn(u, o3.toString());
+        }
+        if (l3 === "string") return (a6 = o3.charCodeAt(0)) === 45 ? (o3 = o3.slice(1), u.s = -1) : (a6 === 43 && (o3 = o3.slice(1)), u.s = 1), Bs.test(o3) ? gn(u, o3) : Tp(u, o3);
+        if (l3 === "bigint") return o3 < 0 ? (o3 = -o3, u.s = -1) : u.s = 1, gn(u, o3.toString());
+        throw Error(He2 + o3);
+      }
+      if (i5.prototype = m4, i5.ROUND_UP = 0, i5.ROUND_DOWN = 1, i5.ROUND_CEIL = 2, i5.ROUND_FLOOR = 3, i5.ROUND_HALF_UP = 4, i5.ROUND_HALF_DOWN = 5, i5.ROUND_HALF_EVEN = 6, i5.ROUND_HALF_CEIL = 7, i5.ROUND_HALF_FLOOR = 8, i5.EUCLID = 9, i5.config = i5.set = $p, i5.clone = Ks, i5.isDecimal = Ms2, i5.abs = Rp, i5.acos = Ap, i5.acosh = Cp, i5.add = Ip, i5.asin = Dp, i5.asinh = Op, i5.atan = kp, i5.atanh = _p, i5.atan2 = Np, i5.cbrt = Lp, i5.ceil = Fp, i5.clamp = Mp, i5.cos = qp, i5.cosh = Vp, i5.div = jp, i5.exp = Bp, i5.floor = Up, i5.hypot = Gp, i5.ln = Qp, i5.log = Wp, i5.log10 = Kp, i5.log2 = Jp, i5.max = Hp, i5.min = Yp, i5.mod = zp, i5.mul = Zp, i5.pow = Xp, i5.random = ed, i5.round = rd, i5.sign = td, i5.sin = nd, i5.sinh = id, i5.sqrt = od, i5.sub = sd, i5.sum = ad, i5.tan = ld, i5.tanh = ud, i5.trunc = cd, e5 === void 0 && (e5 = {}), e5 && e5.defaults !== true) for (n3 = ["precision", "rounding", "toExpNeg", "toExpPos", "maxE", "minE", "modulo", "crypto"], r5 = 0; r5 < n3.length; ) e5.hasOwnProperty(t = n3[r5++]) || (e5[t] = this[t]);
+      return i5.config(e5), i5;
+    }
+    function jp(e5, r5) {
+      return new this(e5).div(r5);
+    }
+    function Bp(e5) {
+      return new this(e5).exp();
+    }
+    function Up(e5) {
+      return y(e5 = new this(e5), e5.e + 1, 3);
+    }
+    function Gp() {
+      var e5, r5, t = new this(0);
+      for (w = false, e5 = 0; e5 < arguments.length; ) if (r5 = new this(arguments[e5++]), r5.d) t.d && (t = t.plus(r5.times(r5)));
+      else {
+        if (r5.s) return w = true, new this(1 / 0);
+        t = r5;
+      }
+      return w = true, t.sqrt();
+    }
+    function Ms2(e5) {
+      return e5 instanceof Le || e5 && e5.toStringTag === js2 || false;
+    }
+    function Qp(e5) {
+      return new this(e5).ln();
+    }
+    function Wp(e5, r5) {
+      return new this(e5).log(r5);
+    }
+    function Jp(e5) {
+      return new this(e5).log(2);
+    }
+    function Kp(e5) {
+      return new this(e5).log(10);
+    }
+    function Hp() {
+      return Qs2(this, arguments, -1);
+    }
+    function Yp() {
+      return Qs2(this, arguments, 1);
+    }
+    function zp(e5, r5) {
+      return new this(e5).mod(r5);
+    }
+    function Zp(e5, r5) {
+      return new this(e5).mul(r5);
+    }
+    function Xp(e5, r5) {
+      return new this(e5).pow(r5);
+    }
+    function ed(e5) {
+      var r5, t, n3, i5, o3 = 0, s2 = new this(1), a6 = [];
+      if (e5 === void 0 ? e5 = this.precision : ne(e5, 1, Ye), n3 = Math.ceil(e5 / E2), this.crypto) if (crypto.getRandomValues) for (r5 = crypto.getRandomValues(new Uint32Array(n3)); o3 < n3; ) i5 = r5[o3], i5 >= 429e7 ? r5[o3] = crypto.getRandomValues(new Uint32Array(1))[0] : a6[o3++] = i5 % 1e7;
+      else if (crypto.randomBytes) {
+        for (r5 = crypto.randomBytes(n3 *= 4); o3 < n3; ) i5 = r5[o3] + (r5[o3 + 1] << 8) + (r5[o3 + 2] << 16) + ((r5[o3 + 3] & 127) << 24), i5 >= 214e7 ? crypto.randomBytes(4).copy(r5, o3) : (a6.push(i5 % 1e7), o3 += 4);
+        o3 = n3 / 4;
+      } else throw Error(Vs2);
+      else for (; o3 < n3; ) a6[o3++] = Math.random() * 1e7 | 0;
+      for (n3 = a6[--o3], e5 %= E2, n3 && e5 && (i5 = U2(10, E2 - e5), a6[o3] = (n3 / i5 | 0) * i5); a6[o3] === 0; o3--) a6.pop();
+      if (o3 < 0) t = 0, a6 = [0];
+      else {
+        for (t = -1; a6[0] === 0; t -= E2) a6.shift();
+        for (n3 = 1, i5 = a6[0]; i5 >= 10; i5 /= 10) n3++;
+        n3 < E2 && (t -= E2 - n3);
+      }
+      return s2.e = t, s2.d = a6, s2;
+    }
+    function rd(e5) {
+      return y(e5 = new this(e5), e5.e + 1, this.rounding);
+    }
+    function td(e5) {
+      return e5 = new this(e5), e5.d ? e5.d[0] ? e5.s : 0 * e5.s : e5.s || NaN;
+    }
+    function nd(e5) {
+      return new this(e5).sin();
+    }
+    function id(e5) {
+      return new this(e5).sinh();
+    }
+    function od(e5) {
+      return new this(e5).sqrt();
+    }
+    function sd(e5, r5) {
+      return new this(e5).sub(r5);
+    }
+    function ad() {
+      var e5 = 0, r5 = arguments, t = new this(r5[e5]);
+      for (w = false; t.s && ++e5 < r5.length; ) t = t.plus(r5[e5]);
+      return w = true, y(t, this.precision, this.rounding);
+    }
+    function ld(e5) {
+      return new this(e5).tan();
+    }
+    function ud(e5) {
+      return new this(e5).tanh();
+    }
+    function cd(e5) {
+      return y(e5 = new this(e5), e5.e + 1, 1);
+    }
+    m4[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = m4.toString;
+    m4[Symbol.toStringTag] = "Decimal";
+    var Le = m4.constructor = Ks(Gi);
+    hn = new Le(hn);
+    yn = new Le(yn);
+    var Fe2 = Le;
+    function Sr2(e5) {
+      return Le.isDecimal(e5) ? true : e5 !== null && typeof e5 == "object" && typeof e5.s == "number" && typeof e5.e == "number" && typeof e5.toFixed == "function" && Array.isArray(e5.d);
+    }
+    var ct2 = {};
+    tr2(ct2, { ModelAction: () => Rr, datamodelEnumToSchemaEnum: () => pd });
+    function pd(e5) {
+      return { name: e5.name, values: e5.values.map((r5) => r5.name) };
+    }
+    var Rr = ((b6) => (b6.findUnique = "findUnique", b6.findUniqueOrThrow = "findUniqueOrThrow", b6.findFirst = "findFirst", b6.findFirstOrThrow = "findFirstOrThrow", b6.findMany = "findMany", b6.create = "create", b6.createMany = "createMany", b6.createManyAndReturn = "createManyAndReturn", b6.update = "update", b6.updateMany = "updateMany", b6.updateManyAndReturn = "updateManyAndReturn", b6.upsert = "upsert", b6.delete = "delete", b6.deleteMany = "deleteMany", b6.groupBy = "groupBy", b6.count = "count", b6.aggregate = "aggregate", b6.findRaw = "findRaw", b6.aggregateRaw = "aggregateRaw", b6))(Rr || {});
+    var Xs = O2(Di());
+    var Zs = O2(require("node:fs"));
+    var Hs = { keyword: De, entity: De, value: (e5) => W(nr(e5)), punctuation: nr, directive: De, function: De, variable: (e5) => W(nr(e5)), string: (e5) => W(qe(e5)), boolean: Ie2, number: De, comment: Hr };
+    var dd = (e5) => e5;
+    var vn2 = {};
+    var md = 0;
+    var v2 = { manual: vn2.Prism && vn2.Prism.manual, disableWorkerMessageHandler: vn2.Prism && vn2.Prism.disableWorkerMessageHandler, util: { encode: function(e5) {
+      if (e5 instanceof ge2) {
+        let r5 = e5;
+        return new ge2(r5.type, v2.util.encode(r5.content), r5.alias);
+      } else return Array.isArray(e5) ? e5.map(v2.util.encode) : e5.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\u00a0/g, " ");
+    }, type: function(e5) {
+      return Object.prototype.toString.call(e5).slice(8, -1);
+    }, objId: function(e5) {
+      return e5.__id || Object.defineProperty(e5, "__id", { value: ++md }), e5.__id;
+    }, clone: function e5(r5, t) {
+      let n3, i5, o3 = v2.util.type(r5);
+      switch (t = t || {}, o3) {
+        case "Object":
+          if (i5 = v2.util.objId(r5), t[i5]) return t[i5];
+          n3 = {}, t[i5] = n3;
+          for (let s2 in r5) r5.hasOwnProperty(s2) && (n3[s2] = e5(r5[s2], t));
+          return n3;
+        case "Array":
+          return i5 = v2.util.objId(r5), t[i5] ? t[i5] : (n3 = [], t[i5] = n3, r5.forEach(function(s2, a6) {
+            n3[a6] = e5(s2, t);
+          }), n3);
+        default:
+          return r5;
+      }
+    } }, languages: { extend: function(e5, r5) {
+      let t = v2.util.clone(v2.languages[e5]);
+      for (let n3 in r5) t[n3] = r5[n3];
+      return t;
+    }, insertBefore: function(e5, r5, t, n3) {
+      n3 = n3 || v2.languages;
+      let i5 = n3[e5], o3 = {};
+      for (let a6 in i5) if (i5.hasOwnProperty(a6)) {
+        if (a6 == r5) for (let l3 in t) t.hasOwnProperty(l3) && (o3[l3] = t[l3]);
+        t.hasOwnProperty(a6) || (o3[a6] = i5[a6]);
+      }
+      let s2 = n3[e5];
+      return n3[e5] = o3, v2.languages.DFS(v2.languages, function(a6, l3) {
+        l3 === s2 && a6 != e5 && (this[a6] = o3);
+      }), o3;
+    }, DFS: function e5(r5, t, n3, i5) {
+      i5 = i5 || {};
+      let o3 = v2.util.objId;
+      for (let s2 in r5) if (r5.hasOwnProperty(s2)) {
+        t.call(r5, s2, r5[s2], n3 || s2);
+        let a6 = r5[s2], l3 = v2.util.type(a6);
+        l3 === "Object" && !i5[o3(a6)] ? (i5[o3(a6)] = true, e5(a6, t, null, i5)) : l3 === "Array" && !i5[o3(a6)] && (i5[o3(a6)] = true, e5(a6, t, s2, i5));
+      }
+    } }, plugins: {}, highlight: function(e5, r5, t) {
+      let n3 = { code: e5, grammar: r5, language: t };
+      return v2.hooks.run("before-tokenize", n3), n3.tokens = v2.tokenize(n3.code, n3.grammar), v2.hooks.run("after-tokenize", n3), ge2.stringify(v2.util.encode(n3.tokens), n3.language);
+    }, matchGrammar: function(e5, r5, t, n3, i5, o3, s2) {
+      for (let g5 in t) {
+        if (!t.hasOwnProperty(g5) || !t[g5]) continue;
+        if (g5 == s2) return;
+        let I = t[g5];
+        I = v2.util.type(I) === "Array" ? I : [I];
+        for (let T4 = 0; T4 < I.length; ++T4) {
+          let S3 = I[T4], b6 = S3.inside, D = !!S3.lookbehind, me = !!S3.greedy, se = 0, Kr = S3.alias;
+          if (me && !S3.pattern.global) {
+            let j5 = S3.pattern.toString().match(/[imuy]*$/)[0];
+            S3.pattern = RegExp(S3.pattern.source, j5 + "g");
+          }
+          S3 = S3.pattern || S3;
+          for (let j5 = n3, te = i5; j5 < r5.length; te += r5[j5].length, ++j5) {
+            let Ae = r5[j5];
+            if (r5.length > e5.length) return;
+            if (Ae instanceof ge2) continue;
+            if (me && j5 != r5.length - 1) {
+              S3.lastIndex = te;
+              var p4 = S3.exec(e5);
+              if (!p4) break;
+              var c5 = p4.index + (D ? p4[1].length : 0), d6 = p4.index + p4[0].length, a6 = j5, l3 = te;
+              for (let k5 = r5.length; a6 < k5 && (l3 < d6 || !r5[a6].type && !r5[a6 - 1].greedy); ++a6) l3 += r5[a6].length, c5 >= l3 && (++j5, te = l3);
+              if (r5[j5] instanceof ge2) continue;
+              u = a6 - j5, Ae = e5.slice(te, l3), p4.index -= te;
+            } else {
+              S3.lastIndex = 0;
+              var p4 = S3.exec(Ae), u = 1;
+            }
+            if (!p4) {
+              if (o3) break;
+              continue;
+            }
+            D && (se = p4[1] ? p4[1].length : 0);
+            var c5 = p4.index + se, p4 = p4[0].slice(se), d6 = c5 + p4.length, f5 = Ae.slice(0, c5), h5 = Ae.slice(d6);
+            let K3 = [j5, u];
+            f5 && (++j5, te += f5.length, K3.push(f5));
+            let fr2 = new ge2(g5, b6 ? v2.tokenize(p4, b6) : p4, Kr, p4, me);
+            if (K3.push(fr2), h5 && K3.push(h5), Array.prototype.splice.apply(r5, K3), u != 1 && v2.matchGrammar(e5, r5, t, j5, te, true, g5), o3) break;
+          }
+        }
+      }
+    }, tokenize: function(e5, r5) {
+      let t = [e5], n3 = r5.rest;
+      if (n3) {
+        for (let i5 in n3) r5[i5] = n3[i5];
+        delete r5.rest;
+      }
+      return v2.matchGrammar(e5, t, r5, 0, 0, false), t;
+    }, hooks: { all: {}, add: function(e5, r5) {
+      let t = v2.hooks.all;
+      t[e5] = t[e5] || [], t[e5].push(r5);
+    }, run: function(e5, r5) {
+      let t = v2.hooks.all[e5];
+      if (!(!t || !t.length)) for (var n3 = 0, i5; i5 = t[n3++]; ) i5(r5);
+    } }, Token: ge2 };
+    v2.languages.clike = { comment: [{ pattern: /(^|[^\\])\/\*[\s\S]*?(?:\*\/|$)/, lookbehind: true }, { pattern: /(^|[^\\:])\/\/.*/, lookbehind: true, greedy: true }], string: { pattern: /(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/, greedy: true }, "class-name": { pattern: /((?:\b(?:class|interface|extends|implements|trait|instanceof|new)\s+)|(?:catch\s+\())[\w.\\]+/i, lookbehind: true, inside: { punctuation: /[.\\]/ } }, keyword: /\b(?:if|else|while|do|for|return|in|instanceof|function|new|try|throw|catch|finally|null|break|continue)\b/, boolean: /\b(?:true|false)\b/, function: /\w+(?=\()/, number: /\b0x[\da-f]+\b|(?:\b\d+\.?\d*|\B\.\d+)(?:e[+-]?\d+)?/i, operator: /--?|\+\+?|!=?=?|<=?|>=?|==?=?|&&?|\|\|?|\?|\*|\/|~|\^|%/, punctuation: /[{}[\];(),.:]/ };
+    v2.languages.javascript = v2.languages.extend("clike", { "class-name": [v2.languages.clike["class-name"], { pattern: /(^|[^$\w\xA0-\uFFFF])[_$A-Z\xA0-\uFFFF][$\w\xA0-\uFFFF]*(?=\.(?:prototype|constructor))/, lookbehind: true }], keyword: [{ pattern: /((?:^|})\s*)(?:catch|finally)\b/, lookbehind: true }, { pattern: /(^|[^.])\b(?:as|async(?=\s*(?:function\b|\(|[$\w\xA0-\uFFFF]|$))|await|break|case|class|const|continue|debugger|default|delete|do|else|enum|export|extends|for|from|function|get|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|set|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)\b/, lookbehind: true }], number: /\b(?:(?:0[xX](?:[\dA-Fa-f](?:_[\dA-Fa-f])?)+|0[bB](?:[01](?:_[01])?)+|0[oO](?:[0-7](?:_[0-7])?)+)n?|(?:\d(?:_\d)?)+n|NaN|Infinity)\b|(?:\b(?:\d(?:_\d)?)+\.?(?:\d(?:_\d)?)*|\B\.(?:\d(?:_\d)?)+)(?:[Ee][+-]?(?:\d(?:_\d)?)+)?/, function: /[_$a-zA-Z\xA0-\uFFFF][$\w\xA0-\uFFFF]*(?=\s*(?:\.\s*(?:apply|bind|call)\s*)?\()/, operator: /-[-=]?|\+[+=]?|!=?=?|<<?=?|>>?>?=?|=(?:==?|>)?|&[&=]?|\|[|=]?|\*\*?=?|\/=?|~|\^=?|%=?|\?|\.{3}/ });
+    v2.languages.javascript["class-name"][0].pattern = /(\b(?:class|interface|extends|implements|instanceof|new)\s+)[\w.\\]+/;
+    v2.languages.insertBefore("javascript", "keyword", { regex: { pattern: /((?:^|[^$\w\xA0-\uFFFF."'\])\s])\s*)\/(\[(?:[^\]\\\r\n]|\\.)*]|\\.|[^/\\\[\r\n])+\/[gimyus]{0,6}(?=\s*($|[\r\n,.;})\]]))/, lookbehind: true, greedy: true }, "function-variable": { pattern: /[_$a-zA-Z\xA0-\uFFFF][$\w\xA0-\uFFFF]*(?=\s*[=:]\s*(?:async\s*)?(?:\bfunction\b|(?:\((?:[^()]|\([^()]*\))*\)|[_$a-zA-Z\xA0-\uFFFF][$\w\xA0-\uFFFF]*)\s*=>))/, alias: "function" }, parameter: [{ pattern: /(function(?:\s+[_$A-Za-z\xA0-\uFFFF][$\w\xA0-\uFFFF]*)?\s*\(\s*)(?!\s)(?:[^()]|\([^()]*\))+?(?=\s*\))/, lookbehind: true, inside: v2.languages.javascript }, { pattern: /[_$a-z\xA0-\uFFFF][$\w\xA0-\uFFFF]*(?=\s*=>)/i, inside: v2.languages.javascript }, { pattern: /(\(\s*)(?!\s)(?:[^()]|\([^()]*\))+?(?=\s*\)\s*=>)/, lookbehind: true, inside: v2.languages.javascript }, { pattern: /((?:\b|\s|^)(?!(?:as|async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally|for|from|function|get|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|set|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)(?![$\w\xA0-\uFFFF]))(?:[_$A-Za-z\xA0-\uFFFF][$\w\xA0-\uFFFF]*\s*)\(\s*)(?!\s)(?:[^()]|\([^()]*\))+?(?=\s*\)\s*\{)/, lookbehind: true, inside: v2.languages.javascript }], constant: /\b[A-Z](?:[A-Z_]|\dx?)*\b/ });
+    v2.languages.markup && v2.languages.markup.tag.addInlined("script", "javascript");
+    v2.languages.js = v2.languages.javascript;
+    v2.languages.typescript = v2.languages.extend("javascript", { keyword: /\b(?:abstract|as|async|await|break|case|catch|class|const|constructor|continue|debugger|declare|default|delete|do|else|enum|export|extends|finally|for|from|function|get|if|implements|import|in|instanceof|interface|is|keyof|let|module|namespace|new|null|of|package|private|protected|public|readonly|return|require|set|static|super|switch|this|throw|try|type|typeof|var|void|while|with|yield)\b/, builtin: /\b(?:string|Function|any|number|boolean|Array|symbol|console|Promise|unknown|never)\b/ });
+    v2.languages.ts = v2.languages.typescript;
+    function ge2(e5, r5, t, n3, i5) {
+      this.type = e5, this.content = r5, this.alias = t, this.length = (n3 || "").length | 0, this.greedy = !!i5;
+    }
+    ge2.stringify = function(e5, r5) {
+      return typeof e5 == "string" ? e5 : Array.isArray(e5) ? e5.map(function(t) {
+        return ge2.stringify(t, r5);
+      }).join("") : fd(e5.type)(e5.content);
+    };
+    function fd(e5) {
+      return Hs[e5] || dd;
+    }
+    function Ys(e5) {
+      return gd(e5, v2.languages.javascript);
+    }
+    function gd(e5, r5) {
+      return v2.tokenize(e5, r5).map((n3) => ge2.stringify(n3)).join("");
+    }
+    function zs2(e5) {
+      return Ci(e5);
+    }
+    var Pn = class e5 {
+      firstLineNumber;
+      lines;
+      static read(r5) {
+        let t;
+        try {
+          t = Zs.default.readFileSync(r5, "utf-8");
+        } catch {
+          return null;
+        }
+        return e5.fromContent(t);
+      }
+      static fromContent(r5) {
+        let t = r5.split(/\r?\n/);
+        return new e5(1, t);
+      }
+      constructor(r5, t) {
+        this.firstLineNumber = r5, this.lines = t;
+      }
+      get lastLineNumber() {
+        return this.firstLineNumber + this.lines.length - 1;
+      }
+      mapLineAt(r5, t) {
+        if (r5 < this.firstLineNumber || r5 > this.lines.length + this.firstLineNumber) return this;
+        let n3 = r5 - this.firstLineNumber, i5 = [...this.lines];
+        return i5[n3] = t(i5[n3]), new e5(this.firstLineNumber, i5);
+      }
+      mapLines(r5) {
+        return new e5(this.firstLineNumber, this.lines.map((t, n3) => r5(t, this.firstLineNumber + n3)));
+      }
+      lineAt(r5) {
+        return this.lines[r5 - this.firstLineNumber];
+      }
+      prependSymbolAt(r5, t) {
+        return this.mapLines((n3, i5) => i5 === r5 ? `${t} ${n3}` : `  ${n3}`);
+      }
+      slice(r5, t) {
+        let n3 = this.lines.slice(r5 - 1, t).join(`
+`);
+        return new e5(r5, zs2(n3).split(`
+`));
+      }
+      highlight() {
+        let r5 = Ys(this.toString());
+        return new e5(this.firstLineNumber, r5.split(`
+`));
+      }
+      toString() {
+        return this.lines.join(`
+`);
+      }
+    };
+    var hd = { red: ce2, gray: Hr, dim: Ce2, bold: W, underline: Y, highlightSource: (e5) => e5.highlight() };
+    var yd = { red: (e5) => e5, gray: (e5) => e5, dim: (e5) => e5, bold: (e5) => e5, underline: (e5) => e5, highlightSource: (e5) => e5 };
+    function bd({ message: e5, originalMethod: r5, isPanic: t, callArguments: n3 }) {
+      return { functionName: `prisma.${r5}()`, message: e5, isPanic: t ?? false, callArguments: n3 };
+    }
+    function Ed({ callsite: e5, message: r5, originalMethod: t, isPanic: n3, callArguments: i5 }, o3) {
+      let s2 = bd({ message: r5, originalMethod: t, isPanic: n3, callArguments: i5 });
+      if (!e5 || typeof window < "u" || process.env.NODE_ENV === "production") return s2;
+      let a6 = e5.getLocation();
+      if (!a6 || !a6.lineNumber || !a6.columnNumber) return s2;
+      let l3 = Math.max(1, a6.lineNumber - 3), u = Pn.read(a6.fileName)?.slice(l3, a6.lineNumber), c5 = u?.lineAt(a6.lineNumber);
+      if (u && c5) {
+        let p4 = xd(c5), d6 = wd(c5);
+        if (!d6) return s2;
+        s2.functionName = `${d6.code})`, s2.location = a6, n3 || (u = u.mapLineAt(a6.lineNumber, (h5) => h5.slice(0, d6.openingBraceIndex))), u = o3.highlightSource(u);
+        let f5 = String(u.lastLineNumber).length;
+        if (s2.contextLines = u.mapLines((h5, g5) => o3.gray(String(g5).padStart(f5)) + " " + h5).mapLines((h5) => o3.dim(h5)).prependSymbolAt(a6.lineNumber, o3.bold(o3.red("\u2192"))), i5) {
+          let h5 = p4 + f5 + 1;
+          h5 += 2, s2.callArguments = (0, Xs.default)(i5, h5).slice(h5);
+        }
+      }
+      return s2;
+    }
+    function wd(e5) {
+      let r5 = Object.keys(Rr).join("|"), n3 = new RegExp(String.raw`\.(${r5})\(`).exec(e5);
+      if (n3) {
+        let i5 = n3.index + n3[0].length, o3 = e5.lastIndexOf(" ", n3.index) + 1;
+        return { code: e5.slice(o3, i5), openingBraceIndex: i5 };
+      }
+      return null;
+    }
+    function xd(e5) {
+      let r5 = 0;
+      for (let t = 0; t < e5.length; t++) {
+        if (e5.charAt(t) !== " ") return r5;
+        r5++;
+      }
+      return r5;
+    }
+    function vd({ functionName: e5, location: r5, message: t, isPanic: n3, contextLines: i5, callArguments: o3 }, s2) {
+      let a6 = [""], l3 = r5 ? " in" : ":";
+      if (n3 ? (a6.push(s2.red(`Oops, an unknown error occurred! This is ${s2.bold("on us")}, you did nothing wrong.`)), a6.push(s2.red(`It occurred in the ${s2.bold(`\`${e5}\``)} invocation${l3}`))) : a6.push(s2.red(`Invalid ${s2.bold(`\`${e5}\``)} invocation${l3}`)), r5 && a6.push(s2.underline(Pd(r5))), i5) {
+        a6.push("");
+        let u = [i5.toString()];
+        o3 && (u.push(o3), u.push(s2.dim(")"))), a6.push(u.join("")), o3 && a6.push("");
+      } else a6.push(""), o3 && a6.push(o3), a6.push("");
+      return a6.push(t), a6.join(`
+`);
+    }
+    function Pd(e5) {
+      let r5 = [e5.fileName];
+      return e5.lineNumber && r5.push(String(e5.lineNumber)), e5.columnNumber && r5.push(String(e5.columnNumber)), r5.join(":");
+    }
+    function Tn(e5) {
+      let r5 = e5.showColors ? hd : yd, t;
+      return t = Ed(e5, r5), vd(t, r5);
+    }
+    var la = O2(Ki2());
+    function na(e5, r5, t) {
+      let n3 = ia(e5), i5 = Td(n3), o3 = Rd(i5);
+      o3 ? Sn(o3, r5, t) : r5.addErrorMessage(() => "Unknown error");
+    }
+    function ia(e5) {
+      return e5.errors.flatMap((r5) => r5.kind === "Union" ? ia(r5) : [r5]);
+    }
+    function Td(e5) {
+      let r5 = /* @__PURE__ */ new Map(), t = [];
+      for (let n3 of e5) {
+        if (n3.kind !== "InvalidArgumentType") {
+          t.push(n3);
+          continue;
+        }
+        let i5 = `${n3.selectionPath.join(".")}:${n3.argumentPath.join(".")}`, o3 = r5.get(i5);
+        o3 ? r5.set(i5, { ...n3, argument: { ...n3.argument, typeNames: Sd(o3.argument.typeNames, n3.argument.typeNames) } }) : r5.set(i5, n3);
+      }
+      return t.push(...r5.values()), t;
+    }
+    function Sd(e5, r5) {
+      return [...new Set(e5.concat(r5))];
+    }
+    function Rd(e5) {
+      return ji(e5, (r5, t) => {
+        let n3 = ra(r5), i5 = ra(t);
+        return n3 !== i5 ? n3 - i5 : ta(r5) - ta(t);
+      });
+    }
+    function ra(e5) {
+      let r5 = 0;
+      return Array.isArray(e5.selectionPath) && (r5 += e5.selectionPath.length), Array.isArray(e5.argumentPath) && (r5 += e5.argumentPath.length), r5;
+    }
+    function ta(e5) {
+      switch (e5.kind) {
+        case "InvalidArgumentValue":
+        case "ValueTooLarge":
+          return 20;
+        case "InvalidArgumentType":
+          return 10;
+        case "RequiredArgumentMissing":
+          return -10;
+        default:
+          return 0;
+      }
+    }
+    var le = class {
+      constructor(r5, t) {
+        this.name = r5;
+        this.value = t;
+      }
+      isRequired = false;
+      makeRequired() {
+        return this.isRequired = true, this;
+      }
+      write(r5) {
+        let { colors: { green: t } } = r5.context;
+        r5.addMarginSymbol(t(this.isRequired ? "+" : "?")), r5.write(t(this.name)), this.isRequired || r5.write(t("?")), r5.write(t(": ")), typeof this.value == "string" ? r5.write(t(this.value)) : r5.write(this.value);
+      }
+    };
+    sa();
+    var Ar = class {
+      constructor(r5 = 0, t) {
+        this.context = t;
+        this.currentIndent = r5;
+      }
+      lines = [];
+      currentLine = "";
+      currentIndent = 0;
+      marginSymbol;
+      afterNextNewLineCallback;
+      write(r5) {
+        return typeof r5 == "string" ? this.currentLine += r5 : r5.write(this), this;
+      }
+      writeJoined(r5, t, n3 = (i5, o3) => o3.write(i5)) {
+        let i5 = t.length - 1;
+        for (let o3 = 0; o3 < t.length; o3++) n3(t[o3], this), o3 !== i5 && this.write(r5);
+        return this;
+      }
+      writeLine(r5) {
+        return this.write(r5).newLine();
+      }
+      newLine() {
+        this.lines.push(this.indentedCurrentLine()), this.currentLine = "", this.marginSymbol = void 0;
+        let r5 = this.afterNextNewLineCallback;
+        return this.afterNextNewLineCallback = void 0, r5?.(), this;
+      }
+      withIndent(r5) {
+        return this.indent(), r5(this), this.unindent(), this;
+      }
+      afterNextNewline(r5) {
+        return this.afterNextNewLineCallback = r5, this;
+      }
+      indent() {
+        return this.currentIndent++, this;
+      }
+      unindent() {
+        return this.currentIndent > 0 && this.currentIndent--, this;
+      }
+      addMarginSymbol(r5) {
+        return this.marginSymbol = r5, this;
+      }
+      toString() {
+        return this.lines.concat(this.indentedCurrentLine()).join(`
+`);
+      }
+      getCurrentLineLength() {
+        return this.currentLine.length;
+      }
+      indentedCurrentLine() {
+        let r5 = this.currentLine.padStart(this.currentLine.length + 2 * this.currentIndent);
+        return this.marginSymbol ? this.marginSymbol + r5.slice(1) : r5;
+      }
+    };
+    oa();
+    var Rn = class {
+      constructor(r5) {
+        this.value = r5;
+      }
+      write(r5) {
+        r5.write(this.value);
+      }
+      markAsError() {
+        this.value.markAsError();
+      }
+    };
+    var An = (e5) => e5;
+    var Cn = { bold: An, red: An, green: An, dim: An, enabled: false };
+    var aa = { bold: W, red: ce2, green: qe, dim: Ce2, enabled: true };
+    var Cr = { write(e5) {
+      e5.writeLine(",");
+    } };
+    var Pe = class {
+      constructor(r5) {
+        this.contents = r5;
+      }
+      isUnderlined = false;
+      color = (r5) => r5;
+      underline() {
+        return this.isUnderlined = true, this;
+      }
+      setColor(r5) {
+        return this.color = r5, this;
+      }
+      write(r5) {
+        let t = r5.getCurrentLineLength();
+        r5.write(this.color(this.contents)), this.isUnderlined && r5.afterNextNewline(() => {
+          r5.write(" ".repeat(t)).writeLine(this.color("~".repeat(this.contents.length)));
+        });
+      }
+    };
+    var ze = class {
+      hasError = false;
+      markAsError() {
+        return this.hasError = true, this;
+      }
+    };
+    var Ir = class extends ze {
+      items = [];
+      addItem(r5) {
+        return this.items.push(new Rn(r5)), this;
+      }
+      getField(r5) {
+        return this.items[r5];
+      }
+      getPrintWidth() {
+        return this.items.length === 0 ? 2 : Math.max(...this.items.map((t) => t.value.getPrintWidth())) + 2;
+      }
+      write(r5) {
+        if (this.items.length === 0) {
+          this.writeEmpty(r5);
+          return;
+        }
+        this.writeWithItems(r5);
+      }
+      writeEmpty(r5) {
+        let t = new Pe("[]");
+        this.hasError && t.setColor(r5.context.colors.red).underline(), r5.write(t);
+      }
+      writeWithItems(r5) {
+        let { colors: t } = r5.context;
+        r5.writeLine("[").withIndent(() => r5.writeJoined(Cr, this.items).newLine()).write("]"), this.hasError && r5.afterNextNewline(() => {
+          r5.writeLine(t.red("~".repeat(this.getPrintWidth())));
+        });
+      }
+      asObject() {
+      }
+    };
+    var Dr = class e5 extends ze {
+      fields = {};
+      suggestions = [];
+      addField(r5) {
+        this.fields[r5.name] = r5;
+      }
+      addSuggestion(r5) {
+        this.suggestions.push(r5);
+      }
+      getField(r5) {
+        return this.fields[r5];
+      }
+      getDeepField(r5) {
+        let [t, ...n3] = r5, i5 = this.getField(t);
+        if (!i5) return;
+        let o3 = i5;
+        for (let s2 of n3) {
+          let a6;
+          if (o3.value instanceof e5 ? a6 = o3.value.getField(s2) : o3.value instanceof Ir && (a6 = o3.value.getField(Number(s2))), !a6) return;
+          o3 = a6;
+        }
+        return o3;
+      }
+      getDeepFieldValue(r5) {
+        return r5.length === 0 ? this : this.getDeepField(r5)?.value;
+      }
+      hasField(r5) {
+        return !!this.getField(r5);
+      }
+      removeAllFields() {
+        this.fields = {};
+      }
+      removeField(r5) {
+        delete this.fields[r5];
+      }
+      getFields() {
+        return this.fields;
+      }
+      isEmpty() {
+        return Object.keys(this.fields).length === 0;
+      }
+      getFieldValue(r5) {
+        return this.getField(r5)?.value;
+      }
+      getDeepSubSelectionValue(r5) {
+        let t = this;
+        for (let n3 of r5) {
+          if (!(t instanceof e5)) return;
+          let i5 = t.getSubSelectionValue(n3);
+          if (!i5) return;
+          t = i5;
+        }
+        return t;
+      }
+      getDeepSelectionParent(r5) {
+        let t = this.getSelectionParent();
+        if (!t) return;
+        let n3 = t;
+        for (let i5 of r5) {
+          let o3 = n3.value.getFieldValue(i5);
+          if (!o3 || !(o3 instanceof e5)) return;
+          let s2 = o3.getSelectionParent();
+          if (!s2) return;
+          n3 = s2;
+        }
+        return n3;
+      }
+      getSelectionParent() {
+        let r5 = this.getField("select")?.value.asObject();
+        if (r5) return { kind: "select", value: r5 };
+        let t = this.getField("include")?.value.asObject();
+        if (t) return { kind: "include", value: t };
+      }
+      getSubSelectionValue(r5) {
+        return this.getSelectionParent()?.value.fields[r5].value;
+      }
+      getPrintWidth() {
+        let r5 = Object.values(this.fields);
+        return r5.length == 0 ? 2 : Math.max(...r5.map((n3) => n3.getPrintWidth())) + 2;
+      }
+      write(r5) {
+        let t = Object.values(this.fields);
+        if (t.length === 0 && this.suggestions.length === 0) {
+          this.writeEmpty(r5);
+          return;
+        }
+        this.writeWithContents(r5, t);
+      }
+      asObject() {
+        return this;
+      }
+      writeEmpty(r5) {
+        let t = new Pe("{}");
+        this.hasError && t.setColor(r5.context.colors.red).underline(), r5.write(t);
+      }
+      writeWithContents(r5, t) {
+        r5.writeLine("{").withIndent(() => {
+          r5.writeJoined(Cr, [...t, ...this.suggestions]).newLine();
+        }), r5.write("}"), this.hasError && r5.afterNextNewline(() => {
+          r5.writeLine(r5.context.colors.red("~".repeat(this.getPrintWidth())));
+        });
+      }
+    };
+    var Q = class extends ze {
+      constructor(t) {
+        super();
+        this.text = t;
+      }
+      getPrintWidth() {
+        return this.text.length;
+      }
+      write(t) {
+        let n3 = new Pe(this.text);
+        this.hasError && n3.underline().setColor(t.context.colors.red), t.write(n3);
+      }
+      asObject() {
+      }
+    };
+    var pt = class {
+      fields = [];
+      addField(r5, t) {
+        return this.fields.push({ write(n3) {
+          let { green: i5, dim: o3 } = n3.context.colors;
+          n3.write(i5(o3(`${r5}: ${t}`))).addMarginSymbol(i5(o3("+")));
+        } }), this;
+      }
+      write(r5) {
+        let { colors: { green: t } } = r5.context;
+        r5.writeLine(t("{")).withIndent(() => {
+          r5.writeJoined(Cr, this.fields).newLine();
+        }).write(t("}")).addMarginSymbol(t("+"));
+      }
+    };
+    function Sn(e5, r5, t) {
+      switch (e5.kind) {
+        case "MutuallyExclusiveFields":
+          Ad(e5, r5);
+          break;
+        case "IncludeOnScalar":
+          Cd(e5, r5);
+          break;
+        case "EmptySelection":
+          Id(e5, r5, t);
+          break;
+        case "UnknownSelectionField":
+          _d(e5, r5);
+          break;
+        case "InvalidSelectionValue":
+          Nd(e5, r5);
+          break;
+        case "UnknownArgument":
+          Ld(e5, r5);
+          break;
+        case "UnknownInputField":
+          Fd(e5, r5);
+          break;
+        case "RequiredArgumentMissing":
+          Md(e5, r5);
+          break;
+        case "InvalidArgumentType":
+          $d(e5, r5);
+          break;
+        case "InvalidArgumentValue":
+          qd(e5, r5);
+          break;
+        case "ValueTooLarge":
+          Vd(e5, r5);
+          break;
+        case "SomeFieldsMissing":
+          jd(e5, r5);
+          break;
+        case "TooManyFieldsGiven":
+          Bd(e5, r5);
+          break;
+        case "Union":
+          na(e5, r5, t);
+          break;
+        default:
+          throw new Error("not implemented: " + e5.kind);
+      }
+    }
+    function Ad(e5, r5) {
+      let t = r5.arguments.getDeepSubSelectionValue(e5.selectionPath)?.asObject();
+      t && (t.getField(e5.firstField)?.markAsError(), t.getField(e5.secondField)?.markAsError()), r5.addErrorMessage((n3) => `Please ${n3.bold("either")} use ${n3.green(`\`${e5.firstField}\``)} or ${n3.green(`\`${e5.secondField}\``)}, but ${n3.red("not both")} at the same time.`);
+    }
+    function Cd(e5, r5) {
+      let [t, n3] = Or(e5.selectionPath), i5 = e5.outputType, o3 = r5.arguments.getDeepSelectionParent(t)?.value;
+      if (o3 && (o3.getField(n3)?.markAsError(), i5)) for (let s2 of i5.fields) s2.isRelation && o3.addSuggestion(new le(s2.name, "true"));
+      r5.addErrorMessage((s2) => {
+        let a6 = `Invalid scalar field ${s2.red(`\`${n3}\``)} for ${s2.bold("include")} statement`;
+        return i5 ? a6 += ` on model ${s2.bold(i5.name)}. ${dt(s2)}` : a6 += ".", a6 += `
+Note that ${s2.bold("include")} statements only accept relation fields.`, a6;
+      });
+    }
+    function Id(e5, r5, t) {
+      let n3 = r5.arguments.getDeepSubSelectionValue(e5.selectionPath)?.asObject();
+      if (n3) {
+        let i5 = n3.getField("omit")?.value.asObject();
+        if (i5) {
+          Dd(e5, r5, i5);
+          return;
+        }
+        if (n3.hasField("select")) {
+          Od(e5, r5);
+          return;
+        }
+      }
+      if (t?.[We(e5.outputType.name)]) {
+        kd(e5, r5);
+        return;
+      }
+      r5.addErrorMessage(() => `Unknown field at "${e5.selectionPath.join(".")} selection"`);
+    }
+    function Dd(e5, r5, t) {
+      t.removeAllFields();
+      for (let n3 of e5.outputType.fields) t.addSuggestion(new le(n3.name, "false"));
+      r5.addErrorMessage((n3) => `The ${n3.red("omit")} statement includes every field of the model ${n3.bold(e5.outputType.name)}. At least one field must be included in the result`);
+    }
+    function Od(e5, r5) {
+      let t = e5.outputType, n3 = r5.arguments.getDeepSelectionParent(e5.selectionPath)?.value, i5 = n3?.isEmpty() ?? false;
+      n3 && (n3.removeAllFields(), pa2(n3, t)), r5.addErrorMessage((o3) => i5 ? `The ${o3.red("`select`")} statement for type ${o3.bold(t.name)} must not be empty. ${dt(o3)}` : `The ${o3.red("`select`")} statement for type ${o3.bold(t.name)} needs ${o3.bold("at least one truthy value")}.`);
+    }
+    function kd(e5, r5) {
+      let t = new pt();
+      for (let i5 of e5.outputType.fields) i5.isRelation || t.addField(i5.name, "false");
+      let n3 = new le("omit", t).makeRequired();
+      if (e5.selectionPath.length === 0) r5.arguments.addSuggestion(n3);
+      else {
+        let [i5, o3] = Or(e5.selectionPath), a6 = r5.arguments.getDeepSelectionParent(i5)?.value.asObject()?.getField(o3);
+        if (a6) {
+          let l3 = a6?.value.asObject() ?? new Dr();
+          l3.addSuggestion(n3), a6.value = l3;
+        }
+      }
+      r5.addErrorMessage((i5) => `The global ${i5.red("omit")} configuration excludes every field of the model ${i5.bold(e5.outputType.name)}. At least one field must be included in the result`);
+    }
+    function _d(e5, r5) {
+      let t = da2(e5.selectionPath, r5);
+      if (t.parentKind !== "unknown") {
+        t.field.markAsError();
+        let n3 = t.parent;
+        switch (t.parentKind) {
+          case "select":
+            pa2(n3, e5.outputType);
+            break;
+          case "include":
+            Ud(n3, e5.outputType);
+            break;
+          case "omit":
+            Gd(n3, e5.outputType);
+            break;
+        }
+      }
+      r5.addErrorMessage((n3) => {
+        let i5 = [`Unknown field ${n3.red(`\`${t.fieldName}\``)}`];
+        return t.parentKind !== "unknown" && i5.push(`for ${n3.bold(t.parentKind)} statement`), i5.push(`on model ${n3.bold(`\`${e5.outputType.name}\``)}.`), i5.push(dt(n3)), i5.join(" ");
+      });
+    }
+    function Nd(e5, r5) {
+      let t = da2(e5.selectionPath, r5);
+      t.parentKind !== "unknown" && t.field.value.markAsError(), r5.addErrorMessage((n3) => `Invalid value for selection field \`${n3.red(t.fieldName)}\`: ${e5.underlyingError}`);
+    }
+    function Ld(e5, r5) {
+      let t = e5.argumentPath[0], n3 = r5.arguments.getDeepSubSelectionValue(e5.selectionPath)?.asObject();
+      n3 && (n3.getField(t)?.markAsError(), Qd(n3, e5.arguments)), r5.addErrorMessage((i5) => ua(i5, t, e5.arguments.map((o3) => o3.name)));
+    }
+    function Fd(e5, r5) {
+      let [t, n3] = Or(e5.argumentPath), i5 = r5.arguments.getDeepSubSelectionValue(e5.selectionPath)?.asObject();
+      if (i5) {
+        i5.getDeepField(e5.argumentPath)?.markAsError();
+        let o3 = i5.getDeepFieldValue(t)?.asObject();
+        o3 && ma2(o3, e5.inputType);
+      }
+      r5.addErrorMessage((o3) => ua(o3, n3, e5.inputType.fields.map((s2) => s2.name)));
+    }
+    function ua(e5, r5, t) {
+      let n3 = [`Unknown argument \`${e5.red(r5)}\`.`], i5 = Jd(r5, t);
+      return i5 && n3.push(`Did you mean \`${e5.green(i5)}\`?`), t.length > 0 && n3.push(dt(e5)), n3.join(" ");
+    }
+    function Md(e5, r5) {
+      let t;
+      r5.addErrorMessage((l3) => t?.value instanceof Q && t.value.text === "null" ? `Argument \`${l3.green(o3)}\` must not be ${l3.red("null")}.` : `Argument \`${l3.green(o3)}\` is missing.`);
+      let n3 = r5.arguments.getDeepSubSelectionValue(e5.selectionPath)?.asObject();
+      if (!n3) return;
+      let [i5, o3] = Or(e5.argumentPath), s2 = new pt(), a6 = n3.getDeepFieldValue(i5)?.asObject();
+      if (a6) {
+        if (t = a6.getField(o3), t && a6.removeField(o3), e5.inputTypes.length === 1 && e5.inputTypes[0].kind === "object") {
+          for (let l3 of e5.inputTypes[0].fields) s2.addField(l3.name, l3.typeNames.join(" | "));
+          a6.addSuggestion(new le(o3, s2).makeRequired());
+        } else {
+          let l3 = e5.inputTypes.map(ca).join(" | ");
+          a6.addSuggestion(new le(o3, l3).makeRequired());
+        }
+        if (e5.dependentArgumentPath) {
+          n3.getDeepField(e5.dependentArgumentPath)?.markAsError();
+          let [, l3] = Or(e5.dependentArgumentPath);
+          r5.addErrorMessage((u) => `Argument \`${u.green(o3)}\` is required because argument \`${u.green(l3)}\` was provided.`);
+        }
+      }
+    }
+    function ca(e5) {
+      return e5.kind === "list" ? `${ca(e5.elementType)}[]` : e5.name;
+    }
+    function $d(e5, r5) {
+      let t = e5.argument.name, n3 = r5.arguments.getDeepSubSelectionValue(e5.selectionPath)?.asObject();
+      n3 && n3.getDeepFieldValue(e5.argumentPath)?.markAsError(), r5.addErrorMessage((i5) => {
+        let o3 = In("or", e5.argument.typeNames.map((s2) => i5.green(s2)));
+        return `Argument \`${i5.bold(t)}\`: Invalid value provided. Expected ${o3}, provided ${i5.red(e5.inferredType)}.`;
+      });
+    }
+    function qd(e5, r5) {
+      let t = e5.argument.name, n3 = r5.arguments.getDeepSubSelectionValue(e5.selectionPath)?.asObject();
+      n3 && n3.getDeepFieldValue(e5.argumentPath)?.markAsError(), r5.addErrorMessage((i5) => {
+        let o3 = [`Invalid value for argument \`${i5.bold(t)}\``];
+        if (e5.underlyingError && o3.push(`: ${e5.underlyingError}`), o3.push("."), e5.argument.typeNames.length > 0) {
+          let s2 = In("or", e5.argument.typeNames.map((a6) => i5.green(a6)));
+          o3.push(` Expected ${s2}.`);
+        }
+        return o3.join("");
+      });
+    }
+    function Vd(e5, r5) {
+      let t = e5.argument.name, n3 = r5.arguments.getDeepSubSelectionValue(e5.selectionPath)?.asObject(), i5;
+      if (n3) {
+        let s2 = n3.getDeepField(e5.argumentPath)?.value;
+        s2?.markAsError(), s2 instanceof Q && (i5 = s2.text);
+      }
+      r5.addErrorMessage((o3) => {
+        let s2 = ["Unable to fit value"];
+        return i5 && s2.push(o3.red(i5)), s2.push(`into a 64-bit signed integer for field \`${o3.bold(t)}\``), s2.join(" ");
+      });
+    }
+    function jd(e5, r5) {
+      let t = e5.argumentPath[e5.argumentPath.length - 1], n3 = r5.arguments.getDeepSubSelectionValue(e5.selectionPath)?.asObject();
+      if (n3) {
+        let i5 = n3.getDeepFieldValue(e5.argumentPath)?.asObject();
+        i5 && ma2(i5, e5.inputType);
+      }
+      r5.addErrorMessage((i5) => {
+        let o3 = [`Argument \`${i5.bold(t)}\` of type ${i5.bold(e5.inputType.name)} needs`];
+        return e5.constraints.minFieldCount === 1 ? e5.constraints.requiredFields ? o3.push(`${i5.green("at least one of")} ${In("or", e5.constraints.requiredFields.map((s2) => `\`${i5.bold(s2)}\``))} arguments.`) : o3.push(`${i5.green("at least one")} argument.`) : o3.push(`${i5.green(`at least ${e5.constraints.minFieldCount}`)} arguments.`), o3.push(dt(i5)), o3.join(" ");
+      });
+    }
+    function Bd(e5, r5) {
+      let t = e5.argumentPath[e5.argumentPath.length - 1], n3 = r5.arguments.getDeepSubSelectionValue(e5.selectionPath)?.asObject(), i5 = [];
+      if (n3) {
+        let o3 = n3.getDeepFieldValue(e5.argumentPath)?.asObject();
+        o3 && (o3.markAsError(), i5 = Object.keys(o3.getFields()));
+      }
+      r5.addErrorMessage((o3) => {
+        let s2 = [`Argument \`${o3.bold(t)}\` of type ${o3.bold(e5.inputType.name)} needs`];
+        return e5.constraints.minFieldCount === 1 && e5.constraints.maxFieldCount == 1 ? s2.push(`${o3.green("exactly one")} argument,`) : e5.constraints.maxFieldCount == 1 ? s2.push(`${o3.green("at most one")} argument,`) : s2.push(`${o3.green(`at most ${e5.constraints.maxFieldCount}`)} arguments,`), s2.push(`but you provided ${In("and", i5.map((a6) => o3.red(a6)))}. Please choose`), e5.constraints.maxFieldCount === 1 ? s2.push("one.") : s2.push(`${e5.constraints.maxFieldCount}.`), s2.join(" ");
+      });
+    }
+    function pa2(e5, r5) {
+      for (let t of r5.fields) e5.hasField(t.name) || e5.addSuggestion(new le(t.name, "true"));
+    }
+    function Ud(e5, r5) {
+      for (let t of r5.fields) t.isRelation && !e5.hasField(t.name) && e5.addSuggestion(new le(t.name, "true"));
+    }
+    function Gd(e5, r5) {
+      for (let t of r5.fields) !e5.hasField(t.name) && !t.isRelation && e5.addSuggestion(new le(t.name, "true"));
+    }
+    function Qd(e5, r5) {
+      for (let t of r5) e5.hasField(t.name) || e5.addSuggestion(new le(t.name, t.typeNames.join(" | ")));
+    }
+    function da2(e5, r5) {
+      let [t, n3] = Or(e5), i5 = r5.arguments.getDeepSubSelectionValue(t)?.asObject();
+      if (!i5) return { parentKind: "unknown", fieldName: n3 };
+      let o3 = i5.getFieldValue("select")?.asObject(), s2 = i5.getFieldValue("include")?.asObject(), a6 = i5.getFieldValue("omit")?.asObject(), l3 = o3?.getField(n3);
+      return o3 && l3 ? { parentKind: "select", parent: o3, field: l3, fieldName: n3 } : (l3 = s2?.getField(n3), s2 && l3 ? { parentKind: "include", field: l3, parent: s2, fieldName: n3 } : (l3 = a6?.getField(n3), a6 && l3 ? { parentKind: "omit", field: l3, parent: a6, fieldName: n3 } : { parentKind: "unknown", fieldName: n3 }));
+    }
+    function ma2(e5, r5) {
+      if (r5.kind === "object") for (let t of r5.fields) e5.hasField(t.name) || e5.addSuggestion(new le(t.name, t.typeNames.join(" | ")));
+    }
+    function Or(e5) {
+      let r5 = [...e5], t = r5.pop();
+      if (!t) throw new Error("unexpected empty path");
+      return [r5, t];
+    }
+    function dt({ green: e5, enabled: r5 }) {
+      return "Available options are " + (r5 ? `listed in ${e5("green")}` : "marked with ?") + ".";
+    }
+    function In(e5, r5) {
+      if (r5.length === 1) return r5[0];
+      let t = [...r5], n3 = t.pop();
+      return `${t.join(", ")} ${e5} ${n3}`;
+    }
+    var Wd = 3;
+    function Jd(e5, r5) {
+      let t = 1 / 0, n3;
+      for (let i5 of r5) {
+        let o3 = (0, la.default)(e5, i5);
+        o3 > Wd || o3 < t && (t = o3, n3 = i5);
+      }
+      return n3;
+    }
+    var mt2 = class {
+      modelName;
+      name;
+      typeName;
+      isList;
+      isEnum;
+      constructor(r5, t, n3, i5, o3) {
+        this.modelName = r5, this.name = t, this.typeName = n3, this.isList = i5, this.isEnum = o3;
+      }
+      _toGraphQLInputType() {
+        let r5 = this.isList ? "List" : "", t = this.isEnum ? "Enum" : "";
+        return `${r5}${t}${this.typeName}FieldRefInput<${this.modelName}>`;
+      }
+    };
+    function kr(e5) {
+      return e5 instanceof mt2;
+    }
+    var Dn2 = /* @__PURE__ */ Symbol();
+    var Yi = /* @__PURE__ */ new WeakMap();
+    var Me = class {
+      constructor(r5) {
+        r5 === Dn2 ? Yi.set(this, `Prisma.${this._getName()}`) : Yi.set(this, `new Prisma.${this._getNamespace()}.${this._getName()}()`);
+      }
+      _getName() {
+        return this.constructor.name;
+      }
+      toString() {
+        return Yi.get(this);
+      }
+    };
+    var ft = class extends Me {
+      _getNamespace() {
+        return "NullTypes";
+      }
+    };
+    var gt3 = class extends ft {
+      #e;
+    };
+    zi(gt3, "DbNull");
+    var ht = class extends ft {
+      #e;
+    };
+    zi(ht, "JsonNull");
+    var yt2 = class extends ft {
+      #e;
+    };
+    zi(yt2, "AnyNull");
+    var On = { classes: { DbNull: gt3, JsonNull: ht, AnyNull: yt2 }, instances: { DbNull: new gt3(Dn2), JsonNull: new ht(Dn2), AnyNull: new yt2(Dn2) } };
+    function zi(e5, r5) {
+      Object.defineProperty(e5, "name", { value: r5, configurable: true });
+    }
+    var fa = ": ";
+    var kn3 = class {
+      constructor(r5, t) {
+        this.name = r5;
+        this.value = t;
+      }
+      hasError = false;
+      markAsError() {
+        this.hasError = true;
+      }
+      getPrintWidth() {
+        return this.name.length + this.value.getPrintWidth() + fa.length;
+      }
+      write(r5) {
+        let t = new Pe(this.name);
+        this.hasError && t.underline().setColor(r5.context.colors.red), r5.write(t).write(fa).write(this.value);
+      }
+    };
+    var Zi2 = class {
+      arguments;
+      errorMessages = [];
+      constructor(r5) {
+        this.arguments = r5;
+      }
+      write(r5) {
+        r5.write(this.arguments);
+      }
+      addErrorMessage(r5) {
+        this.errorMessages.push(r5);
+      }
+      renderAllMessages(r5) {
+        return this.errorMessages.map((t) => t(r5)).join(`
+`);
+      }
+    };
+    function _r3(e5) {
+      return new Zi2(ga2(e5));
+    }
+    function ga2(e5) {
+      let r5 = new Dr();
+      for (let [t, n3] of Object.entries(e5)) {
+        let i5 = new kn3(t, ha2(n3));
+        r5.addField(i5);
+      }
+      return r5;
+    }
+    function ha2(e5) {
+      if (typeof e5 == "string") return new Q(JSON.stringify(e5));
+      if (typeof e5 == "number" || typeof e5 == "boolean") return new Q(String(e5));
+      if (typeof e5 == "bigint") return new Q(`${e5}n`);
+      if (e5 === null) return new Q("null");
+      if (e5 === void 0) return new Q("undefined");
+      if (Sr2(e5)) return new Q(`new Prisma.Decimal("${e5.toFixed()}")`);
+      if (e5 instanceof Uint8Array) return Buffer.isBuffer(e5) ? new Q(`Buffer.alloc(${e5.byteLength})`) : new Q(`new Uint8Array(${e5.byteLength})`);
+      if (e5 instanceof Date) {
+        let r5 = mn(e5) ? e5.toISOString() : "Invalid Date";
+        return new Q(`new Date("${r5}")`);
+      }
+      return e5 instanceof Me ? new Q(`Prisma.${e5._getName()}`) : kr(e5) ? new Q(`prisma.${We(e5.modelName)}.$fields.${e5.name}`) : Array.isArray(e5) ? Kd(e5) : typeof e5 == "object" ? ga2(e5) : new Q(Object.prototype.toString.call(e5));
+    }
+    function Kd(e5) {
+      let r5 = new Ir();
+      for (let t of e5) r5.addItem(ha2(t));
+      return r5;
+    }
+    function _n(e5, r5) {
+      let t = r5 === "pretty" ? aa : Cn, n3 = e5.renderAllMessages(t), i5 = new Ar(0, { colors: t }).write(e5).toString();
+      return { message: n3, args: i5 };
+    }
+    function Nn2({ args: e5, errors: r5, errorFormat: t, callsite: n3, originalMethod: i5, clientVersion: o3, globalOmit: s2 }) {
+      let a6 = _r3(e5);
+      for (let p4 of r5) Sn(p4, a6, s2);
+      let { message: l3, args: u } = _n(a6, t), c5 = Tn({ message: l3, callsite: n3, originalMethod: i5, showColors: t === "pretty", callArguments: u });
+      throw new Z(c5, { clientVersion: o3 });
+    }
+    function Te(e5) {
+      return e5.replace(/^./, (r5) => r5.toLowerCase());
+    }
+    function ba2(e5, r5, t) {
+      let n3 = Te(t);
+      return !r5.result || !(r5.result.$allModels || r5.result[n3]) ? e5 : Hd({ ...e5, ...ya2(r5.name, e5, r5.result.$allModels), ...ya2(r5.name, e5, r5.result[n3]) });
+    }
+    function Hd(e5) {
+      let r5 = new we(), t = (n3, i5) => r5.getOrCreate(n3, () => i5.has(n3) ? [n3] : (i5.add(n3), e5[n3] ? e5[n3].needs.flatMap((o3) => t(o3, i5)) : [n3]));
+      return pn(e5, (n3) => ({ ...n3, needs: t(n3.name, /* @__PURE__ */ new Set()) }));
+    }
+    function ya2(e5, r5, t) {
+      return t ? pn(t, ({ needs: n3, compute: i5 }, o3) => ({ name: o3, needs: n3 ? Object.keys(n3).filter((s2) => n3[s2]) : [], compute: Yd(r5, o3, i5) })) : {};
+    }
+    function Yd(e5, r5, t) {
+      let n3 = e5?.[r5]?.compute;
+      return n3 ? (i5) => t({ ...i5, [r5]: n3(i5) }) : t;
+    }
+    function Ea2(e5, r5) {
+      if (!r5) return e5;
+      let t = { ...e5 };
+      for (let n3 of Object.values(r5)) if (e5[n3.name]) for (let i5 of n3.needs) t[i5] = true;
+      return t;
+    }
+    function wa2(e5, r5) {
+      if (!r5) return e5;
+      let t = { ...e5 };
+      for (let n3 of Object.values(r5)) if (!e5[n3.name]) for (let i5 of n3.needs) delete t[i5];
+      return t;
+    }
+    var Ln2 = class {
+      constructor(r5, t) {
+        this.extension = r5;
+        this.previous = t;
+      }
+      computedFieldsCache = new we();
+      modelExtensionsCache = new we();
+      queryCallbacksCache = new we();
+      clientExtensions = lt(() => this.extension.client ? { ...this.previous?.getAllClientExtensions(), ...this.extension.client } : this.previous?.getAllClientExtensions());
+      batchCallbacks = lt(() => {
+        let r5 = this.previous?.getAllBatchQueryCallbacks() ?? [], t = this.extension.query?.$__internalBatch;
+        return t ? r5.concat(t) : r5;
+      });
+      getAllComputedFields(r5) {
+        return this.computedFieldsCache.getOrCreate(r5, () => ba2(this.previous?.getAllComputedFields(r5), this.extension, r5));
+      }
+      getAllClientExtensions() {
+        return this.clientExtensions.get();
+      }
+      getAllModelExtensions(r5) {
+        return this.modelExtensionsCache.getOrCreate(r5, () => {
+          let t = Te(r5);
+          return !this.extension.model || !(this.extension.model[t] || this.extension.model.$allModels) ? this.previous?.getAllModelExtensions(r5) : { ...this.previous?.getAllModelExtensions(r5), ...this.extension.model.$allModels, ...this.extension.model[t] };
+        });
+      }
+      getAllQueryCallbacks(r5, t) {
+        return this.queryCallbacksCache.getOrCreate(`${r5}:${t}`, () => {
+          let n3 = this.previous?.getAllQueryCallbacks(r5, t) ?? [], i5 = [], o3 = this.extension.query;
+          return !o3 || !(o3[r5] || o3.$allModels || o3[t] || o3.$allOperations) ? n3 : (o3[r5] !== void 0 && (o3[r5][t] !== void 0 && i5.push(o3[r5][t]), o3[r5].$allOperations !== void 0 && i5.push(o3[r5].$allOperations)), r5 !== "$none" && o3.$allModels !== void 0 && (o3.$allModels[t] !== void 0 && i5.push(o3.$allModels[t]), o3.$allModels.$allOperations !== void 0 && i5.push(o3.$allModels.$allOperations)), o3[t] !== void 0 && i5.push(o3[t]), o3.$allOperations !== void 0 && i5.push(o3.$allOperations), n3.concat(i5));
+        });
+      }
+      getAllBatchQueryCallbacks() {
+        return this.batchCallbacks.get();
+      }
+    };
+    var Nr = class e5 {
+      constructor(r5) {
+        this.head = r5;
+      }
+      static empty() {
+        return new e5();
+      }
+      static single(r5) {
+        return new e5(new Ln2(r5));
+      }
+      isEmpty() {
+        return this.head === void 0;
+      }
+      append(r5) {
+        return new e5(new Ln2(r5, this.head));
+      }
+      getAllComputedFields(r5) {
+        return this.head?.getAllComputedFields(r5);
+      }
+      getAllClientExtensions() {
+        return this.head?.getAllClientExtensions();
+      }
+      getAllModelExtensions(r5) {
+        return this.head?.getAllModelExtensions(r5);
+      }
+      getAllQueryCallbacks(r5, t) {
+        return this.head?.getAllQueryCallbacks(r5, t) ?? [];
+      }
+      getAllBatchQueryCallbacks() {
+        return this.head?.getAllBatchQueryCallbacks() ?? [];
+      }
+    };
+    var Fn = class {
+      constructor(r5) {
+        this.name = r5;
+      }
+    };
+    function xa2(e5) {
+      return e5 instanceof Fn;
+    }
+    function va2(e5) {
+      return new Fn(e5);
+    }
+    var Pa = /* @__PURE__ */ Symbol();
+    var bt2 = class {
+      constructor(r5) {
+        if (r5 !== Pa) throw new Error("Skip instance can not be constructed directly");
+      }
+      ifUndefined(r5) {
+        return r5 === void 0 ? Mn2 : r5;
+      }
+    };
+    var Mn2 = new bt2(Pa);
+    function Se2(e5) {
+      return e5 instanceof bt2;
+    }
+    var zd = { findUnique: "findUnique", findUniqueOrThrow: "findUniqueOrThrow", findFirst: "findFirst", findFirstOrThrow: "findFirstOrThrow", findMany: "findMany", count: "aggregate", create: "createOne", createMany: "createMany", createManyAndReturn: "createManyAndReturn", update: "updateOne", updateMany: "updateMany", updateManyAndReturn: "updateManyAndReturn", upsert: "upsertOne", delete: "deleteOne", deleteMany: "deleteMany", executeRaw: "executeRaw", queryRaw: "queryRaw", aggregate: "aggregate", groupBy: "groupBy", runCommandRaw: "runCommandRaw", findRaw: "findRaw", aggregateRaw: "aggregateRaw" };
+    var Ta = "explicitly `undefined` values are not allowed";
+    function $n({ modelName: e5, action: r5, args: t, runtimeDataModel: n3, extensions: i5 = Nr.empty(), callsite: o3, clientMethod: s2, errorFormat: a6, clientVersion: l3, previewFeatures: u, globalOmit: c5 }) {
+      let p4 = new Xi({ runtimeDataModel: n3, modelName: e5, action: r5, rootArgs: t, callsite: o3, extensions: i5, selectionPath: [], argumentPath: [], originalMethod: s2, errorFormat: a6, clientVersion: l3, previewFeatures: u, globalOmit: c5 });
+      return { modelName: e5, action: zd[r5], query: Et(t, p4) };
+    }
+    function Et({ select: e5, include: r5, ...t } = {}, n3) {
+      let i5 = t.omit;
+      return delete t.omit, { arguments: Ra(t, n3), selection: Zd(e5, r5, i5, n3) };
+    }
+    function Zd(e5, r5, t, n3) {
+      return e5 ? (r5 ? n3.throwValidationError({ kind: "MutuallyExclusiveFields", firstField: "include", secondField: "select", selectionPath: n3.getSelectionPath() }) : t && n3.throwValidationError({ kind: "MutuallyExclusiveFields", firstField: "omit", secondField: "select", selectionPath: n3.getSelectionPath() }), tm(e5, n3)) : Xd(n3, r5, t);
+    }
+    function Xd(e5, r5, t) {
+      let n3 = {};
+      return e5.modelOrType && !e5.isRawAction() && (n3.$composites = true, n3.$scalars = true), r5 && em(n3, r5, e5), rm(n3, t, e5), n3;
+    }
+    function em(e5, r5, t) {
+      for (let [n3, i5] of Object.entries(r5)) {
+        if (Se2(i5)) continue;
+        let o3 = t.nestSelection(n3);
+        if (eo2(i5, o3), i5 === false || i5 === void 0) {
+          e5[n3] = false;
+          continue;
+        }
+        let s2 = t.findField(n3);
+        if (s2 && s2.kind !== "object" && t.throwValidationError({ kind: "IncludeOnScalar", selectionPath: t.getSelectionPath().concat(n3), outputType: t.getOutputTypeDescription() }), s2) {
+          e5[n3] = Et(i5 === true ? {} : i5, o3);
+          continue;
+        }
+        if (i5 === true) {
+          e5[n3] = true;
+          continue;
+        }
+        e5[n3] = Et(i5, o3);
+      }
+    }
+    function rm(e5, r5, t) {
+      let n3 = t.getComputedFields(), i5 = { ...t.getGlobalOmit(), ...r5 }, o3 = wa2(i5, n3);
+      for (let [s2, a6] of Object.entries(o3)) {
+        if (Se2(a6)) continue;
+        eo2(a6, t.nestSelection(s2));
+        let l3 = t.findField(s2);
+        n3?.[s2] && !l3 || (e5[s2] = !a6);
+      }
+    }
+    function tm(e5, r5) {
+      let t = {}, n3 = r5.getComputedFields(), i5 = Ea2(e5, n3);
+      for (let [o3, s2] of Object.entries(i5)) {
+        if (Se2(s2)) continue;
+        let a6 = r5.nestSelection(o3);
+        eo2(s2, a6);
+        let l3 = r5.findField(o3);
+        if (!(n3?.[o3] && !l3)) {
+          if (s2 === false || s2 === void 0 || Se2(s2)) {
+            t[o3] = false;
+            continue;
+          }
+          if (s2 === true) {
+            l3?.kind === "object" ? t[o3] = Et({}, a6) : t[o3] = true;
+            continue;
+          }
+          t[o3] = Et(s2, a6);
+        }
+      }
+      return t;
+    }
+    function Sa2(e5, r5) {
+      if (e5 === null) return null;
+      if (typeof e5 == "string" || typeof e5 == "number" || typeof e5 == "boolean") return e5;
+      if (typeof e5 == "bigint") return { $type: "BigInt", value: String(e5) };
+      if (vr2(e5)) {
+        if (mn(e5)) return { $type: "DateTime", value: e5.toISOString() };
+        r5.throwValidationError({ kind: "InvalidArgumentValue", selectionPath: r5.getSelectionPath(), argumentPath: r5.getArgumentPath(), argument: { name: r5.getArgumentName(), typeNames: ["Date"] }, underlyingError: "Provided Date object is invalid" });
+      }
+      if (xa2(e5)) return { $type: "Param", value: e5.name };
+      if (kr(e5)) return { $type: "FieldRef", value: { _ref: e5.name, _container: e5.modelName } };
+      if (Array.isArray(e5)) return nm(e5, r5);
+      if (ArrayBuffer.isView(e5)) {
+        let { buffer: t, byteOffset: n3, byteLength: i5 } = e5;
+        return { $type: "Bytes", value: Buffer.from(t, n3, i5).toString("base64") };
+      }
+      if (im(e5)) return e5.values;
+      if (Sr2(e5)) return { $type: "Decimal", value: e5.toFixed() };
+      if (e5 instanceof Me) {
+        if (e5 !== On.instances[e5._getName()]) throw new Error("Invalid ObjectEnumValue");
+        return { $type: "Enum", value: e5._getName() };
+      }
+      if (om(e5)) return e5.toJSON();
+      if (typeof e5 == "object") return Ra(e5, r5);
+      r5.throwValidationError({ kind: "InvalidArgumentValue", selectionPath: r5.getSelectionPath(), argumentPath: r5.getArgumentPath(), argument: { name: r5.getArgumentName(), typeNames: [] }, underlyingError: `We could not serialize ${Object.prototype.toString.call(e5)} value. Serialize the object to JSON or implement a ".toJSON()" method on it` });
+    }
+    function Ra(e5, r5) {
+      if (e5.$type) return { $type: "Raw", value: e5 };
+      let t = {};
+      for (let n3 in e5) {
+        let i5 = e5[n3], o3 = r5.nestArgument(n3);
+        Se2(i5) || (i5 !== void 0 ? t[n3] = Sa2(i5, o3) : r5.isPreviewFeatureOn("strictUndefinedChecks") && r5.throwValidationError({ kind: "InvalidArgumentValue", argumentPath: o3.getArgumentPath(), selectionPath: r5.getSelectionPath(), argument: { name: r5.getArgumentName(), typeNames: [] }, underlyingError: Ta }));
+      }
+      return t;
+    }
+    function nm(e5, r5) {
+      let t = [];
+      for (let n3 = 0; n3 < e5.length; n3++) {
+        let i5 = r5.nestArgument(String(n3)), o3 = e5[n3];
+        if (o3 === void 0 || Se2(o3)) {
+          let s2 = o3 === void 0 ? "undefined" : "Prisma.skip";
+          r5.throwValidationError({ kind: "InvalidArgumentValue", selectionPath: i5.getSelectionPath(), argumentPath: i5.getArgumentPath(), argument: { name: `${r5.getArgumentName()}[${n3}]`, typeNames: [] }, underlyingError: `Can not use \`${s2}\` value within array. Use \`null\` or filter out \`${s2}\` values` });
+        }
+        t.push(Sa2(o3, i5));
+      }
+      return t;
+    }
+    function im(e5) {
+      return typeof e5 == "object" && e5 !== null && e5.__prismaRawParameters__ === true;
+    }
+    function om(e5) {
+      return typeof e5 == "object" && e5 !== null && typeof e5.toJSON == "function";
+    }
+    function eo2(e5, r5) {
+      e5 === void 0 && r5.isPreviewFeatureOn("strictUndefinedChecks") && r5.throwValidationError({ kind: "InvalidSelectionValue", selectionPath: r5.getSelectionPath(), underlyingError: Ta });
+    }
+    var Xi = class e5 {
+      constructor(r5) {
+        this.params = r5;
+        this.params.modelName && (this.modelOrType = this.params.runtimeDataModel.models[this.params.modelName] ?? this.params.runtimeDataModel.types[this.params.modelName]);
+      }
+      modelOrType;
+      throwValidationError(r5) {
+        Nn2({ errors: [r5], originalMethod: this.params.originalMethod, args: this.params.rootArgs ?? {}, callsite: this.params.callsite, errorFormat: this.params.errorFormat, clientVersion: this.params.clientVersion, globalOmit: this.params.globalOmit });
+      }
+      getSelectionPath() {
+        return this.params.selectionPath;
+      }
+      getArgumentPath() {
+        return this.params.argumentPath;
+      }
+      getArgumentName() {
+        return this.params.argumentPath[this.params.argumentPath.length - 1];
+      }
+      getOutputTypeDescription() {
+        if (!(!this.params.modelName || !this.modelOrType)) return { name: this.params.modelName, fields: this.modelOrType.fields.map((r5) => ({ name: r5.name, typeName: "boolean", isRelation: r5.kind === "object" })) };
+      }
+      isRawAction() {
+        return ["executeRaw", "queryRaw", "runCommandRaw", "findRaw", "aggregateRaw"].includes(this.params.action);
+      }
+      isPreviewFeatureOn(r5) {
+        return this.params.previewFeatures.includes(r5);
+      }
+      getComputedFields() {
+        if (this.params.modelName) return this.params.extensions.getAllComputedFields(this.params.modelName);
+      }
+      findField(r5) {
+        return this.modelOrType?.fields.find((t) => t.name === r5);
+      }
+      nestSelection(r5) {
+        let t = this.findField(r5), n3 = t?.kind === "object" ? t.type : void 0;
+        return new e5({ ...this.params, modelName: n3, selectionPath: this.params.selectionPath.concat(r5) });
+      }
+      getGlobalOmit() {
+        return this.params.modelName && this.shouldApplyGlobalOmit() ? this.params.globalOmit?.[We(this.params.modelName)] ?? {} : {};
+      }
+      shouldApplyGlobalOmit() {
+        switch (this.params.action) {
+          case "findFirst":
+          case "findFirstOrThrow":
+          case "findUniqueOrThrow":
+          case "findMany":
+          case "upsert":
+          case "findUnique":
+          case "createManyAndReturn":
+          case "create":
+          case "update":
+          case "updateManyAndReturn":
+          case "delete":
+            return true;
+          case "executeRaw":
+          case "aggregateRaw":
+          case "runCommandRaw":
+          case "findRaw":
+          case "createMany":
+          case "deleteMany":
+          case "groupBy":
+          case "updateMany":
+          case "count":
+          case "aggregate":
+          case "queryRaw":
+            return false;
+          default:
+            ar(this.params.action, "Unknown action");
+        }
+      }
+      nestArgument(r5) {
+        return new e5({ ...this.params, argumentPath: this.params.argumentPath.concat(r5) });
+      }
+    };
+    function Aa2(e5) {
+      if (!e5._hasPreviewFlag("metrics")) throw new Z("`metrics` preview feature must be enabled in order to access metrics API", { clientVersion: e5._clientVersion });
+    }
+    var Lr = class {
+      _client;
+      constructor(r5) {
+        this._client = r5;
+      }
+      prometheus(r5) {
+        return Aa2(this._client), this._client._engine.metrics({ format: "prometheus", ...r5 });
+      }
+      json(r5) {
+        return Aa2(this._client), this._client._engine.metrics({ format: "json", ...r5 });
+      }
+    };
+    function Ca(e5, r5) {
+      let t = lt(() => sm(r5));
+      Object.defineProperty(e5, "dmmf", { get: () => t.get() });
+    }
+    function sm(e5) {
+      return { datamodel: { models: ro(e5.models), enums: ro(e5.enums), types: ro(e5.types) } };
+    }
+    function ro(e5) {
+      return Object.entries(e5).map(([r5, t]) => ({ name: r5, ...t }));
+    }
+    var to = /* @__PURE__ */ new WeakMap();
+    var qn = "$$PrismaTypedSql";
+    var wt2 = class {
+      constructor(r5, t) {
+        to.set(this, { sql: r5, values: t }), Object.defineProperty(this, qn, { value: qn });
+      }
+      get sql() {
+        return to.get(this).sql;
+      }
+      get values() {
+        return to.get(this).values;
+      }
+    };
+    function Ia(e5) {
+      return (...r5) => new wt2(e5, r5);
+    }
+    function Vn(e5) {
+      return e5 != null && e5[qn] === qn;
+    }
+    var cu = O2(Ti2());
+    var pu = require("node:async_hooks");
+    var du = require("node:events");
+    var mu = O2(require("node:fs"));
+    var ri = O2(require("node:path"));
+    var ie2 = class e5 {
+      constructor(r5, t) {
+        if (r5.length - 1 !== t.length) throw r5.length === 0 ? new TypeError("Expected at least 1 string") : new TypeError(`Expected ${r5.length} strings to have ${r5.length - 1} values`);
+        let n3 = t.reduce((s2, a6) => s2 + (a6 instanceof e5 ? a6.values.length : 1), 0);
+        this.values = new Array(n3), this.strings = new Array(n3 + 1), this.strings[0] = r5[0];
+        let i5 = 0, o3 = 0;
+        for (; i5 < t.length; ) {
+          let s2 = t[i5++], a6 = r5[i5];
+          if (s2 instanceof e5) {
+            this.strings[o3] += s2.strings[0];
+            let l3 = 0;
+            for (; l3 < s2.values.length; ) this.values[o3++] = s2.values[l3++], this.strings[o3] = s2.strings[l3];
+            this.strings[o3] += a6;
+          } else this.values[o3++] = s2, this.strings[o3] = a6;
+        }
+      }
+      get sql() {
+        let r5 = this.strings.length, t = 1, n3 = this.strings[0];
+        for (; t < r5; ) n3 += `?${this.strings[t++]}`;
+        return n3;
+      }
+      get statement() {
+        let r5 = this.strings.length, t = 1, n3 = this.strings[0];
+        for (; t < r5; ) n3 += `:${t}${this.strings[t++]}`;
+        return n3;
+      }
+      get text() {
+        let r5 = this.strings.length, t = 1, n3 = this.strings[0];
+        for (; t < r5; ) n3 += `$${t}${this.strings[t++]}`;
+        return n3;
+      }
+      inspect() {
+        return { sql: this.sql, statement: this.statement, text: this.text, values: this.values };
+      }
+    };
+    function Da(e5, r5 = ",", t = "", n3 = "") {
+      if (e5.length === 0) throw new TypeError("Expected `join([])` to be called with an array of multiple elements, but got an empty array");
+      return new ie2([t, ...Array(e5.length - 1).fill(r5), n3], e5);
+    }
+    function no(e5) {
+      return new ie2([e5], []);
+    }
+    var Oa = no("");
+    function io2(e5, ...r5) {
+      return new ie2(e5, r5);
+    }
+    function xt(e5) {
+      return { getKeys() {
+        return Object.keys(e5);
+      }, getPropertyValue(r5) {
+        return e5[r5];
+      } };
+    }
+    function re(e5, r5) {
+      return { getKeys() {
+        return [e5];
+      }, getPropertyValue() {
+        return r5();
+      } };
+    }
+    function lr2(e5) {
+      let r5 = new we();
+      return { getKeys() {
+        return e5.getKeys();
+      }, getPropertyValue(t) {
+        return r5.getOrCreate(t, () => e5.getPropertyValue(t));
+      }, getPropertyDescriptor(t) {
+        return e5.getPropertyDescriptor?.(t);
+      } };
+    }
+    var jn = { enumerable: true, configurable: true, writable: true };
+    function Bn(e5) {
+      let r5 = new Set(e5);
+      return { getPrototypeOf: () => Object.prototype, getOwnPropertyDescriptor: () => jn, has: (t, n3) => r5.has(n3), set: (t, n3, i5) => r5.add(n3) && Reflect.set(t, n3, i5), ownKeys: () => [...r5] };
+    }
+    var ka = /* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom");
+    function he(e5, r5) {
+      let t = am(r5), n3 = /* @__PURE__ */ new Set(), i5 = new Proxy(e5, { get(o3, s2) {
+        if (n3.has(s2)) return o3[s2];
+        let a6 = t.get(s2);
+        return a6 ? a6.getPropertyValue(s2) : o3[s2];
+      }, has(o3, s2) {
+        if (n3.has(s2)) return true;
+        let a6 = t.get(s2);
+        return a6 ? a6.has?.(s2) ?? true : Reflect.has(o3, s2);
+      }, ownKeys(o3) {
+        let s2 = _a4(Reflect.ownKeys(o3), t), a6 = _a4(Array.from(t.keys()), t);
+        return [.../* @__PURE__ */ new Set([...s2, ...a6, ...n3])];
+      }, set(o3, s2, a6) {
+        return t.get(s2)?.getPropertyDescriptor?.(s2)?.writable === false ? false : (n3.add(s2), Reflect.set(o3, s2, a6));
+      }, getOwnPropertyDescriptor(o3, s2) {
+        let a6 = Reflect.getOwnPropertyDescriptor(o3, s2);
+        if (a6 && !a6.configurable) return a6;
+        let l3 = t.get(s2);
+        return l3 ? l3.getPropertyDescriptor ? { ...jn, ...l3?.getPropertyDescriptor(s2) } : jn : a6;
+      }, defineProperty(o3, s2, a6) {
+        return n3.add(s2), Reflect.defineProperty(o3, s2, a6);
+      }, getPrototypeOf: () => Object.prototype });
+      return i5[ka] = function() {
+        let o3 = { ...this };
+        return delete o3[ka], o3;
+      }, i5;
+    }
+    function am(e5) {
+      let r5 = /* @__PURE__ */ new Map();
+      for (let t of e5) {
+        let n3 = t.getKeys();
+        for (let i5 of n3) r5.set(i5, t);
+      }
+      return r5;
+    }
+    function _a4(e5, r5) {
+      return e5.filter((t) => r5.get(t)?.has?.(t) ?? true);
+    }
+    function Fr(e5) {
+      return { getKeys() {
+        return e5;
+      }, has() {
+        return false;
+      }, getPropertyValue() {
+      } };
+    }
+    function Mr(e5, r5) {
+      return { batch: e5, transaction: r5?.kind === "batch" ? { isolationLevel: r5.options.isolationLevel } : void 0 };
+    }
+    function Na(e5) {
+      if (e5 === void 0) return "";
+      let r5 = _r3(e5);
+      return new Ar(0, { colors: Cn }).write(r5).toString();
+    }
+    var lm = "P2037";
+    function $r({ error: e5, user_facing_error: r5 }, t, n3) {
+      return r5.error_code ? new z2(um(r5, n3), { code: r5.error_code, clientVersion: t, meta: r5.meta, batchRequestIdx: r5.batch_request_idx }) : new V(e5, { clientVersion: t, batchRequestIdx: r5.batch_request_idx });
+    }
+    function um(e5, r5) {
+      let t = e5.message;
+      return (r5 === "postgresql" || r5 === "postgres" || r5 === "mysql") && e5.error_code === lm && (t += `
+Prisma Accelerate has built-in connection pooling to prevent such errors: https://pris.ly/client/error-accelerate`), t;
+    }
+    var vt = "<unknown>";
+    function La(e5) {
+      var r5 = e5.split(`
+`);
+      return r5.reduce(function(t, n3) {
+        var i5 = dm(n3) || fm(n3) || ym(n3) || xm(n3) || Em(n3);
+        return i5 && t.push(i5), t;
+      }, []);
+    }
+    var cm = /^\s*at (.*?) ?\(((?:file|https?|blob|chrome-extension|native|eval|webpack|rsc|<anonymous>|\/|[a-z]:\\|\\\\).*?)(?::(\d+))?(?::(\d+))?\)?\s*$/i;
+    var pm = /\((\S*)(?::(\d+))(?::(\d+))\)/;
+    function dm(e5) {
+      var r5 = cm.exec(e5);
+      if (!r5) return null;
+      var t = r5[2] && r5[2].indexOf("native") === 0, n3 = r5[2] && r5[2].indexOf("eval") === 0, i5 = pm.exec(r5[2]);
+      return n3 && i5 != null && (r5[2] = i5[1], r5[3] = i5[2], r5[4] = i5[3]), { file: t ? null : r5[2], methodName: r5[1] || vt, arguments: t ? [r5[2]] : [], lineNumber: r5[3] ? +r5[3] : null, column: r5[4] ? +r5[4] : null };
+    }
+    var mm = /^\s*at (?:((?:\[object object\])?.+) )?\(?((?:file|ms-appx|https?|webpack|rsc|blob):.*?):(\d+)(?::(\d+))?\)?\s*$/i;
+    function fm(e5) {
+      var r5 = mm.exec(e5);
+      return r5 ? { file: r5[2], methodName: r5[1] || vt, arguments: [], lineNumber: +r5[3], column: r5[4] ? +r5[4] : null } : null;
+    }
+    var gm = /^\s*(.*?)(?:\((.*?)\))?(?:^|@)((?:file|https?|blob|chrome|webpack|rsc|resource|\[native).*?|[^@]*bundle)(?::(\d+))?(?::(\d+))?\s*$/i;
+    var hm = /(\S+) line (\d+)(?: > eval line \d+)* > eval/i;
+    function ym(e5) {
+      var r5 = gm.exec(e5);
+      if (!r5) return null;
+      var t = r5[3] && r5[3].indexOf(" > eval") > -1, n3 = hm.exec(r5[3]);
+      return t && n3 != null && (r5[3] = n3[1], r5[4] = n3[2], r5[5] = null), { file: r5[3], methodName: r5[1] || vt, arguments: r5[2] ? r5[2].split(",") : [], lineNumber: r5[4] ? +r5[4] : null, column: r5[5] ? +r5[5] : null };
+    }
+    var bm = /^\s*(?:([^@]*)(?:\((.*?)\))?@)?(\S.*?):(\d+)(?::(\d+))?\s*$/i;
+    function Em(e5) {
+      var r5 = bm.exec(e5);
+      return r5 ? { file: r5[3], methodName: r5[1] || vt, arguments: [], lineNumber: +r5[4], column: r5[5] ? +r5[5] : null } : null;
+    }
+    var wm = /^\s*at (?:((?:\[object object\])?[^\\/]+(?: \[as \S+\])?) )?\(?(.*?):(\d+)(?::(\d+))?\)?\s*$/i;
+    function xm(e5) {
+      var r5 = wm.exec(e5);
+      return r5 ? { file: r5[2], methodName: r5[1] || vt, arguments: [], lineNumber: +r5[3], column: r5[4] ? +r5[4] : null } : null;
+    }
+    var oo2 = class {
+      getLocation() {
+        return null;
+      }
+    };
+    var so2 = class {
+      _error;
+      constructor() {
+        this._error = new Error();
+      }
+      getLocation() {
+        let r5 = this._error.stack;
+        if (!r5) return null;
+        let n3 = La(r5).find((i5) => {
+          if (!i5.file) return false;
+          let o3 = Li(i5.file);
+          return o3 !== "<anonymous>" && !o3.includes("@prisma") && !o3.includes("/packages/client/src/runtime/") && !o3.endsWith("/runtime/binary.js") && !o3.endsWith("/runtime/library.js") && !o3.endsWith("/runtime/edge.js") && !o3.endsWith("/runtime/edge-esm.js") && !o3.startsWith("internal/") && !i5.methodName.includes("new ") && !i5.methodName.includes("getCallSite") && !i5.methodName.includes("Proxy.") && i5.methodName.split(".").length < 4;
+        });
+        return !n3 || !n3.file ? null : { fileName: n3.file, lineNumber: n3.lineNumber, columnNumber: n3.column };
+      }
+    };
+    function Ze(e5) {
+      return e5 === "minimal" ? typeof $EnabledCallSite == "function" && e5 !== "minimal" ? new $EnabledCallSite() : new oo2() : new so2();
+    }
+    var Fa = { _avg: true, _count: true, _sum: true, _min: true, _max: true };
+    function qr(e5 = {}) {
+      let r5 = Pm(e5);
+      return Object.entries(r5).reduce((n3, [i5, o3]) => (Fa[i5] !== void 0 ? n3.select[i5] = { select: o3 } : n3[i5] = o3, n3), { select: {} });
+    }
+    function Pm(e5 = {}) {
+      return typeof e5._count == "boolean" ? { ...e5, _count: { _all: e5._count } } : e5;
+    }
+    function Un3(e5 = {}) {
+      return (r5) => (typeof e5._count == "boolean" && (r5._count = r5._count._all), r5);
+    }
+    function Ma(e5, r5) {
+      let t = Un3(e5);
+      return r5({ action: "aggregate", unpacker: t, argsMapper: qr })(e5);
+    }
+    function Tm(e5 = {}) {
+      let { select: r5, ...t } = e5;
+      return typeof r5 == "object" ? qr({ ...t, _count: r5 }) : qr({ ...t, _count: { _all: true } });
+    }
+    function Sm(e5 = {}) {
+      return typeof e5.select == "object" ? (r5) => Un3(e5)(r5)._count : (r5) => Un3(e5)(r5)._count._all;
+    }
+    function $a(e5, r5) {
+      return r5({ action: "count", unpacker: Sm(e5), argsMapper: Tm })(e5);
+    }
+    function Rm(e5 = {}) {
+      let r5 = qr(e5);
+      if (Array.isArray(r5.by)) for (let t of r5.by) typeof t == "string" && (r5.select[t] = true);
+      else typeof r5.by == "string" && (r5.select[r5.by] = true);
+      return r5;
+    }
+    function Am(e5 = {}) {
+      return (r5) => (typeof e5?._count == "boolean" && r5.forEach((t) => {
+        t._count = t._count._all;
+      }), r5);
+    }
+    function qa(e5, r5) {
+      return r5({ action: "groupBy", unpacker: Am(e5), argsMapper: Rm })(e5);
+    }
+    function Va(e5, r5, t) {
+      if (r5 === "aggregate") return (n3) => Ma(n3, t);
+      if (r5 === "count") return (n3) => $a(n3, t);
+      if (r5 === "groupBy") return (n3) => qa(n3, t);
+    }
+    function ja(e5, r5) {
+      let t = r5.fields.filter((i5) => !i5.relationName), n3 = _s6(t, "name");
+      return new Proxy({}, { get(i5, o3) {
+        if (o3 in i5 || typeof o3 == "symbol") return i5[o3];
+        let s2 = n3[o3];
+        if (s2) return new mt2(e5, o3, s2.type, s2.isList, s2.kind === "enum");
+      }, ...Bn(Object.keys(n3)) });
+    }
+    var Ba = (e5) => Array.isArray(e5) ? e5 : e5.split(".");
+    var ao2 = (e5, r5) => Ba(r5).reduce((t, n3) => t && t[n3], e5);
+    var Ua = (e5, r5, t) => Ba(r5).reduceRight((n3, i5, o3, s2) => Object.assign({}, ao2(e5, s2.slice(0, o3)), { [i5]: n3 }), t);
+    function Cm(e5, r5) {
+      return e5 === void 0 || r5 === void 0 ? [] : [...r5, "select", e5];
+    }
+    function Im(e5, r5, t) {
+      return r5 === void 0 ? e5 ?? {} : Ua(r5, t, e5 || true);
+    }
+    function lo2(e5, r5, t, n3, i5, o3) {
+      let a6 = e5._runtimeDataModel.models[r5].fields.reduce((l3, u) => ({ ...l3, [u.name]: u }), {});
+      return (l3) => {
+        let u = Ze(e5._errorFormat), c5 = Cm(n3, i5), p4 = Im(l3, o3, c5), d6 = t({ dataPath: c5, callsite: u })(p4), f5 = Dm(e5, r5);
+        return new Proxy(d6, { get(h5, g5) {
+          if (!f5.includes(g5)) return h5[g5];
+          let T4 = [a6[g5].type, t, g5], S3 = [c5, p4];
+          return lo2(e5, ...T4, ...S3);
+        }, ...Bn([...f5, ...Object.getOwnPropertyNames(d6)]) });
+      };
+    }
+    function Dm(e5, r5) {
+      return e5._runtimeDataModel.models[r5].fields.filter((t) => t.kind === "object").map((t) => t.name);
+    }
+    var Om = ["findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "create", "update", "upsert", "delete"];
+    var km = ["aggregate", "count", "groupBy"];
+    function uo(e5, r5) {
+      let t = e5._extensions.getAllModelExtensions(r5) ?? {}, n3 = [_m4(e5, r5), Lm(e5, r5), xt(t), re("name", () => r5), re("$name", () => r5), re("$parent", () => e5._appliedParent)];
+      return he({}, n3);
+    }
+    function _m4(e5, r5) {
+      let t = Te(r5), n3 = Object.keys(Rr).concat("count");
+      return { getKeys() {
+        return n3;
+      }, getPropertyValue(i5) {
+        let o3 = i5, s2 = (a6) => (l3) => {
+          let u = Ze(e5._errorFormat);
+          return e5._createPrismaPromise((c5) => {
+            let p4 = { args: l3, dataPath: [], action: o3, model: r5, clientMethod: `${t}.${i5}`, jsModelName: t, transaction: c5, callsite: u };
+            return e5._request({ ...p4, ...a6 });
+          }, { action: o3, args: l3, model: r5 });
+        };
+        return Om.includes(o3) ? lo2(e5, r5, s2) : Nm(i5) ? Va(e5, i5, s2) : s2({});
+      } };
+    }
+    function Nm(e5) {
+      return km.includes(e5);
+    }
+    function Lm(e5, r5) {
+      return lr2(re("fields", () => {
+        let t = e5._runtimeDataModel.models[r5];
+        return ja(r5, t);
+      }));
+    }
+    function Ga(e5) {
+      return e5.replace(/^./, (r5) => r5.toUpperCase());
+    }
+    var co = /* @__PURE__ */ Symbol();
+    function Pt(e5) {
+      let r5 = [Fm(e5), Mm(e5), re(co, () => e5), re("$parent", () => e5._appliedParent)], t = e5._extensions.getAllClientExtensions();
+      return t && r5.push(xt(t)), he(e5, r5);
+    }
+    function Fm(e5) {
+      let r5 = Object.getPrototypeOf(e5._originalClient), t = [...new Set(Object.getOwnPropertyNames(r5))];
+      return { getKeys() {
+        return t;
+      }, getPropertyValue(n3) {
+        return e5[n3];
+      } };
+    }
+    function Mm(e5) {
+      let r5 = Object.keys(e5._runtimeDataModel.models), t = r5.map(Te), n3 = [...new Set(r5.concat(t))];
+      return lr2({ getKeys() {
+        return n3;
+      }, getPropertyValue(i5) {
+        let o3 = Ga(i5);
+        if (e5._runtimeDataModel.models[o3] !== void 0) return uo(e5, o3);
+        if (e5._runtimeDataModel.models[i5] !== void 0) return uo(e5, i5);
+      }, getPropertyDescriptor(i5) {
+        if (!t.includes(i5)) return { enumerable: false };
+      } });
+    }
+    function Qa(e5) {
+      return e5[co] ? e5[co] : e5;
+    }
+    function Wa(e5) {
+      if (typeof e5 == "function") return e5(this);
+      if (e5.client?.__AccelerateEngine) {
+        let t = e5.client.__AccelerateEngine;
+        this._originalClient._engine = new t(this._originalClient._accelerateEngineConfig);
+      }
+      let r5 = Object.create(this._originalClient, { _extensions: { value: this._extensions.append(e5) }, _appliedParent: { value: this, configurable: true }, $on: { value: void 0 } });
+      return Pt(r5);
+    }
+    function Ja({ result: e5, modelName: r5, select: t, omit: n3, extensions: i5 }) {
+      let o3 = i5.getAllComputedFields(r5);
+      if (!o3) return e5;
+      let s2 = [], a6 = [];
+      for (let l3 of Object.values(o3)) {
+        if (n3) {
+          if (n3[l3.name]) continue;
+          let u = l3.needs.filter((c5) => n3[c5]);
+          u.length > 0 && a6.push(Fr(u));
+        } else if (t) {
+          if (!t[l3.name]) continue;
+          let u = l3.needs.filter((c5) => !t[c5]);
+          u.length > 0 && a6.push(Fr(u));
+        }
+        $m(e5, l3.needs) && s2.push(qm(l3, he(e5, s2)));
+      }
+      return s2.length > 0 || a6.length > 0 ? he(e5, [...s2, ...a6]) : e5;
+    }
+    function $m(e5, r5) {
+      return r5.every((t) => Vi(e5, t));
+    }
+    function qm(e5, r5) {
+      return lr2(re(e5.name, () => e5.compute(r5)));
+    }
+    function Gn({ visitor: e5, result: r5, args: t, runtimeDataModel: n3, modelName: i5 }) {
+      if (Array.isArray(r5)) {
+        for (let s2 = 0; s2 < r5.length; s2++) r5[s2] = Gn({ result: r5[s2], args: t, modelName: i5, runtimeDataModel: n3, visitor: e5 });
+        return r5;
+      }
+      let o3 = e5(r5, i5, t) ?? r5;
+      return t.include && Ka({ includeOrSelect: t.include, result: o3, parentModelName: i5, runtimeDataModel: n3, visitor: e5 }), t.select && Ka({ includeOrSelect: t.select, result: o3, parentModelName: i5, runtimeDataModel: n3, visitor: e5 }), o3;
+    }
+    function Ka({ includeOrSelect: e5, result: r5, parentModelName: t, runtimeDataModel: n3, visitor: i5 }) {
+      for (let [o3, s2] of Object.entries(e5)) {
+        if (!s2 || r5[o3] == null || Se2(s2)) continue;
+        let l3 = n3.models[t].fields.find((c5) => c5.name === o3);
+        if (!l3 || l3.kind !== "object" || !l3.relationName) continue;
+        let u = typeof s2 == "object" ? s2 : {};
+        r5[o3] = Gn({ visitor: i5, result: r5[o3], args: u, modelName: l3.type, runtimeDataModel: n3 });
+      }
+    }
+    function Ha({ result: e5, modelName: r5, args: t, extensions: n3, runtimeDataModel: i5, globalOmit: o3 }) {
+      return n3.isEmpty() || e5 == null || typeof e5 != "object" || !i5.models[r5] ? e5 : Gn({ result: e5, args: t ?? {}, modelName: r5, runtimeDataModel: i5, visitor: (a6, l3, u) => {
+        let c5 = Te(l3);
+        return Ja({ result: a6, modelName: c5, select: u.select, omit: u.select ? void 0 : { ...o3?.[c5], ...u.omit }, extensions: n3 });
+      } });
+    }
+    var Vm = ["$connect", "$disconnect", "$on", "$transaction", "$extends"];
+    var Ya = Vm;
+    function za(e5) {
+      if (e5 instanceof ie2) return jm(e5);
+      if (Vn(e5)) return Bm(e5);
+      if (Array.isArray(e5)) {
+        let t = [e5[0]];
+        for (let n3 = 1; n3 < e5.length; n3++) t[n3] = Tt(e5[n3]);
+        return t;
+      }
+      let r5 = {};
+      for (let t in e5) r5[t] = Tt(e5[t]);
+      return r5;
+    }
+    function jm(e5) {
+      return new ie2(e5.strings, e5.values);
+    }
+    function Bm(e5) {
+      return new wt2(e5.sql, e5.values);
+    }
+    function Tt(e5) {
+      if (typeof e5 != "object" || e5 == null || e5 instanceof Me || kr(e5)) return e5;
+      if (Sr2(e5)) return new Fe2(e5.toFixed());
+      if (vr2(e5)) return /* @__PURE__ */ new Date(+e5);
+      if (ArrayBuffer.isView(e5)) return e5.slice(0);
+      if (Array.isArray(e5)) {
+        let r5 = e5.length, t;
+        for (t = Array(r5); r5--; ) t[r5] = Tt(e5[r5]);
+        return t;
+      }
+      if (typeof e5 == "object") {
+        let r5 = {};
+        for (let t in e5) t === "__proto__" ? Object.defineProperty(r5, t, { value: Tt(e5[t]), configurable: true, enumerable: true, writable: true }) : r5[t] = Tt(e5[t]);
+        return r5;
+      }
+      ar(e5, "Unknown value");
+    }
+    function Xa(e5, r5, t, n3 = 0) {
+      return e5._createPrismaPromise((i5) => {
+        let o3 = r5.customDataProxyFetch;
+        return "transaction" in r5 && i5 !== void 0 && (r5.transaction?.kind === "batch" && r5.transaction.lock.then(), r5.transaction = i5), n3 === t.length ? e5._executeRequest(r5) : t[n3]({ model: r5.model, operation: r5.model ? r5.action : r5.clientMethod, args: za(r5.args ?? {}), __internalParams: r5, query: (s2, a6 = r5) => {
+          let l3 = a6.customDataProxyFetch;
+          return a6.customDataProxyFetch = nl(o3, l3), a6.args = s2, Xa(e5, a6, t, n3 + 1);
+        } });
+      });
+    }
+    function el(e5, r5) {
+      let { jsModelName: t, action: n3, clientMethod: i5 } = r5, o3 = t ? n3 : i5;
+      if (e5._extensions.isEmpty()) return e5._executeRequest(r5);
+      let s2 = e5._extensions.getAllQueryCallbacks(t ?? "$none", o3);
+      return Xa(e5, r5, s2);
+    }
+    function rl(e5) {
+      return (r5) => {
+        let t = { requests: r5 }, n3 = r5[0].extensions.getAllBatchQueryCallbacks();
+        return n3.length ? tl(t, n3, 0, e5) : e5(t);
+      };
+    }
+    function tl(e5, r5, t, n3) {
+      if (t === r5.length) return n3(e5);
+      let i5 = e5.customDataProxyFetch, o3 = e5.requests[0].transaction;
+      return r5[t]({ args: { queries: e5.requests.map((s2) => ({ model: s2.modelName, operation: s2.action, args: s2.args })), transaction: o3 ? { isolationLevel: o3.kind === "batch" ? o3.isolationLevel : void 0 } : void 0 }, __internalParams: e5, query(s2, a6 = e5) {
+        let l3 = a6.customDataProxyFetch;
+        return a6.customDataProxyFetch = nl(i5, l3), tl(a6, r5, t + 1, n3);
+      } });
+    }
+    var Za = (e5) => e5;
+    function nl(e5 = Za, r5 = Za) {
+      return (t) => e5(r5(t));
+    }
+    var il = N("prisma:client");
+    var ol2 = { Vercel: "vercel", "Netlify CI": "netlify" };
+    function sl({ postinstall: e5, ciName: r5, clientVersion: t, generator: n3 }) {
+      if (il("checkPlatformCaching:postinstall", e5), il("checkPlatformCaching:ciName", r5), e5 === true && !(n3?.output && typeof (n3.output.fromEnvVar ?? n3.output.value) == "string") && r5 && r5 in ol2) {
+        let i5 = `Prisma has detected that this project was built on ${r5}, which caches dependencies. This leads to an outdated Prisma Client because Prisma's auto-generation isn't triggered. To fix this, make sure to run the \`prisma generate\` command during the build process.
+
+Learn how: https://pris.ly/d/${ol2[r5]}-build`;
+        throw console.error(i5), new P(i5, t);
+      }
+    }
+    function al(e5, r5) {
+      return e5 ? e5.datasources ? e5.datasources : e5.datasourceUrl ? { [r5[0]]: { url: e5.datasourceUrl } } : {} : {};
+    }
+    var dl = O2(require("node:fs"));
+    var St = O2(require("node:path"));
+    function Qn2(e5) {
+      let { runtimeBinaryTarget: r5 } = e5;
+      return `Add "${r5}" to \`binaryTargets\` in the "schema.prisma" file and run \`prisma generate\` after saving it:
+
+${Um(e5)}`;
+    }
+    function Um(e5) {
+      let { generator: r5, generatorBinaryTargets: t, runtimeBinaryTarget: n3 } = e5, i5 = { fromEnvVar: null, value: n3 }, o3 = [...t, i5];
+      return ki({ ...r5, binaryTargets: o3 });
+    }
+    function Xe2(e5) {
+      let { runtimeBinaryTarget: r5 } = e5;
+      return `Prisma Client could not locate the Query Engine for runtime "${r5}".`;
+    }
+    function er(e5) {
+      let { searchedLocations: r5 } = e5;
+      return `The following locations have been searched:
+${[...new Set(r5)].map((i5) => `  ${i5}`).join(`
+`)}`;
+    }
+    function ll(e5) {
+      let { runtimeBinaryTarget: r5 } = e5;
+      return `${Xe2(e5)}
+
+This happened because \`binaryTargets\` have been pinned, but the actual deployment also required "${r5}".
+${Qn2(e5)}
+
+${er(e5)}`;
+    }
+    function Wn(e5) {
+      return `We would appreciate if you could take the time to share some information with us.
+Please help us by answering a few questions: https://pris.ly/${e5}`;
+    }
+    function Jn(e5) {
+      let { errorStack: r5 } = e5;
+      return r5?.match(/\/\.next|\/next@|\/next\//) ? `
+
+We detected that you are using Next.js, learn how to fix this: https://pris.ly/d/engine-not-found-nextjs.` : "";
+    }
+    function ul(e5) {
+      let { queryEngineName: r5 } = e5;
+      return `${Xe2(e5)}${Jn(e5)}
+
+This is likely caused by a bundler that has not copied "${r5}" next to the resulting bundle.
+Ensure that "${r5}" has been copied next to the bundle or in "${e5.expectedLocation}".
+
+${Wn("engine-not-found-bundler-investigation")}
+
+${er(e5)}`;
+    }
+    function cl(e5) {
+      let { runtimeBinaryTarget: r5, generatorBinaryTargets: t } = e5, n3 = t.find((i5) => i5.native);
+      return `${Xe2(e5)}
+
+This happened because Prisma Client was generated for "${n3?.value ?? "unknown"}", but the actual deployment required "${r5}".
+${Qn2(e5)}
+
+${er(e5)}`;
+    }
+    function pl(e5) {
+      let { queryEngineName: r5 } = e5;
+      return `${Xe2(e5)}${Jn(e5)}
+
+This is likely caused by tooling that has not copied "${r5}" to the deployment folder.
+Ensure that you ran \`prisma generate\` and that "${r5}" has been copied to "${e5.expectedLocation}".
+
+${Wn("engine-not-found-tooling-investigation")}
+
+${er(e5)}`;
+    }
+    var Gm = N("prisma:client:engines:resolveEnginePath");
+    var Qm = () => new RegExp("runtime[\\\\/]library\\.m?js$");
+    async function ml(e5, r5) {
+      let t = { binary: process.env.PRISMA_QUERY_ENGINE_BINARY, library: process.env.PRISMA_QUERY_ENGINE_LIBRARY }[e5] ?? r5.prismaPath;
+      if (t !== void 0) return t;
+      let { enginePath: n3, searchedLocations: i5 } = await Wm(e5, r5);
+      if (Gm("enginePath", n3), n3 !== void 0 && e5 === "binary" && Ri2(n3), n3 !== void 0) return r5.prismaPath = n3;
+      let o3 = await ir(), s2 = r5.generator?.binaryTargets ?? [], a6 = s2.some((d6) => d6.native), l3 = !s2.some((d6) => d6.value === o3), u = __filename.match(Qm()) === null, c5 = { searchedLocations: i5, generatorBinaryTargets: s2, generator: r5.generator, runtimeBinaryTarget: o3, queryEngineName: fl(e5, o3), expectedLocation: St.default.relative(process.cwd(), r5.dirname), errorStack: new Error().stack }, p4;
+      throw a6 && l3 ? p4 = cl(c5) : l3 ? p4 = ll(c5) : u ? p4 = ul(c5) : p4 = pl(c5), new P(p4, r5.clientVersion);
+    }
+    async function Wm(e5, r5) {
+      let t = await ir(), n3 = [], i5 = [r5.dirname, St.default.resolve(__dirname, ".."), r5.generator?.output?.value ?? __dirname, St.default.resolve(__dirname, "../../../.prisma/client"), "/tmp/prisma-engines", r5.cwd];
+      __filename.includes("resolveEnginePath") && i5.push(ms2());
+      for (let o3 of i5) {
+        let s2 = fl(e5, t), a6 = St.default.join(o3, s2);
+        if (n3.push(o3), dl.default.existsSync(a6)) return { enginePath: a6, searchedLocations: n3 };
+      }
+      return { enginePath: void 0, searchedLocations: n3 };
+    }
+    function fl(e5, r5) {
+      return e5 === "library" ? Gt(r5, "fs") : `query-engine-${r5}${r5 === "windows" ? ".exe" : ""}`;
+    }
+    function gl(e5) {
+      return e5 ? e5.replace(/".*"/g, '"X"').replace(/[\s:\[]([+-]?([0-9]*[.])?[0-9]+)/g, (r5) => `${r5[0]}5`) : "";
+    }
+    function hl(e5) {
+      return e5.split(`
+`).map((r5) => r5.replace(/^\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d\.\d+([+-][0-2]\d:[0-5]\d|Z)\s*/, "").replace(/\+\d+\s*ms$/, "")).join(`
+`);
+    }
+    var yl = O2(Os());
+    function bl({ title: e5, user: r5 = "prisma", repo: t = "prisma", template: n3 = "bug_report.yml", body: i5 }) {
+      return (0, yl.default)({ user: r5, repo: t, template: n3, title: e5, body: i5 });
+    }
+    function El({ version: e5, binaryTarget: r5, title: t, description: n3, engineVersion: i5, database: o3, query: s2 }) {
+      let a6 = Bo(6e3 - (s2?.length ?? 0)), l3 = hl(wr2(a6)), u = n3 ? `# Description
+\`\`\`
+${n3}
+\`\`\`` : "", c5 = wr2(`Hi Prisma Team! My Prisma Client just crashed. This is the report:
+## Versions
+
+| Name            | Version            |
+|-----------------|--------------------|
+| Node            | ${process.version?.padEnd(19)}| 
+| OS              | ${r5?.padEnd(19)}|
+| Prisma Client   | ${e5?.padEnd(19)}|
+| Query Engine    | ${i5?.padEnd(19)}|
+| Database        | ${o3?.padEnd(19)}|
+
+${u}
+
+## Logs
+\`\`\`
+${l3}
+\`\`\`
+
+## Client Snippet
+\`\`\`ts
+// PLEASE FILL YOUR CODE SNIPPET HERE
+\`\`\`
+
+## Schema
+\`\`\`prisma
+// PLEASE ADD YOUR SCHEMA HERE IF POSSIBLE
+\`\`\`
+
+## Prisma Engine Query
+\`\`\`
+${s2 ? gl(s2) : ""}
+\`\`\`
+`), p4 = bl({ title: t, body: c5 });
+      return `${t}
+
+This is a non-recoverable error which probably happens when the Prisma Query Engine has a panic.
+
+${Y(p4)}
+
+If you want the Prisma team to look into it, please open the link above \u{1F64F}
+To increase the chance of success, please post your schema and a snippet of
+how you used Prisma Client in the issue. 
+`;
+    }
+    function wl(e5, r5) {
+      throw new Error(r5);
+    }
+    function Jm(e5) {
+      return e5 !== null && typeof e5 == "object" && typeof e5.$type == "string";
+    }
+    function Km(e5, r5) {
+      let t = {};
+      for (let n3 of Object.keys(e5)) t[n3] = r5(e5[n3], n3);
+      return t;
+    }
+    function Vr(e5) {
+      return e5 === null ? e5 : Array.isArray(e5) ? e5.map(Vr) : typeof e5 == "object" ? Jm(e5) ? Hm(e5) : e5.constructor !== null && e5.constructor.name !== "Object" ? e5 : Km(e5, Vr) : e5;
+    }
+    function Hm({ $type: e5, value: r5 }) {
+      switch (e5) {
+        case "BigInt":
+          return BigInt(r5);
+        case "Bytes": {
+          let { buffer: t, byteOffset: n3, byteLength: i5 } = Buffer.from(r5, "base64");
+          return new Uint8Array(t, n3, i5);
+        }
+        case "DateTime":
+          return new Date(r5);
+        case "Decimal":
+          return new Le(r5);
+        case "Json":
+          return JSON.parse(r5);
+        default:
+          wl(r5, "Unknown tagged value");
+      }
+    }
+    var xl = "6.19.3";
+    var zm = () => globalThis.process?.release?.name === "node";
+    var Zm = () => !!globalThis.Bun || !!globalThis.process?.versions?.bun;
+    var Xm = () => !!globalThis.Deno;
+    var ef = () => typeof globalThis.Netlify == "object";
+    var rf = () => typeof globalThis.EdgeRuntime == "object";
+    var tf = () => globalThis.navigator?.userAgent === "Cloudflare-Workers";
+    function nf() {
+      return [[ef, "netlify"], [rf, "edge-light"], [tf, "workerd"], [Xm, "deno"], [Zm, "bun"], [zm, "node"]].flatMap((t) => t[0]() ? [t[1]] : []).at(0) ?? "";
+    }
+    var of = { node: "Node.js", workerd: "Cloudflare Workers", deno: "Deno and Deno Deploy", netlify: "Netlify Edge Functions", "edge-light": "Edge Runtime (Vercel Edge Functions, Vercel Edge Middleware, Next.js (Pages Router) Edge API Routes, Next.js (App Router) Edge Route Handlers or Next.js Middleware)" };
+    function Kn() {
+      let e5 = nf();
+      return { id: e5, prettyName: of[e5] || e5, isEdge: ["workerd", "deno", "netlify", "edge-light"].includes(e5) };
+    }
+    function jr({ inlineDatasources: e5, overrideDatasources: r5, env: t, clientVersion: n3 }) {
+      let i5, o3 = Object.keys(e5)[0], s2 = e5[o3]?.url, a6 = r5[o3]?.url;
+      if (o3 === void 0 ? i5 = void 0 : a6 ? i5 = a6 : s2?.value ? i5 = s2.value : s2?.fromEnvVar && (i5 = t[s2.fromEnvVar]), s2?.fromEnvVar !== void 0 && i5 === void 0) throw new P(`error: Environment variable not found: ${s2.fromEnvVar}.`, n3);
+      if (i5 === void 0) throw new P("error: Missing URL environment variable, value, or override.", n3);
+      return i5;
+    }
+    var Hn = class extends Error {
+      clientVersion;
+      cause;
+      constructor(r5, t) {
+        super(r5), this.clientVersion = t.clientVersion, this.cause = t.cause;
+      }
+      get [Symbol.toStringTag]() {
+        return this.name;
+      }
+    };
+    var oe = class extends Hn {
+      isRetryable;
+      constructor(r5, t) {
+        super(r5, t), this.isRetryable = t.isRetryable ?? true;
+      }
+    };
+    function R(e5, r5) {
+      return { ...e5, isRetryable: r5 };
+    }
+    var ur = class extends oe {
+      name = "InvalidDatasourceError";
+      code = "P6001";
+      constructor(r5, t) {
+        super(r5, R(t, false));
+      }
+    };
+    x2(ur, "InvalidDatasourceError");
+    function vl2(e5) {
+      let r5 = { clientVersion: e5.clientVersion }, t = Object.keys(e5.inlineDatasources)[0], n3 = jr({ inlineDatasources: e5.inlineDatasources, overrideDatasources: e5.overrideDatasources, clientVersion: e5.clientVersion, env: { ...e5.env, ...typeof process < "u" ? process.env : {} } }), i5;
+      try {
+        i5 = new URL(n3);
+      } catch {
+        throw new ur(`Error validating datasource \`${t}\`: the URL must start with the protocol \`prisma://\``, r5);
+      }
+      let { protocol: o3, searchParams: s2 } = i5;
+      if (o3 !== "prisma:" && o3 !== sn) throw new ur(`Error validating datasource \`${t}\`: the URL must start with the protocol \`prisma://\` or \`prisma+postgres://\``, r5);
+      let a6 = s2.get("api_key");
+      if (a6 === null || a6.length < 1) throw new ur(`Error validating datasource \`${t}\`: the URL must contain a valid API key`, r5);
+      let l3 = Ii(i5) ? "http:" : "https:";
+      process.env.TEST_CLIENT_ENGINE_REMOTE_EXECUTOR && i5.searchParams.has("use_http") && (l3 = "http:");
+      let u = new URL(i5.href.replace(o3, l3));
+      return { apiKey: a6, url: u };
+    }
+    var Pl = O2(on());
+    var Yn = class {
+      apiKey;
+      tracingHelper;
+      logLevel;
+      logQueries;
+      engineHash;
+      constructor({ apiKey: r5, tracingHelper: t, logLevel: n3, logQueries: i5, engineHash: o3 }) {
+        this.apiKey = r5, this.tracingHelper = t, this.logLevel = n3, this.logQueries = i5, this.engineHash = o3;
+      }
+      build({ traceparent: r5, transactionId: t } = {}) {
+        let n3 = { Accept: "application/json", Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json", "Prisma-Engine-Hash": this.engineHash, "Prisma-Engine-Version": Pl.enginesVersion };
+        this.tracingHelper.isEnabled() && (n3.traceparent = r5 ?? this.tracingHelper.getTraceParent()), t && (n3["X-Transaction-Id"] = t);
+        let i5 = this.#e();
+        return i5.length > 0 && (n3["X-Capture-Telemetry"] = i5.join(", ")), n3;
+      }
+      #e() {
+        let r5 = [];
+        return this.tracingHelper.isEnabled() && r5.push("tracing"), this.logLevel && r5.push(this.logLevel), this.logQueries && r5.push("query"), r5;
+      }
+    };
+    function sf(e5) {
+      return e5[0] * 1e3 + e5[1] / 1e6;
+    }
+    function po(e5) {
+      return new Date(sf(e5));
+    }
+    var Br = class extends oe {
+      name = "ForcedRetryError";
+      code = "P5001";
+      constructor(r5) {
+        super("This request must be retried", R(r5, true));
+      }
+    };
+    x2(Br, "ForcedRetryError");
+    var cr = class extends oe {
+      name = "NotImplementedYetError";
+      code = "P5004";
+      constructor(r5, t) {
+        super(r5, R(t, false));
+      }
+    };
+    x2(cr, "NotImplementedYetError");
+    var $2 = class extends oe {
+      response;
+      constructor(r5, t) {
+        super(r5, t), this.response = t.response;
+        let n3 = this.response.headers.get("prisma-request-id");
+        if (n3) {
+          let i5 = `(The request id was: ${n3})`;
+          this.message = this.message + " " + i5;
+        }
+      }
+    };
+    var pr = class extends $2 {
+      name = "SchemaMissingError";
+      code = "P5005";
+      constructor(r5) {
+        super("Schema needs to be uploaded", R(r5, true));
+      }
+    };
+    x2(pr, "SchemaMissingError");
+    var mo = "This request could not be understood by the server";
+    var Rt2 = class extends $2 {
+      name = "BadRequestError";
+      code = "P5000";
+      constructor(r5, t, n3) {
+        super(t || mo, R(r5, false)), n3 && (this.code = n3);
+      }
+    };
+    x2(Rt2, "BadRequestError");
+    var At2 = class extends $2 {
+      name = "HealthcheckTimeoutError";
+      code = "P5013";
+      logs;
+      constructor(r5, t) {
+        super("Engine not started: healthcheck timeout", R(r5, true)), this.logs = t;
+      }
+    };
+    x2(At2, "HealthcheckTimeoutError");
+    var Ct = class extends $2 {
+      name = "EngineStartupError";
+      code = "P5014";
+      logs;
+      constructor(r5, t, n3) {
+        super(t, R(r5, true)), this.logs = n3;
+      }
+    };
+    x2(Ct, "EngineStartupError");
+    var It = class extends $2 {
+      name = "EngineVersionNotSupportedError";
+      code = "P5012";
+      constructor(r5) {
+        super("Engine version is not supported", R(r5, false));
+      }
+    };
+    x2(It, "EngineVersionNotSupportedError");
+    var fo = "Request timed out";
+    var Dt = class extends $2 {
+      name = "GatewayTimeoutError";
+      code = "P5009";
+      constructor(r5, t = fo) {
+        super(t, R(r5, false));
+      }
+    };
+    x2(Dt, "GatewayTimeoutError");
+    var af = "Interactive transaction error";
+    var Ot = class extends $2 {
+      name = "InteractiveTransactionError";
+      code = "P5015";
+      constructor(r5, t = af) {
+        super(t, R(r5, false));
+      }
+    };
+    x2(Ot, "InteractiveTransactionError");
+    var lf = "Request parameters are invalid";
+    var kt = class extends $2 {
+      name = "InvalidRequestError";
+      code = "P5011";
+      constructor(r5, t = lf) {
+        super(t, R(r5, false));
+      }
+    };
+    x2(kt, "InvalidRequestError");
+    var go2 = "Requested resource does not exist";
+    var _t3 = class extends $2 {
+      name = "NotFoundError";
+      code = "P5003";
+      constructor(r5, t = go2) {
+        super(t, R(r5, false));
+      }
+    };
+    x2(_t3, "NotFoundError");
+    var ho = "Unknown server error";
+    var Ur = class extends $2 {
+      name = "ServerError";
+      code = "P5006";
+      logs;
+      constructor(r5, t, n3) {
+        super(t || ho, R(r5, true)), this.logs = n3;
+      }
+    };
+    x2(Ur, "ServerError");
+    var yo2 = "Unauthorized, check your connection string";
+    var Nt = class extends $2 {
+      name = "UnauthorizedError";
+      code = "P5007";
+      constructor(r5, t = yo2) {
+        super(t, R(r5, false));
+      }
+    };
+    x2(Nt, "UnauthorizedError");
+    var bo2 = "Usage exceeded, retry again later";
+    var Lt = class extends $2 {
+      name = "UsageExceededError";
+      code = "P5008";
+      constructor(r5, t = bo2) {
+        super(t, R(r5, true));
+      }
+    };
+    x2(Lt, "UsageExceededError");
+    async function uf(e5) {
+      let r5;
+      try {
+        r5 = await e5.text();
+      } catch {
+        return { type: "EmptyError" };
+      }
+      try {
+        let t = JSON.parse(r5);
+        if (typeof t == "string") switch (t) {
+          case "InternalDataProxyError":
+            return { type: "DataProxyError", body: t };
+          default:
+            return { type: "UnknownTextError", body: t };
+        }
+        if (typeof t == "object" && t !== null) {
+          if ("is_panic" in t && "message" in t && "error_code" in t) return { type: "QueryEngineError", body: t };
+          if ("EngineNotStarted" in t || "InteractiveTransactionMisrouted" in t || "InvalidRequestError" in t) {
+            let n3 = Object.values(t)[0].reason;
+            return typeof n3 == "string" && !["SchemaMissing", "EngineVersionNotSupported"].includes(n3) ? { type: "UnknownJsonError", body: t } : { type: "DataProxyError", body: t };
+          }
+        }
+        return { type: "UnknownJsonError", body: t };
+      } catch {
+        return r5 === "" ? { type: "EmptyError" } : { type: "UnknownTextError", body: r5 };
+      }
+    }
+    async function Ft(e5, r5) {
+      if (e5.ok) return;
+      let t = { clientVersion: r5, response: e5 }, n3 = await uf(e5);
+      if (n3.type === "QueryEngineError") throw new z2(n3.body.message, { code: n3.body.error_code, clientVersion: r5 });
+      if (n3.type === "DataProxyError") {
+        if (n3.body === "InternalDataProxyError") throw new Ur(t, "Internal Data Proxy error");
+        if ("EngineNotStarted" in n3.body) {
+          if (n3.body.EngineNotStarted.reason === "SchemaMissing") return new pr(t);
+          if (n3.body.EngineNotStarted.reason === "EngineVersionNotSupported") throw new It(t);
+          if ("EngineStartupError" in n3.body.EngineNotStarted.reason) {
+            let { msg: i5, logs: o3 } = n3.body.EngineNotStarted.reason.EngineStartupError;
+            throw new Ct(t, i5, o3);
+          }
+          if ("KnownEngineStartupError" in n3.body.EngineNotStarted.reason) {
+            let { msg: i5, error_code: o3 } = n3.body.EngineNotStarted.reason.KnownEngineStartupError;
+            throw new P(i5, r5, o3);
+          }
+          if ("HealthcheckTimeout" in n3.body.EngineNotStarted.reason) {
+            let { logs: i5 } = n3.body.EngineNotStarted.reason.HealthcheckTimeout;
+            throw new At2(t, i5);
+          }
+        }
+        if ("InteractiveTransactionMisrouted" in n3.body) {
+          let i5 = { IDParseError: "Could not parse interactive transaction ID", NoQueryEngineFoundError: "Could not find Query Engine for the specified host and transaction ID", TransactionStartError: "Could not start interactive transaction" };
+          throw new Ot(t, i5[n3.body.InteractiveTransactionMisrouted.reason]);
+        }
+        if ("InvalidRequestError" in n3.body) throw new kt(t, n3.body.InvalidRequestError.reason);
+      }
+      if (e5.status === 401 || e5.status === 403) throw new Nt(t, Gr(yo2, n3));
+      if (e5.status === 404) return new _t3(t, Gr(go2, n3));
+      if (e5.status === 429) throw new Lt(t, Gr(bo2, n3));
+      if (e5.status === 504) throw new Dt(t, Gr(fo, n3));
+      if (e5.status >= 500) throw new Ur(t, Gr(ho, n3));
+      if (e5.status >= 400) throw new Rt2(t, Gr(mo, n3));
+    }
+    function Gr(e5, r5) {
+      return r5.type === "EmptyError" ? e5 : `${e5}: ${JSON.stringify(r5)}`;
+    }
+    function Tl(e5) {
+      let r5 = Math.pow(2, e5) * 50, t = Math.ceil(Math.random() * r5) - Math.ceil(r5 / 2), n3 = r5 + t;
+      return new Promise((i5) => setTimeout(() => i5(n3), n3));
+    }
+    var $e2 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    function Sl(e5) {
+      let r5 = new TextEncoder().encode(e5), t = "", n3 = r5.byteLength, i5 = n3 % 3, o3 = n3 - i5, s2, a6, l3, u, c5;
+      for (let p4 = 0; p4 < o3; p4 = p4 + 3) c5 = r5[p4] << 16 | r5[p4 + 1] << 8 | r5[p4 + 2], s2 = (c5 & 16515072) >> 18, a6 = (c5 & 258048) >> 12, l3 = (c5 & 4032) >> 6, u = c5 & 63, t += $e2[s2] + $e2[a6] + $e2[l3] + $e2[u];
+      return i5 == 1 ? (c5 = r5[o3], s2 = (c5 & 252) >> 2, a6 = (c5 & 3) << 4, t += $e2[s2] + $e2[a6] + "==") : i5 == 2 && (c5 = r5[o3] << 8 | r5[o3 + 1], s2 = (c5 & 64512) >> 10, a6 = (c5 & 1008) >> 4, l3 = (c5 & 15) << 2, t += $e2[s2] + $e2[a6] + $e2[l3] + "="), t;
+    }
+    function Rl(e5) {
+      if (!!e5.generator?.previewFeatures.some((t) => t.toLowerCase().includes("metrics"))) throw new P("The `metrics` preview feature is not yet available with Accelerate.\nPlease remove `metrics` from the `previewFeatures` in your schema.\n\nMore information about Accelerate: https://pris.ly/d/accelerate", e5.clientVersion);
+    }
+    var Al = { "@prisma/debug": "workspace:*", "@prisma/engines-version": "7.1.1-3.c2990dca591cba766e3b7ef5d9e8a84796e47ab7", "@prisma/fetch-engine": "workspace:*", "@prisma/get-platform": "workspace:*" };
+    var Mt = class extends oe {
+      name = "RequestError";
+      code = "P5010";
+      constructor(r5, t) {
+        super(`Cannot fetch data from service:
+${r5}`, R(t, true));
+      }
+    };
+    x2(Mt, "RequestError");
+    async function dr3(e5, r5, t = (n3) => n3) {
+      let { clientVersion: n3, ...i5 } = r5, o3 = t(fetch);
+      try {
+        return await o3(e5, i5);
+      } catch (s2) {
+        let a6 = s2.message ?? "Unknown error";
+        throw new Mt(a6, { clientVersion: n3, cause: s2 });
+      }
+    }
+    var pf = /^[1-9][0-9]*\.[0-9]+\.[0-9]+$/;
+    var Cl = N("prisma:client:dataproxyEngine");
+    async function df(e5, r5) {
+      let t = Al["@prisma/engines-version"], n3 = r5.clientVersion ?? "unknown";
+      if (process.env.PRISMA_CLIENT_DATA_PROXY_CLIENT_VERSION || globalThis.PRISMA_CLIENT_DATA_PROXY_CLIENT_VERSION) return process.env.PRISMA_CLIENT_DATA_PROXY_CLIENT_VERSION || globalThis.PRISMA_CLIENT_DATA_PROXY_CLIENT_VERSION;
+      if (e5.includes("accelerate") && n3 !== "0.0.0" && n3 !== "in-memory") return n3;
+      let [i5, o3] = n3?.split("-") ?? [];
+      if (o3 === void 0 && pf.test(i5)) return i5;
+      if (o3 !== void 0 || n3 === "0.0.0" || n3 === "in-memory") {
+        let [s2] = t.split("-") ?? [], [a6, l3, u] = s2.split("."), c5 = mf(`<=${a6}.${l3}.${u}`), p4 = await dr3(c5, { clientVersion: n3 });
+        if (!p4.ok) throw new Error(`Failed to fetch stable Prisma version, unpkg.com status ${p4.status} ${p4.statusText}, response body: ${await p4.text() || "<empty body>"}`);
+        let d6 = await p4.text();
+        Cl("length of body fetched from unpkg.com", d6.length);
+        let f5;
+        try {
+          f5 = JSON.parse(d6);
+        } catch (h5) {
+          throw console.error("JSON.parse error: body fetched from unpkg.com: ", d6), h5;
+        }
+        return f5.version;
+      }
+      throw new cr("Only `major.minor.patch` versions are supported by Accelerate.", { clientVersion: n3 });
+    }
+    async function Il(e5, r5) {
+      let t = await df(e5, r5);
+      return Cl("version", t), t;
+    }
+    function mf(e5) {
+      return encodeURI(`https://unpkg.com/prisma@${e5}/package.json`);
+    }
+    var Dl = 3;
+    var $t = N("prisma:client:dataproxyEngine");
+    var qt = class {
+      name = "DataProxyEngine";
+      inlineSchema;
+      inlineSchemaHash;
+      inlineDatasources;
+      config;
+      logEmitter;
+      env;
+      clientVersion;
+      engineHash;
+      tracingHelper;
+      remoteClientVersion;
+      host;
+      headerBuilder;
+      startPromise;
+      protocol;
+      constructor(r5) {
+        Rl(r5), this.config = r5, this.env = r5.env, this.inlineSchema = Sl(r5.inlineSchema), this.inlineDatasources = r5.inlineDatasources, this.inlineSchemaHash = r5.inlineSchemaHash, this.clientVersion = r5.clientVersion, this.engineHash = r5.engineVersion, this.logEmitter = r5.logEmitter, this.tracingHelper = r5.tracingHelper;
+      }
+      apiKey() {
+        return this.headerBuilder.apiKey;
+      }
+      version() {
+        return this.engineHash;
+      }
+      async start() {
+        this.startPromise !== void 0 && await this.startPromise, this.startPromise = (async () => {
+          let { apiKey: r5, url: t } = this.getURLAndAPIKey();
+          this.host = t.host, this.protocol = t.protocol, this.headerBuilder = new Yn({ apiKey: r5, tracingHelper: this.tracingHelper, logLevel: this.config.logLevel ?? "error", logQueries: this.config.logQueries, engineHash: this.engineHash }), this.remoteClientVersion = await Il(this.host, this.config), $t("host", this.host), $t("protocol", this.protocol);
+        })(), await this.startPromise;
+      }
+      async stop() {
+      }
+      propagateResponseExtensions(r5) {
+        r5?.logs?.length && r5.logs.forEach((t) => {
+          switch (t.level) {
+            case "debug":
+            case "trace":
+              $t(t);
+              break;
+            case "error":
+            case "warn":
+            case "info": {
+              this.logEmitter.emit(t.level, { timestamp: po(t.timestamp), message: t.attributes.message ?? "", target: t.target ?? "BinaryEngine" });
+              break;
+            }
+            case "query": {
+              this.logEmitter.emit("query", { query: t.attributes.query ?? "", timestamp: po(t.timestamp), duration: t.attributes.duration_ms ?? 0, params: t.attributes.params ?? "", target: t.target ?? "BinaryEngine" });
+              break;
+            }
+            default:
+              t.level;
+          }
+        }), r5?.traces?.length && this.tracingHelper.dispatchEngineSpans(r5.traces);
+      }
+      onBeforeExit() {
+        throw new Error('"beforeExit" hook is not applicable to the remote query engine');
+      }
+      async url(r5) {
+        return await this.start(), `${this.protocol}//${this.host}/${this.remoteClientVersion}/${this.inlineSchemaHash}/${r5}`;
+      }
+      async uploadSchema() {
+        let r5 = { name: "schemaUpload", internal: true };
+        return this.tracingHelper.runInChildSpan(r5, async () => {
+          let t = await dr3(await this.url("schema"), { method: "PUT", headers: this.headerBuilder.build(), body: this.inlineSchema, clientVersion: this.clientVersion });
+          t.ok || $t("schema response status", t.status);
+          let n3 = await Ft(t, this.clientVersion);
+          if (n3) throw this.logEmitter.emit("warn", { message: `Error while uploading schema: ${n3.message}`, timestamp: /* @__PURE__ */ new Date(), target: "" }), n3;
+          this.logEmitter.emit("info", { message: `Schema (re)uploaded (hash: ${this.inlineSchemaHash})`, timestamp: /* @__PURE__ */ new Date(), target: "" });
+        });
+      }
+      request(r5, { traceparent: t, interactiveTransaction: n3, customDataProxyFetch: i5 }) {
+        return this.requestInternal({ body: r5, traceparent: t, interactiveTransaction: n3, customDataProxyFetch: i5 });
+      }
+      async requestBatch(r5, { traceparent: t, transaction: n3, customDataProxyFetch: i5 }) {
+        let o3 = n3?.kind === "itx" ? n3.options : void 0, s2 = Mr(r5, n3);
+        return (await this.requestInternal({ body: s2, customDataProxyFetch: i5, interactiveTransaction: o3, traceparent: t })).map((l3) => (l3.extensions && this.propagateResponseExtensions(l3.extensions), "errors" in l3 ? this.convertProtocolErrorsToClientError(l3.errors) : l3));
+      }
+      requestInternal({ body: r5, traceparent: t, customDataProxyFetch: n3, interactiveTransaction: i5 }) {
+        return this.withRetry({ actionGerund: "querying", callback: async ({ logHttpCall: o3 }) => {
+          let s2 = i5 ? `${i5.payload.endpoint}/graphql` : await this.url("graphql");
+          o3(s2);
+          let a6 = await dr3(s2, { method: "POST", headers: this.headerBuilder.build({ traceparent: t, transactionId: i5?.id }), body: JSON.stringify(r5), clientVersion: this.clientVersion }, n3);
+          a6.ok || $t("graphql response status", a6.status), await this.handleError(await Ft(a6, this.clientVersion));
+          let l3 = await a6.json();
+          if (l3.extensions && this.propagateResponseExtensions(l3.extensions), "errors" in l3) throw this.convertProtocolErrorsToClientError(l3.errors);
+          return "batchResult" in l3 ? l3.batchResult : l3;
+        } });
+      }
+      async transaction(r5, t, n3) {
+        let i5 = { start: "starting", commit: "committing", rollback: "rolling back" };
+        return this.withRetry({ actionGerund: `${i5[r5]} transaction`, callback: async ({ logHttpCall: o3 }) => {
+          if (r5 === "start") {
+            let s2 = JSON.stringify({ max_wait: n3.maxWait, timeout: n3.timeout, isolation_level: n3.isolationLevel }), a6 = await this.url("transaction/start");
+            o3(a6);
+            let l3 = await dr3(a6, { method: "POST", headers: this.headerBuilder.build({ traceparent: t.traceparent }), body: s2, clientVersion: this.clientVersion });
+            await this.handleError(await Ft(l3, this.clientVersion));
+            let u = await l3.json(), { extensions: c5 } = u;
+            c5 && this.propagateResponseExtensions(c5);
+            let p4 = u.id, d6 = u["data-proxy"].endpoint;
+            return { id: p4, payload: { endpoint: d6 } };
+          } else {
+            let s2 = `${n3.payload.endpoint}/${r5}`;
+            o3(s2);
+            let a6 = await dr3(s2, { method: "POST", headers: this.headerBuilder.build({ traceparent: t.traceparent }), clientVersion: this.clientVersion });
+            await this.handleError(await Ft(a6, this.clientVersion));
+            let l3 = await a6.json(), { extensions: u } = l3;
+            u && this.propagateResponseExtensions(u);
+            return;
+          }
+        } });
+      }
+      getURLAndAPIKey() {
+        return vl2({ clientVersion: this.clientVersion, env: this.env, inlineDatasources: this.inlineDatasources, overrideDatasources: this.config.overrideDatasources });
+      }
+      metrics() {
+        throw new cr("Metrics are not yet supported for Accelerate", { clientVersion: this.clientVersion });
+      }
+      async withRetry(r5) {
+        for (let t = 0; ; t++) {
+          let n3 = (i5) => {
+            this.logEmitter.emit("info", { message: `Calling ${i5} (n=${t})`, timestamp: /* @__PURE__ */ new Date(), target: "" });
+          };
+          try {
+            return await r5.callback({ logHttpCall: n3 });
+          } catch (i5) {
+            if (!(i5 instanceof oe) || !i5.isRetryable) throw i5;
+            if (t >= Dl) throw i5 instanceof Br ? i5.cause : i5;
+            this.logEmitter.emit("warn", { message: `Attempt ${t + 1}/${Dl} failed for ${r5.actionGerund}: ${i5.message ?? "(unknown)"}`, timestamp: /* @__PURE__ */ new Date(), target: "" });
+            let o3 = await Tl(t);
+            this.logEmitter.emit("warn", { message: `Retrying after ${o3}ms`, timestamp: /* @__PURE__ */ new Date(), target: "" });
+          }
+        }
+      }
+      async handleError(r5) {
+        if (r5 instanceof pr) throw await this.uploadSchema(), new Br({ clientVersion: this.clientVersion, cause: r5 });
+        if (r5) throw r5;
+      }
+      convertProtocolErrorsToClientError(r5) {
+        return r5.length === 1 ? $r(r5[0], this.config.clientVersion, this.config.activeProvider) : new V(JSON.stringify(r5), { clientVersion: this.config.clientVersion });
+      }
+      applyPendingMigrations() {
+        throw new Error("Method not implemented.");
+      }
+    };
+    function Ol(e5) {
+      if (e5?.kind === "itx") return e5.options.id;
+    }
+    var wo2 = O2(require("node:os"));
+    var kl = O2(require("node:path"));
+    var Eo2 = /* @__PURE__ */ Symbol("PrismaLibraryEngineCache");
+    function ff() {
+      let e5 = globalThis;
+      return e5[Eo2] === void 0 && (e5[Eo2] = {}), e5[Eo2];
+    }
+    function gf(e5) {
+      let r5 = ff();
+      if (r5[e5] !== void 0) return r5[e5];
+      let t = kl.default.toNamespacedPath(e5), n3 = { exports: {} }, i5 = 0;
+      return process.platform !== "win32" && (i5 = wo2.default.constants.dlopen.RTLD_LAZY | wo2.default.constants.dlopen.RTLD_DEEPBIND), process.dlopen(n3, t, i5), r5[e5] = n3.exports, n3.exports;
+    }
+    var _l = { async loadLibrary(e5) {
+      let r5 = await fi(), t = await ml("library", e5);
+      try {
+        return e5.tracingHelper.runInChildSpan({ name: "loadLibrary", internal: true }, () => gf(t));
+      } catch (n3) {
+        let i5 = Ai({ e: n3, platformInfo: r5, id: t });
+        throw new P(i5, e5.clientVersion);
+      }
+    } };
+    var xo;
+    var Nl = { async loadLibrary(e5) {
+      let { clientVersion: r5, adapter: t, engineWasm: n3 } = e5;
+      if (t === void 0) throw new P(`The \`adapter\` option for \`PrismaClient\` is required in this context (${Kn().prettyName})`, r5);
+      if (n3 === void 0) throw new P("WASM engine was unexpectedly `undefined`", r5);
+      xo === void 0 && (xo = (async () => {
+        let o3 = await n3.getRuntime(), s2 = await n3.getQueryEngineWasmModule();
+        if (s2 == null) throw new P("The loaded wasm module was unexpectedly `undefined` or `null` once loaded", r5);
+        let a6 = { "./query_engine_bg.js": o3 }, l3 = new WebAssembly.Instance(s2, a6), u = l3.exports.__wbindgen_start;
+        return o3.__wbg_set_wasm(l3.exports), u(), o3.QueryEngine;
+      })());
+      let i5 = await xo;
+      return { debugPanic() {
+        return Promise.reject("{}");
+      }, dmmf() {
+        return Promise.resolve("{}");
+      }, version() {
+        return { commit: "unknown", version: "unknown" };
+      }, QueryEngine: i5 };
+    } };
+    var hf = "P2036";
+    var Re = N("prisma:client:libraryEngine");
+    function yf(e5) {
+      return e5.item_type === "query" && "query" in e5;
+    }
+    function bf(e5) {
+      return "level" in e5 ? e5.level === "error" && e5.message === "PANIC" : false;
+    }
+    var Ll = [...li, "native"];
+    var Ef = 0xffffffffffffffffn;
+    var vo = 1n;
+    function wf() {
+      let e5 = vo++;
+      return vo > Ef && (vo = 1n), e5;
+    }
+    var Qr = class {
+      name = "LibraryEngine";
+      engine;
+      libraryInstantiationPromise;
+      libraryStartingPromise;
+      libraryStoppingPromise;
+      libraryStarted;
+      executingQueryPromise;
+      config;
+      QueryEngineConstructor;
+      libraryLoader;
+      library;
+      logEmitter;
+      libQueryEnginePath;
+      binaryTarget;
+      datasourceOverrides;
+      datamodel;
+      logQueries;
+      logLevel;
+      lastQuery;
+      loggerRustPanic;
+      tracingHelper;
+      adapterPromise;
+      versionInfo;
+      constructor(r5, t) {
+        this.libraryLoader = t ?? _l, r5.engineWasm !== void 0 && (this.libraryLoader = t ?? Nl), this.config = r5, this.libraryStarted = false, this.logQueries = r5.logQueries ?? false, this.logLevel = r5.logLevel ?? "error", this.logEmitter = r5.logEmitter, this.datamodel = r5.inlineSchema, this.tracingHelper = r5.tracingHelper, r5.enableDebugLogs && (this.logLevel = "debug");
+        let n3 = Object.keys(r5.overrideDatasources)[0], i5 = r5.overrideDatasources[n3]?.url;
+        n3 !== void 0 && i5 !== void 0 && (this.datasourceOverrides = { [n3]: i5 }), this.libraryInstantiationPromise = this.instantiateLibrary();
+      }
+      wrapEngine(r5) {
+        return { applyPendingMigrations: r5.applyPendingMigrations?.bind(r5), commitTransaction: this.withRequestId(r5.commitTransaction.bind(r5)), connect: this.withRequestId(r5.connect.bind(r5)), disconnect: this.withRequestId(r5.disconnect.bind(r5)), metrics: r5.metrics?.bind(r5), query: this.withRequestId(r5.query.bind(r5)), rollbackTransaction: this.withRequestId(r5.rollbackTransaction.bind(r5)), sdlSchema: r5.sdlSchema?.bind(r5), startTransaction: this.withRequestId(r5.startTransaction.bind(r5)), trace: r5.trace.bind(r5), free: r5.free?.bind(r5) };
+      }
+      withRequestId(r5) {
+        return async (...t) => {
+          let n3 = wf().toString();
+          try {
+            return await r5(...t, n3);
+          } finally {
+            if (this.tracingHelper.isEnabled()) {
+              let i5 = await this.engine?.trace(n3);
+              if (i5) {
+                let o3 = JSON.parse(i5);
+                this.tracingHelper.dispatchEngineSpans(o3.spans);
+              }
+            }
+          }
+        };
+      }
+      async applyPendingMigrations() {
+        throw new Error("Cannot call this method from this type of engine instance");
+      }
+      async transaction(r5, t, n3) {
+        await this.start();
+        let i5 = await this.adapterPromise, o3 = JSON.stringify(t), s2;
+        if (r5 === "start") {
+          let l3 = JSON.stringify({ max_wait: n3.maxWait, timeout: n3.timeout, isolation_level: n3.isolationLevel });
+          s2 = await this.engine?.startTransaction(l3, o3);
+        } else r5 === "commit" ? s2 = await this.engine?.commitTransaction(n3.id, o3) : r5 === "rollback" && (s2 = await this.engine?.rollbackTransaction(n3.id, o3));
+        let a6 = this.parseEngineResponse(s2);
+        if (xf(a6)) {
+          let l3 = this.getExternalAdapterError(a6, i5?.errorRegistry);
+          throw l3 ? l3.error : new z2(a6.message, { code: a6.error_code, clientVersion: this.config.clientVersion, meta: a6.meta });
+        } else if (typeof a6.message == "string") throw new V(a6.message, { clientVersion: this.config.clientVersion });
+        return a6;
+      }
+      async instantiateLibrary() {
+        if (Re("internalSetup"), this.libraryInstantiationPromise) return this.libraryInstantiationPromise;
+        ai(), this.binaryTarget = await this.getCurrentBinaryTarget(), await this.tracingHelper.runInChildSpan("load_engine", () => this.loadEngine()), this.version();
+      }
+      async getCurrentBinaryTarget() {
+        {
+          if (this.binaryTarget) return this.binaryTarget;
+          let r5 = await this.tracingHelper.runInChildSpan("detect_platform", () => ir());
+          if (!Ll.includes(r5)) throw new P(`Unknown ${ce2("PRISMA_QUERY_ENGINE_LIBRARY")} ${ce2(W(r5))}. Possible binaryTargets: ${qe(Ll.join(", "))} or a path to the query engine library.
+You may have to run ${qe("prisma generate")} for your changes to take effect.`, this.config.clientVersion);
+          return r5;
+        }
+      }
+      parseEngineResponse(r5) {
+        if (!r5) throw new V("Response from the Engine was empty", { clientVersion: this.config.clientVersion });
+        try {
+          return JSON.parse(r5);
+        } catch {
+          throw new V("Unable to JSON.parse response from engine", { clientVersion: this.config.clientVersion });
+        }
+      }
+      async loadEngine() {
+        if (!this.engine) {
+          this.QueryEngineConstructor || (this.library = await this.libraryLoader.loadLibrary(this.config), this.QueryEngineConstructor = this.library.QueryEngine);
+          try {
+            let r5 = new WeakRef(this);
+            this.adapterPromise || (this.adapterPromise = this.config.adapter?.connect()?.then(tn));
+            let t = await this.adapterPromise;
+            t && Re("Using driver adapter: %O", t), this.engine = this.wrapEngine(new this.QueryEngineConstructor({ datamodel: this.datamodel, env: process.env, logQueries: this.config.logQueries ?? false, ignoreEnvVarErrors: true, datasourceOverrides: this.datasourceOverrides ?? {}, logLevel: this.logLevel, configDir: this.config.cwd, engineProtocol: "json", enableTracing: this.tracingHelper.isEnabled() }, (n3) => {
+              r5.deref()?.logger(n3);
+            }, t));
+          } catch (r5) {
+            let t = r5, n3 = this.parseInitError(t.message);
+            throw typeof n3 == "string" ? t : new P(n3.message, this.config.clientVersion, n3.error_code);
+          }
+        }
+      }
+      logger(r5) {
+        let t = this.parseEngineResponse(r5);
+        t && (t.level = t?.level.toLowerCase() ?? "unknown", yf(t) ? this.logEmitter.emit("query", { timestamp: /* @__PURE__ */ new Date(), query: t.query, params: t.params, duration: Number(t.duration_ms), target: t.module_path }) : bf(t) ? this.loggerRustPanic = new ae(Po(this, `${t.message}: ${t.reason} in ${t.file}:${t.line}:${t.column}`), this.config.clientVersion) : this.logEmitter.emit(t.level, { timestamp: /* @__PURE__ */ new Date(), message: t.message, target: t.module_path }));
+      }
+      parseInitError(r5) {
+        try {
+          return JSON.parse(r5);
+        } catch {
+        }
+        return r5;
+      }
+      parseRequestError(r5) {
+        try {
+          return JSON.parse(r5);
+        } catch {
+        }
+        return r5;
+      }
+      onBeforeExit() {
+        throw new Error('"beforeExit" hook is not applicable to the library engine since Prisma 5.0.0, it is only relevant and implemented for the binary engine. Please add your event listener to the `process` object directly instead.');
+      }
+      async start() {
+        if (this.libraryInstantiationPromise || (this.libraryInstantiationPromise = this.instantiateLibrary()), await this.libraryInstantiationPromise, await this.libraryStoppingPromise, this.libraryStartingPromise) return Re(`library already starting, this.libraryStarted: ${this.libraryStarted}`), this.libraryStartingPromise;
+        if (this.libraryStarted) return;
+        let r5 = async () => {
+          Re("library starting");
+          try {
+            let t = { traceparent: this.tracingHelper.getTraceParent() };
+            await this.engine?.connect(JSON.stringify(t)), this.libraryStarted = true, this.adapterPromise || (this.adapterPromise = this.config.adapter?.connect()?.then(tn)), await this.adapterPromise, Re("library started");
+          } catch (t) {
+            let n3 = this.parseInitError(t.message);
+            throw typeof n3 == "string" ? t : new P(n3.message, this.config.clientVersion, n3.error_code);
+          } finally {
+            this.libraryStartingPromise = void 0;
+          }
+        };
+        return this.libraryStartingPromise = this.tracingHelper.runInChildSpan("connect", r5), this.libraryStartingPromise;
+      }
+      async stop() {
+        if (await this.libraryInstantiationPromise, await this.libraryStartingPromise, await this.executingQueryPromise, this.libraryStoppingPromise) return Re("library is already stopping"), this.libraryStoppingPromise;
+        if (!this.libraryStarted) {
+          await (await this.adapterPromise)?.dispose(), this.adapterPromise = void 0;
+          return;
+        }
+        let r5 = async () => {
+          await new Promise((n3) => setImmediate(n3)), Re("library stopping");
+          let t = { traceparent: this.tracingHelper.getTraceParent() };
+          await this.engine?.disconnect(JSON.stringify(t)), this.engine?.free && this.engine.free(), this.engine = void 0, this.libraryStarted = false, this.libraryStoppingPromise = void 0, this.libraryInstantiationPromise = void 0, await (await this.adapterPromise)?.dispose(), this.adapterPromise = void 0, Re("library stopped");
+        };
+        return this.libraryStoppingPromise = this.tracingHelper.runInChildSpan("disconnect", r5), this.libraryStoppingPromise;
+      }
+      version() {
+        return this.versionInfo = this.library?.version(), this.versionInfo?.version ?? "unknown";
+      }
+      debugPanic(r5) {
+        return this.library?.debugPanic(r5);
+      }
+      async request(r5, { traceparent: t, interactiveTransaction: n3 }) {
+        Re(`sending request, this.libraryStarted: ${this.libraryStarted}`);
+        let i5 = JSON.stringify({ traceparent: t }), o3 = JSON.stringify(r5);
+        try {
+          await this.start();
+          let s2 = await this.adapterPromise;
+          this.executingQueryPromise = this.engine?.query(o3, i5, n3?.id), this.lastQuery = o3;
+          let a6 = this.parseEngineResponse(await this.executingQueryPromise);
+          if (a6.errors) throw a6.errors.length === 1 ? this.buildQueryError(a6.errors[0], s2?.errorRegistry) : new V(JSON.stringify(a6.errors), { clientVersion: this.config.clientVersion });
+          if (this.loggerRustPanic) throw this.loggerRustPanic;
+          return { data: a6 };
+        } catch (s2) {
+          if (s2 instanceof P) throw s2;
+          if (s2.code === "GenericFailure" && s2.message?.startsWith("PANIC:")) throw new ae(Po(this, s2.message), this.config.clientVersion);
+          let a6 = this.parseRequestError(s2.message);
+          throw typeof a6 == "string" ? s2 : new V(`${a6.message}
+${a6.backtrace}`, { clientVersion: this.config.clientVersion });
+        }
+      }
+      async requestBatch(r5, { transaction: t, traceparent: n3 }) {
+        Re("requestBatch");
+        let i5 = Mr(r5, t);
+        await this.start();
+        let o3 = await this.adapterPromise;
+        this.lastQuery = JSON.stringify(i5), this.executingQueryPromise = this.engine?.query(this.lastQuery, JSON.stringify({ traceparent: n3 }), Ol(t));
+        let s2 = await this.executingQueryPromise, a6 = this.parseEngineResponse(s2);
+        if (a6.errors) throw a6.errors.length === 1 ? this.buildQueryError(a6.errors[0], o3?.errorRegistry) : new V(JSON.stringify(a6.errors), { clientVersion: this.config.clientVersion });
+        let { batchResult: l3, errors: u } = a6;
+        if (Array.isArray(l3)) return l3.map((c5) => c5.errors && c5.errors.length > 0 ? this.loggerRustPanic ?? this.buildQueryError(c5.errors[0], o3?.errorRegistry) : { data: c5 });
+        throw u && u.length === 1 ? new Error(u[0].error) : new Error(JSON.stringify(a6));
+      }
+      buildQueryError(r5, t) {
+        if (r5.user_facing_error.is_panic) return new ae(Po(this, r5.user_facing_error.message), this.config.clientVersion);
+        let n3 = this.getExternalAdapterError(r5.user_facing_error, t);
+        return n3 ? n3.error : $r(r5, this.config.clientVersion, this.config.activeProvider);
+      }
+      getExternalAdapterError(r5, t) {
+        if (r5.error_code === hf && t) {
+          let n3 = r5.meta?.id;
+          ln2(typeof n3 == "number", "Malformed external JS error received from the engine");
+          let i5 = t.consumeError(n3);
+          return ln2(i5, "External error with reported id was not registered"), i5;
+        }
+      }
+      async metrics(r5) {
+        await this.start();
+        let t = await this.engine.metrics(JSON.stringify(r5));
+        return r5.format === "prometheus" ? t : this.parseEngineResponse(t);
+      }
+    };
+    function xf(e5) {
+      return typeof e5 == "object" && e5 !== null && e5.error_code !== void 0;
+    }
+    function Po(e5, r5) {
+      return El({ binaryTarget: e5.binaryTarget, title: r5, version: e5.config.clientVersion, engineVersion: e5.versionInfo?.commit, database: e5.config.activeProvider, query: e5.lastQuery });
+    }
+    function Fl({ url: e5, adapter: r5, copyEngine: t, targetBuildType: n3 }) {
+      let i5 = [], o3 = [], s2 = (g5) => {
+        i5.push({ _tag: "warning", value: g5 });
+      }, a6 = (g5) => {
+        let I = g5.join(`
+`);
+        o3.push({ _tag: "error", value: I });
+      }, l3 = !!e5?.startsWith("prisma://"), u = an(e5), c5 = !!r5, p4 = l3 || u;
+      !c5 && t && p4 && n3 !== "client" && n3 !== "wasm-compiler-edge" && s2(["recommend--no-engine", "In production, we recommend using `prisma generate --no-engine` (See: `prisma generate --help`)"]);
+      let d6 = p4 || !t;
+      c5 && (d6 || n3 === "edge") && (n3 === "edge" ? a6(["Prisma Client was configured to use the `adapter` option but it was imported via its `/edge` endpoint.", "Please either remove the `/edge` endpoint or remove the `adapter` from the Prisma Client constructor."]) : p4 ? a6(["You've provided both a driver adapter and an Accelerate database URL. Driver adapters currently cannot connect to Accelerate.", "Please provide either a driver adapter with a direct database URL or an Accelerate URL and no driver adapter."]) : t || a6(["Prisma Client was configured to use the `adapter` option but `prisma generate` was run with `--no-engine`.", "Please run `prisma generate` without `--no-engine` to be able to use Prisma Client with the adapter."]));
+      let f5 = { accelerate: d6, ppg: u, driverAdapters: c5 };
+      function h5(g5) {
+        return g5.length > 0;
+      }
+      return h5(o3) ? { ok: false, diagnostics: { warnings: i5, errors: o3 }, isUsing: f5 } : { ok: true, diagnostics: { warnings: i5 }, isUsing: f5 };
+    }
+    function Ml({ copyEngine: e5 = true }, r5) {
+      let t;
+      try {
+        t = jr({ inlineDatasources: r5.inlineDatasources, overrideDatasources: r5.overrideDatasources, env: { ...r5.env, ...process.env }, clientVersion: r5.clientVersion });
+      } catch {
+      }
+      let { ok: n3, isUsing: i5, diagnostics: o3 } = Fl({ url: t, adapter: r5.adapter, copyEngine: e5, targetBuildType: "library" });
+      for (let p4 of o3.warnings) at(...p4.value);
+      if (!n3) {
+        let p4 = o3.errors[0];
+        throw new Z(p4.value, { clientVersion: r5.clientVersion });
+      }
+      let s2 = Er2(r5.generator), a6 = s2 === "library", l3 = s2 === "binary", u = s2 === "client", c5 = (i5.accelerate || i5.ppg) && !i5.driverAdapters;
+      return i5.accelerate ? new qt(r5) : (i5.driverAdapters, a6 ? new Qr(r5) : new Qr(r5));
+    }
+    function $l({ generator: e5 }) {
+      return e5?.previewFeatures ?? [];
+    }
+    var ql = (e5) => ({ command: e5 });
+    var Vl = (e5) => e5.strings.reduce((r5, t, n3) => `${r5}@P${n3}${t}`);
+    function Wr(e5) {
+      try {
+        return jl(e5, "fast");
+      } catch {
+        return jl(e5, "slow");
+      }
+    }
+    function jl(e5, r5) {
+      return JSON.stringify(e5.map((t) => Ul(t, r5)));
+    }
+    function Ul(e5, r5) {
+      if (Array.isArray(e5)) return e5.map((t) => Ul(t, r5));
+      if (typeof e5 == "bigint") return { prisma__type: "bigint", prisma__value: e5.toString() };
+      if (vr2(e5)) return { prisma__type: "date", prisma__value: e5.toJSON() };
+      if (Fe2.isDecimal(e5)) return { prisma__type: "decimal", prisma__value: e5.toJSON() };
+      if (Buffer.isBuffer(e5)) return { prisma__type: "bytes", prisma__value: e5.toString("base64") };
+      if (vf(e5)) return { prisma__type: "bytes", prisma__value: Buffer.from(e5).toString("base64") };
+      if (ArrayBuffer.isView(e5)) {
+        let { buffer: t, byteOffset: n3, byteLength: i5 } = e5;
+        return { prisma__type: "bytes", prisma__value: Buffer.from(t, n3, i5).toString("base64") };
+      }
+      return typeof e5 == "object" && r5 === "slow" ? Gl(e5) : e5;
+    }
+    function vf(e5) {
+      return e5 instanceof ArrayBuffer || e5 instanceof SharedArrayBuffer ? true : typeof e5 == "object" && e5 !== null ? e5[Symbol.toStringTag] === "ArrayBuffer" || e5[Symbol.toStringTag] === "SharedArrayBuffer" : false;
+    }
+    function Gl(e5) {
+      if (typeof e5 != "object" || e5 === null) return e5;
+      if (typeof e5.toJSON == "function") return e5.toJSON();
+      if (Array.isArray(e5)) return e5.map(Bl);
+      let r5 = {};
+      for (let t of Object.keys(e5)) r5[t] = Bl(e5[t]);
+      return r5;
+    }
+    function Bl(e5) {
+      return typeof e5 == "bigint" ? e5.toString() : Gl(e5);
+    }
+    var Pf = /^(\s*alter\s)/i;
+    var Ql = N("prisma:client");
+    function To(e5, r5, t, n3) {
+      if (!(e5 !== "postgresql" && e5 !== "cockroachdb") && t.length > 0 && Pf.exec(r5)) throw new Error(`Running ALTER using ${n3} is not supported
+Using the example below you can still execute your query with Prisma, but please note that it is vulnerable to SQL injection attacks and requires you to take care of input sanitization.
+
+Example:
+  await prisma.$executeRawUnsafe(\`ALTER USER prisma WITH PASSWORD '\${password}'\`)
+
+More Information: https://pris.ly/d/execute-raw
+`);
+    }
+    var So2 = ({ clientMethod: e5, activeProvider: r5 }) => (t) => {
+      let n3 = "", i5;
+      if (Vn(t)) n3 = t.sql, i5 = { values: Wr(t.values), __prismaRawParameters__: true };
+      else if (Array.isArray(t)) {
+        let [o3, ...s2] = t;
+        n3 = o3, i5 = { values: Wr(s2 || []), __prismaRawParameters__: true };
+      } else switch (r5) {
+        case "sqlite":
+        case "mysql": {
+          n3 = t.sql, i5 = { values: Wr(t.values), __prismaRawParameters__: true };
+          break;
+        }
+        case "cockroachdb":
+        case "postgresql":
+        case "postgres": {
+          n3 = t.text, i5 = { values: Wr(t.values), __prismaRawParameters__: true };
+          break;
+        }
+        case "sqlserver": {
+          n3 = Vl(t), i5 = { values: Wr(t.values), __prismaRawParameters__: true };
+          break;
+        }
+        default:
+          throw new Error(`The ${r5} provider does not support ${e5}`);
+      }
+      return i5?.values ? Ql(`prisma.${e5}(${n3}, ${i5.values})`) : Ql(`prisma.${e5}(${n3})`), { query: n3, parameters: i5 };
+    };
+    var Wl = { requestArgsToMiddlewareArgs(e5) {
+      return [e5.strings, ...e5.values];
+    }, middlewareArgsToRequestArgs(e5) {
+      let [r5, ...t] = e5;
+      return new ie2(r5, t);
+    } };
+    var Jl = { requestArgsToMiddlewareArgs(e5) {
+      return [e5];
+    }, middlewareArgsToRequestArgs(e5) {
+      return e5[0];
+    } };
+    function Ro(e5) {
+      return function(t, n3) {
+        let i5, o3 = (s2 = e5) => {
+          try {
+            return s2 === void 0 || s2?.kind === "itx" ? i5 ??= Kl(t(s2)) : Kl(t(s2));
+          } catch (a6) {
+            return Promise.reject(a6);
+          }
+        };
+        return { get spec() {
+          return n3;
+        }, then(s2, a6) {
+          return o3().then(s2, a6);
+        }, catch(s2) {
+          return o3().catch(s2);
+        }, finally(s2) {
+          return o3().finally(s2);
+        }, requestTransaction(s2) {
+          let a6 = o3(s2);
+          return a6.requestTransaction ? a6.requestTransaction(s2) : a6;
+        }, [Symbol.toStringTag]: "PrismaPromise" };
+      };
+    }
+    function Kl(e5) {
+      return typeof e5.then == "function" ? e5 : Promise.resolve(e5);
+    }
+    var Tf = xi2.split(".")[0];
+    var Sf = { isEnabled() {
+      return false;
+    }, getTraceParent() {
+      return "00-10-10-00";
+    }, dispatchEngineSpans() {
+    }, getActiveContext() {
+    }, runInChildSpan(e5, r5) {
+      return r5();
+    } };
+    var Ao2 = class {
+      isEnabled() {
+        return this.getGlobalTracingHelper().isEnabled();
+      }
+      getTraceParent(r5) {
+        return this.getGlobalTracingHelper().getTraceParent(r5);
+      }
+      dispatchEngineSpans(r5) {
+        return this.getGlobalTracingHelper().dispatchEngineSpans(r5);
+      }
+      getActiveContext() {
+        return this.getGlobalTracingHelper().getActiveContext();
+      }
+      runInChildSpan(r5, t) {
+        return this.getGlobalTracingHelper().runInChildSpan(r5, t);
+      }
+      getGlobalTracingHelper() {
+        let r5 = globalThis[`V${Tf}_PRISMA_INSTRUMENTATION`], t = globalThis.PRISMA_INSTRUMENTATION;
+        return r5?.helper ?? t?.helper ?? Sf;
+      }
+    };
+    function Hl() {
+      return new Ao2();
+    }
+    function Yl(e5, r5 = () => {
+    }) {
+      let t, n3 = new Promise((i5) => t = i5);
+      return { then(i5) {
+        return --e5 === 0 && t(r5()), i5?.(n3);
+      } };
+    }
+    function zl(e5) {
+      return typeof e5 == "string" ? e5 : e5.reduce((r5, t) => {
+        let n3 = typeof t == "string" ? t : t.level;
+        return n3 === "query" ? r5 : r5 && (t === "info" || r5 === "info") ? "info" : n3;
+      }, void 0);
+    }
+    function zn(e5) {
+      return typeof e5.batchRequestIdx == "number";
+    }
+    function Zl(e5) {
+      if (e5.action !== "findUnique" && e5.action !== "findUniqueOrThrow") return;
+      let r5 = [];
+      return e5.modelName && r5.push(e5.modelName), e5.query.arguments && r5.push(Co2(e5.query.arguments)), r5.push(Co2(e5.query.selection)), r5.join("");
+    }
+    function Co2(e5) {
+      return `(${Object.keys(e5).sort().map((t) => {
+        let n3 = e5[t];
+        return typeof n3 == "object" && n3 !== null ? `(${t} ${Co2(n3)})` : t;
+      }).join(" ")})`;
+    }
+    var Rf = { aggregate: false, aggregateRaw: false, createMany: true, createManyAndReturn: true, createOne: true, deleteMany: true, deleteOne: true, executeRaw: true, findFirst: false, findFirstOrThrow: false, findMany: false, findRaw: false, findUnique: false, findUniqueOrThrow: false, groupBy: false, queryRaw: false, runCommandRaw: true, updateMany: true, updateManyAndReturn: true, updateOne: true, upsertOne: true };
+    function Io2(e5) {
+      return Rf[e5];
+    }
+    var Zn = class {
+      constructor(r5) {
+        this.options = r5;
+        this.batches = {};
+      }
+      batches;
+      tickActive = false;
+      request(r5) {
+        let t = this.options.batchBy(r5);
+        return t ? (this.batches[t] || (this.batches[t] = [], this.tickActive || (this.tickActive = true, process.nextTick(() => {
+          this.dispatchBatches(), this.tickActive = false;
+        }))), new Promise((n3, i5) => {
+          this.batches[t].push({ request: r5, resolve: n3, reject: i5 });
+        })) : this.options.singleLoader(r5);
+      }
+      dispatchBatches() {
+        for (let r5 in this.batches) {
+          let t = this.batches[r5];
+          delete this.batches[r5], t.length === 1 ? this.options.singleLoader(t[0].request).then((n3) => {
+            n3 instanceof Error ? t[0].reject(n3) : t[0].resolve(n3);
+          }).catch((n3) => {
+            t[0].reject(n3);
+          }) : (t.sort((n3, i5) => this.options.batchOrder(n3.request, i5.request)), this.options.batchLoader(t.map((n3) => n3.request)).then((n3) => {
+            if (n3 instanceof Error) for (let i5 = 0; i5 < t.length; i5++) t[i5].reject(n3);
+            else for (let i5 = 0; i5 < t.length; i5++) {
+              let o3 = n3[i5];
+              o3 instanceof Error ? t[i5].reject(o3) : t[i5].resolve(o3);
+            }
+          }).catch((n3) => {
+            for (let i5 = 0; i5 < t.length; i5++) t[i5].reject(n3);
+          }));
+        }
+      }
+      get [Symbol.toStringTag]() {
+        return "DataLoader";
+      }
+    };
+    function mr2(e5, r5) {
+      if (r5 === null) return r5;
+      switch (e5) {
+        case "bigint":
+          return BigInt(r5);
+        case "bytes": {
+          let { buffer: t, byteOffset: n3, byteLength: i5 } = Buffer.from(r5, "base64");
+          return new Uint8Array(t, n3, i5);
+        }
+        case "decimal":
+          return new Fe2(r5);
+        case "datetime":
+        case "date":
+          return new Date(r5);
+        case "time":
+          return /* @__PURE__ */ new Date(`1970-01-01T${r5}Z`);
+        case "bigint-array":
+          return r5.map((t) => mr2("bigint", t));
+        case "bytes-array":
+          return r5.map((t) => mr2("bytes", t));
+        case "decimal-array":
+          return r5.map((t) => mr2("decimal", t));
+        case "datetime-array":
+          return r5.map((t) => mr2("datetime", t));
+        case "date-array":
+          return r5.map((t) => mr2("date", t));
+        case "time-array":
+          return r5.map((t) => mr2("time", t));
+        default:
+          return r5;
+      }
+    }
+    function Xn(e5) {
+      let r5 = [], t = Af(e5);
+      for (let n3 = 0; n3 < e5.rows.length; n3++) {
+        let i5 = e5.rows[n3], o3 = { ...t };
+        for (let s2 = 0; s2 < i5.length; s2++) o3[e5.columns[s2]] = mr2(e5.types[s2], i5[s2]);
+        r5.push(o3);
+      }
+      return r5;
+    }
+    function Af(e5) {
+      let r5 = {};
+      for (let t = 0; t < e5.columns.length; t++) r5[e5.columns[t]] = null;
+      return r5;
+    }
+    var Cf = N("prisma:client:request_handler");
+    var ei = class {
+      client;
+      dataloader;
+      logEmitter;
+      constructor(r5, t) {
+        this.logEmitter = t, this.client = r5, this.dataloader = new Zn({ batchLoader: rl(async ({ requests: n3, customDataProxyFetch: i5 }) => {
+          let { transaction: o3, otelParentCtx: s2 } = n3[0], a6 = n3.map((p4) => p4.protocolQuery), l3 = this.client._tracingHelper.getTraceParent(s2), u = n3.some((p4) => Io2(p4.protocolQuery.action));
+          return (await this.client._engine.requestBatch(a6, { traceparent: l3, transaction: If(o3), containsWrite: u, customDataProxyFetch: i5 })).map((p4, d6) => {
+            if (p4 instanceof Error) return p4;
+            try {
+              return this.mapQueryEngineResult(n3[d6], p4);
+            } catch (f5) {
+              return f5;
+            }
+          });
+        }), singleLoader: async (n3) => {
+          let i5 = n3.transaction?.kind === "itx" ? Xl(n3.transaction) : void 0, o3 = await this.client._engine.request(n3.protocolQuery, { traceparent: this.client._tracingHelper.getTraceParent(), interactiveTransaction: i5, isWrite: Io2(n3.protocolQuery.action), customDataProxyFetch: n3.customDataProxyFetch });
+          return this.mapQueryEngineResult(n3, o3);
+        }, batchBy: (n3) => n3.transaction?.id ? `transaction-${n3.transaction.id}` : Zl(n3.protocolQuery), batchOrder(n3, i5) {
+          return n3.transaction?.kind === "batch" && i5.transaction?.kind === "batch" ? n3.transaction.index - i5.transaction.index : 0;
+        } });
+      }
+      async request(r5) {
+        try {
+          return await this.dataloader.request(r5);
+        } catch (t) {
+          let { clientMethod: n3, callsite: i5, transaction: o3, args: s2, modelName: a6 } = r5;
+          this.handleAndLogRequestError({ error: t, clientMethod: n3, callsite: i5, transaction: o3, args: s2, modelName: a6, globalOmit: r5.globalOmit });
+        }
+      }
+      mapQueryEngineResult({ dataPath: r5, unpacker: t }, n3) {
+        let i5 = n3?.data, o3 = this.unpack(i5, r5, t);
+        return process.env.PRISMA_CLIENT_GET_TIME ? { data: o3 } : o3;
+      }
+      handleAndLogRequestError(r5) {
+        try {
+          this.handleRequestError(r5);
+        } catch (t) {
+          throw this.logEmitter && this.logEmitter.emit("error", { message: t.message, target: r5.clientMethod, timestamp: /* @__PURE__ */ new Date() }), t;
+        }
+      }
+      handleRequestError({ error: r5, clientMethod: t, callsite: n3, transaction: i5, args: o3, modelName: s2, globalOmit: a6 }) {
+        if (Cf(r5), Df(r5, i5)) throw r5;
+        if (r5 instanceof z2 && Of(r5)) {
+          let u = eu(r5.meta);
+          Nn2({ args: o3, errors: [u], callsite: n3, errorFormat: this.client._errorFormat, originalMethod: t, clientVersion: this.client._clientVersion, globalOmit: a6 });
+        }
+        let l3 = r5.message;
+        if (n3 && (l3 = Tn({ callsite: n3, originalMethod: t, isPanic: r5.isPanic, showColors: this.client._errorFormat === "pretty", message: l3 })), l3 = this.sanitizeMessage(l3), r5.code) {
+          let u = s2 ? { modelName: s2, ...r5.meta } : r5.meta;
+          throw new z2(l3, { code: r5.code, clientVersion: this.client._clientVersion, meta: u, batchRequestIdx: r5.batchRequestIdx });
+        } else {
+          if (r5.isPanic) throw new ae(l3, this.client._clientVersion);
+          if (r5 instanceof V) throw new V(l3, { clientVersion: this.client._clientVersion, batchRequestIdx: r5.batchRequestIdx });
+          if (r5 instanceof P) throw new P(l3, this.client._clientVersion);
+          if (r5 instanceof ae) throw new ae(l3, this.client._clientVersion);
+        }
+        throw r5.clientVersion = this.client._clientVersion, r5;
+      }
+      sanitizeMessage(r5) {
+        return this.client._errorFormat && this.client._errorFormat !== "pretty" ? wr2(r5) : r5;
+      }
+      unpack(r5, t, n3) {
+        if (!r5 || (r5.data && (r5 = r5.data), !r5)) return r5;
+        let i5 = Object.keys(r5)[0], o3 = Object.values(r5)[0], s2 = t.filter((u) => u !== "select" && u !== "include"), a6 = ao2(o3, s2), l3 = i5 === "queryRaw" ? Xn(a6) : Vr(a6);
+        return n3 ? n3(l3) : l3;
+      }
+      get [Symbol.toStringTag]() {
+        return "RequestHandler";
+      }
+    };
+    function If(e5) {
+      if (e5) {
+        if (e5.kind === "batch") return { kind: "batch", options: { isolationLevel: e5.isolationLevel } };
+        if (e5.kind === "itx") return { kind: "itx", options: Xl(e5) };
+        ar(e5, "Unknown transaction kind");
+      }
+    }
+    function Xl(e5) {
+      return { id: e5.id, payload: e5.payload };
+    }
+    function Df(e5, r5) {
+      return zn(e5) && r5?.kind === "batch" && e5.batchRequestIdx !== r5.index;
+    }
+    function Of(e5) {
+      return e5.code === "P2009" || e5.code === "P2012";
+    }
+    function eu(e5) {
+      if (e5.kind === "Union") return { kind: "Union", errors: e5.errors.map(eu) };
+      if (Array.isArray(e5.selectionPath)) {
+        let [, ...r5] = e5.selectionPath;
+        return { ...e5, selectionPath: r5 };
+      }
+      return e5;
+    }
+    var ru = xl;
+    var su = O2(Ki2());
+    var _ = class extends Error {
+      constructor(r5) {
+        super(r5 + `
+Read more at https://pris.ly/d/client-constructor`), this.name = "PrismaClientConstructorValidationError";
+      }
+      get [Symbol.toStringTag]() {
+        return "PrismaClientConstructorValidationError";
+      }
+    };
+    x2(_, "PrismaClientConstructorValidationError");
+    var tu = ["datasources", "datasourceUrl", "errorFormat", "adapter", "log", "transactionOptions", "omit", "__internal"];
+    var nu = ["pretty", "colorless", "minimal"];
+    var iu = ["info", "query", "warn", "error"];
+    var kf = { datasources: (e5, { datasourceNames: r5 }) => {
+      if (e5) {
+        if (typeof e5 != "object" || Array.isArray(e5)) throw new _(`Invalid value ${JSON.stringify(e5)} for "datasources" provided to PrismaClient constructor`);
+        for (let [t, n3] of Object.entries(e5)) {
+          if (!r5.includes(t)) {
+            let i5 = Jr(t, r5) || ` Available datasources: ${r5.join(", ")}`;
+            throw new _(`Unknown datasource ${t} provided to PrismaClient constructor.${i5}`);
+          }
+          if (typeof n3 != "object" || Array.isArray(n3)) throw new _(`Invalid value ${JSON.stringify(e5)} for datasource "${t}" provided to PrismaClient constructor.
+It should have this form: { url: "CONNECTION_STRING" }`);
+          if (n3 && typeof n3 == "object") for (let [i5, o3] of Object.entries(n3)) {
+            if (i5 !== "url") throw new _(`Invalid value ${JSON.stringify(e5)} for datasource "${t}" provided to PrismaClient constructor.
+It should have this form: { url: "CONNECTION_STRING" }`);
+            if (typeof o3 != "string") throw new _(`Invalid value ${JSON.stringify(o3)} for datasource "${t}" provided to PrismaClient constructor.
+It should have this form: { url: "CONNECTION_STRING" }`);
+          }
+        }
+      }
+    }, adapter: (e5, r5) => {
+      if (!e5 && Er2(r5.generator) === "client") throw new _('Using engine type "client" requires a driver adapter to be provided to PrismaClient constructor.');
+      if (e5 !== null) {
+        if (e5 === void 0) throw new _('"adapter" property must not be undefined, use null to conditionally disable driver adapters.');
+        if (Er2(r5.generator) === "binary") throw new _('Cannot use a driver adapter with the "binary" Query Engine. Please use the "library" Query Engine.');
+      }
+    }, datasourceUrl: (e5) => {
+      if (typeof e5 < "u" && typeof e5 != "string") throw new _(`Invalid value ${JSON.stringify(e5)} for "datasourceUrl" provided to PrismaClient constructor.
+Expected string or undefined.`);
+    }, errorFormat: (e5) => {
+      if (e5) {
+        if (typeof e5 != "string") throw new _(`Invalid value ${JSON.stringify(e5)} for "errorFormat" provided to PrismaClient constructor.`);
+        if (!nu.includes(e5)) {
+          let r5 = Jr(e5, nu);
+          throw new _(`Invalid errorFormat ${e5} provided to PrismaClient constructor.${r5}`);
+        }
+      }
+    }, log: (e5) => {
+      if (!e5) return;
+      if (!Array.isArray(e5)) throw new _(`Invalid value ${JSON.stringify(e5)} for "log" provided to PrismaClient constructor.`);
+      function r5(t) {
+        if (typeof t == "string" && !iu.includes(t)) {
+          let n3 = Jr(t, iu);
+          throw new _(`Invalid log level "${t}" provided to PrismaClient constructor.${n3}`);
+        }
+      }
+      for (let t of e5) {
+        r5(t);
+        let n3 = { level: r5, emit: (i5) => {
+          let o3 = ["stdout", "event"];
+          if (!o3.includes(i5)) {
+            let s2 = Jr(i5, o3);
+            throw new _(`Invalid value ${JSON.stringify(i5)} for "emit" in logLevel provided to PrismaClient constructor.${s2}`);
+          }
+        } };
+        if (t && typeof t == "object") for (let [i5, o3] of Object.entries(t)) if (n3[i5]) n3[i5](o3);
+        else throw new _(`Invalid property ${i5} for "log" provided to PrismaClient constructor`);
+      }
+    }, transactionOptions: (e5) => {
+      if (!e5) return;
+      let r5 = e5.maxWait;
+      if (r5 != null && r5 <= 0) throw new _(`Invalid value ${r5} for maxWait in "transactionOptions" provided to PrismaClient constructor. maxWait needs to be greater than 0`);
+      let t = e5.timeout;
+      if (t != null && t <= 0) throw new _(`Invalid value ${t} for timeout in "transactionOptions" provided to PrismaClient constructor. timeout needs to be greater than 0`);
+    }, omit: (e5, r5) => {
+      if (typeof e5 != "object") throw new _('"omit" option is expected to be an object.');
+      if (e5 === null) throw new _('"omit" option can not be `null`');
+      let t = [];
+      for (let [n3, i5] of Object.entries(e5)) {
+        let o3 = Nf(n3, r5.runtimeDataModel);
+        if (!o3) {
+          t.push({ kind: "UnknownModel", modelKey: n3 });
+          continue;
+        }
+        for (let [s2, a6] of Object.entries(i5)) {
+          let l3 = o3.fields.find((u) => u.name === s2);
+          if (!l3) {
+            t.push({ kind: "UnknownField", modelKey: n3, fieldName: s2 });
+            continue;
+          }
+          if (l3.relationName) {
+            t.push({ kind: "RelationInOmit", modelKey: n3, fieldName: s2 });
+            continue;
+          }
+          typeof a6 != "boolean" && t.push({ kind: "InvalidFieldValue", modelKey: n3, fieldName: s2 });
+        }
+      }
+      if (t.length > 0) throw new _(Lf(e5, t));
+    }, __internal: (e5) => {
+      if (!e5) return;
+      let r5 = ["debug", "engine", "configOverride"];
+      if (typeof e5 != "object") throw new _(`Invalid value ${JSON.stringify(e5)} for "__internal" to PrismaClient constructor`);
+      for (let [t] of Object.entries(e5)) if (!r5.includes(t)) {
+        let n3 = Jr(t, r5);
+        throw new _(`Invalid property ${JSON.stringify(t)} for "__internal" provided to PrismaClient constructor.${n3}`);
+      }
+    } };
+    function au(e5, r5) {
+      for (let [t, n3] of Object.entries(e5)) {
+        if (!tu.includes(t)) {
+          let i5 = Jr(t, tu);
+          throw new _(`Unknown property ${t} provided to PrismaClient constructor.${i5}`);
+        }
+        kf[t](n3, r5);
+      }
+      if (e5.datasourceUrl && e5.datasources) throw new _('Can not use "datasourceUrl" and "datasources" options at the same time. Pick one of them');
+    }
+    function Jr(e5, r5) {
+      if (r5.length === 0 || typeof e5 != "string") return "";
+      let t = _f(e5, r5);
+      return t ? ` Did you mean "${t}"?` : "";
+    }
+    function _f(e5, r5) {
+      if (r5.length === 0) return null;
+      let t = r5.map((i5) => ({ value: i5, distance: (0, su.default)(e5, i5) }));
+      t.sort((i5, o3) => i5.distance < o3.distance ? -1 : 1);
+      let n3 = t[0];
+      return n3.distance < 3 ? n3.value : null;
+    }
+    function Nf(e5, r5) {
+      return ou(r5.models, e5) ?? ou(r5.types, e5);
+    }
+    function ou(e5, r5) {
+      let t = Object.keys(e5).find((n3) => We(n3) === r5);
+      if (t) return e5[t];
+    }
+    function Lf(e5, r5) {
+      let t = _r3(e5);
+      for (let o3 of r5) switch (o3.kind) {
+        case "UnknownModel":
+          t.arguments.getField(o3.modelKey)?.markAsError(), t.addErrorMessage(() => `Unknown model name: ${o3.modelKey}.`);
+          break;
+        case "UnknownField":
+          t.arguments.getDeepField([o3.modelKey, o3.fieldName])?.markAsError(), t.addErrorMessage(() => `Model "${o3.modelKey}" does not have a field named "${o3.fieldName}".`);
+          break;
+        case "RelationInOmit":
+          t.arguments.getDeepField([o3.modelKey, o3.fieldName])?.markAsError(), t.addErrorMessage(() => 'Relations are already excluded by default and can not be specified in "omit".');
+          break;
+        case "InvalidFieldValue":
+          t.arguments.getDeepFieldValue([o3.modelKey, o3.fieldName])?.markAsError(), t.addErrorMessage(() => "Omit field option value must be a boolean.");
+          break;
+      }
+      let { message: n3, args: i5 } = _n(t, "colorless");
+      return `Error validating "omit" option:
+
+${i5}
+
+${n3}`;
+    }
+    function lu(e5) {
+      return e5.length === 0 ? Promise.resolve([]) : new Promise((r5, t) => {
+        let n3 = new Array(e5.length), i5 = null, o3 = false, s2 = 0, a6 = () => {
+          o3 || (s2++, s2 === e5.length && (o3 = true, i5 ? t(i5) : r5(n3)));
+        }, l3 = (u) => {
+          o3 || (o3 = true, t(u));
+        };
+        for (let u = 0; u < e5.length; u++) e5[u].then((c5) => {
+          n3[u] = c5, a6();
+        }, (c5) => {
+          if (!zn(c5)) {
+            l3(c5);
+            return;
+          }
+          c5.batchRequestIdx === u ? l3(c5) : (i5 || (i5 = c5), a6());
+        });
+      });
+    }
+    var rr2 = N("prisma:client");
+    typeof globalThis == "object" && (globalThis.NODE_CLIENT = true);
+    var Ff = { requestArgsToMiddlewareArgs: (e5) => e5, middlewareArgsToRequestArgs: (e5) => e5 };
+    var Mf = /* @__PURE__ */ Symbol.for("prisma.client.transaction.id");
+    var $f = { id: 0, nextId() {
+      return ++this.id;
+    } };
+    function fu(e5) {
+      class r5 {
+        _originalClient = this;
+        _runtimeDataModel;
+        _requestHandler;
+        _connectionPromise;
+        _disconnectionPromise;
+        _engineConfig;
+        _accelerateEngineConfig;
+        _clientVersion;
+        _errorFormat;
+        _tracingHelper;
+        _previewFeatures;
+        _activeProvider;
+        _globalOmit;
+        _extensions;
+        _engine;
+        _appliedParent;
+        _createPrismaPromise = Ro();
+        constructor(n3) {
+          e5 = n3?.__internal?.configOverride?.(e5) ?? e5, sl(e5), n3 && au(n3, e5);
+          let i5 = new du.EventEmitter().on("error", () => {
+          });
+          this._extensions = Nr.empty(), this._previewFeatures = $l(e5), this._clientVersion = e5.clientVersion ?? ru, this._activeProvider = e5.activeProvider, this._globalOmit = n3?.omit, this._tracingHelper = Hl();
+          let o3 = e5.relativeEnvPaths && { rootEnvPath: e5.relativeEnvPaths.rootEnvPath && ri.default.resolve(e5.dirname, e5.relativeEnvPaths.rootEnvPath), schemaEnvPath: e5.relativeEnvPaths.schemaEnvPath && ri.default.resolve(e5.dirname, e5.relativeEnvPaths.schemaEnvPath) }, s2;
+          if (n3?.adapter) {
+            s2 = n3.adapter;
+            let l3 = e5.activeProvider === "postgresql" || e5.activeProvider === "cockroachdb" ? "postgres" : e5.activeProvider;
+            if (s2.provider !== l3) throw new P(`The Driver Adapter \`${s2.adapterName}\`, based on \`${s2.provider}\`, is not compatible with the provider \`${l3}\` specified in the Prisma schema.`, this._clientVersion);
+            if (n3.datasources || n3.datasourceUrl !== void 0) throw new P("Custom datasource configuration is not compatible with Prisma Driver Adapters. Please define the database connection string directly in the Driver Adapter configuration.", this._clientVersion);
+          }
+          let a6 = !s2 && o3 && st(o3, { conflictCheck: "none" }) || e5.injectableEdgeEnv?.();
+          try {
+            let l3 = n3 ?? {}, u = l3.__internal ?? {}, c5 = u.debug === true;
+            c5 && N.enable("prisma:client");
+            let p4 = ri.default.resolve(e5.dirname, e5.relativePath);
+            mu.default.existsSync(p4) || (p4 = e5.dirname), rr2("dirname", e5.dirname), rr2("relativePath", e5.relativePath), rr2("cwd", p4);
+            let d6 = u.engine || {};
+            if (l3.errorFormat ? this._errorFormat = l3.errorFormat : process.env.NODE_ENV === "production" ? this._errorFormat = "minimal" : process.env.NO_COLOR ? this._errorFormat = "colorless" : this._errorFormat = "colorless", this._runtimeDataModel = e5.runtimeDataModel, this._engineConfig = { cwd: p4, dirname: e5.dirname, enableDebugLogs: c5, allowTriggerPanic: d6.allowTriggerPanic, prismaPath: d6.binaryPath ?? void 0, engineEndpoint: d6.endpoint, generator: e5.generator, showColors: this._errorFormat === "pretty", logLevel: l3.log && zl(l3.log), logQueries: l3.log && !!(typeof l3.log == "string" ? l3.log === "query" : l3.log.find((f5) => typeof f5 == "string" ? f5 === "query" : f5.level === "query")), env: a6?.parsed ?? {}, flags: [], engineWasm: e5.engineWasm, compilerWasm: e5.compilerWasm, clientVersion: e5.clientVersion, engineVersion: e5.engineVersion, previewFeatures: this._previewFeatures, activeProvider: e5.activeProvider, inlineSchema: e5.inlineSchema, overrideDatasources: al(l3, e5.datasourceNames), inlineDatasources: e5.inlineDatasources, inlineSchemaHash: e5.inlineSchemaHash, tracingHelper: this._tracingHelper, transactionOptions: { maxWait: l3.transactionOptions?.maxWait ?? 2e3, timeout: l3.transactionOptions?.timeout ?? 5e3, isolationLevel: l3.transactionOptions?.isolationLevel }, logEmitter: i5, isBundled: e5.isBundled, adapter: s2 }, this._accelerateEngineConfig = { ...this._engineConfig, accelerateUtils: { resolveDatasourceUrl: jr, getBatchRequestPayload: Mr, prismaGraphQLToJSError: $r, PrismaClientUnknownRequestError: V, PrismaClientInitializationError: P, PrismaClientKnownRequestError: z2, debug: N("prisma:client:accelerateEngine"), engineVersion: cu.version, clientVersion: e5.clientVersion } }, rr2("clientVersion", e5.clientVersion), this._engine = Ml(e5, this._engineConfig), this._requestHandler = new ei(this, i5), l3.log) for (let f5 of l3.log) {
+              let h5 = typeof f5 == "string" ? f5 : f5.emit === "stdout" ? f5.level : null;
+              h5 && this.$on(h5, (g5) => {
+                nt2.log(`${nt2.tags[h5] ?? ""}`, g5.message || g5.query);
+              });
+            }
+          } catch (l3) {
+            throw l3.clientVersion = this._clientVersion, l3;
+          }
+          return this._appliedParent = Pt(this);
+        }
+        get [Symbol.toStringTag]() {
+          return "PrismaClient";
+        }
+        $on(n3, i5) {
+          return n3 === "beforeExit" ? this._engine.onBeforeExit(i5) : n3 && this._engineConfig.logEmitter.on(n3, i5), this;
+        }
+        $connect() {
+          try {
+            return this._engine.start();
+          } catch (n3) {
+            throw n3.clientVersion = this._clientVersion, n3;
+          }
+        }
+        async $disconnect() {
+          try {
+            await this._engine.stop();
+          } catch (n3) {
+            throw n3.clientVersion = this._clientVersion, n3;
+          } finally {
+            Uo();
+          }
+        }
+        $executeRawInternal(n3, i5, o3, s2) {
+          let a6 = this._activeProvider;
+          return this._request({ action: "executeRaw", args: o3, transaction: n3, clientMethod: i5, argsMapper: So2({ clientMethod: i5, activeProvider: a6 }), callsite: Ze(this._errorFormat), dataPath: [], middlewareArgsMapper: s2 });
+        }
+        $executeRaw(n3, ...i5) {
+          return this._createPrismaPromise((o3) => {
+            if (n3.raw !== void 0 || n3.sql !== void 0) {
+              let [s2, a6] = uu(n3, i5);
+              return To(this._activeProvider, s2.text, s2.values, Array.isArray(n3) ? "prisma.$executeRaw`<SQL>`" : "prisma.$executeRaw(sql`<SQL>`)"), this.$executeRawInternal(o3, "$executeRaw", s2, a6);
+            }
+            throw new Z("`$executeRaw` is a tag function, please use it like the following:\n```\nconst result = await prisma.$executeRaw`UPDATE User SET cool = ${true} WHERE email = ${'user@email.com'};`\n```\n\nOr read our docs at https://www.prisma.io/docs/concepts/components/prisma-client/raw-database-access#executeraw\n", { clientVersion: this._clientVersion });
+          });
+        }
+        $executeRawUnsafe(n3, ...i5) {
+          return this._createPrismaPromise((o3) => (To(this._activeProvider, n3, i5, "prisma.$executeRawUnsafe(<SQL>, [...values])"), this.$executeRawInternal(o3, "$executeRawUnsafe", [n3, ...i5])));
+        }
+        $runCommandRaw(n3) {
+          if (e5.activeProvider !== "mongodb") throw new Z(`The ${e5.activeProvider} provider does not support $runCommandRaw. Use the mongodb provider.`, { clientVersion: this._clientVersion });
+          return this._createPrismaPromise((i5) => this._request({ args: n3, clientMethod: "$runCommandRaw", dataPath: [], action: "runCommandRaw", argsMapper: ql, callsite: Ze(this._errorFormat), transaction: i5 }));
+        }
+        async $queryRawInternal(n3, i5, o3, s2) {
+          let a6 = this._activeProvider;
+          return this._request({ action: "queryRaw", args: o3, transaction: n3, clientMethod: i5, argsMapper: So2({ clientMethod: i5, activeProvider: a6 }), callsite: Ze(this._errorFormat), dataPath: [], middlewareArgsMapper: s2 });
+        }
+        $queryRaw(n3, ...i5) {
+          return this._createPrismaPromise((o3) => {
+            if (n3.raw !== void 0 || n3.sql !== void 0) return this.$queryRawInternal(o3, "$queryRaw", ...uu(n3, i5));
+            throw new Z("`$queryRaw` is a tag function, please use it like the following:\n```\nconst result = await prisma.$queryRaw`SELECT * FROM User WHERE id = ${1} OR email = ${'user@email.com'};`\n```\n\nOr read our docs at https://www.prisma.io/docs/concepts/components/prisma-client/raw-database-access#queryraw\n", { clientVersion: this._clientVersion });
+          });
+        }
+        $queryRawTyped(n3) {
+          return this._createPrismaPromise((i5) => {
+            if (!this._hasPreviewFlag("typedSql")) throw new Z("`typedSql` preview feature must be enabled in order to access $queryRawTyped API", { clientVersion: this._clientVersion });
+            return this.$queryRawInternal(i5, "$queryRawTyped", n3);
+          });
+        }
+        $queryRawUnsafe(n3, ...i5) {
+          return this._createPrismaPromise((o3) => this.$queryRawInternal(o3, "$queryRawUnsafe", [n3, ...i5]));
+        }
+        _transactionWithArray({ promises: n3, options: i5 }) {
+          let o3 = $f.nextId(), s2 = Yl(n3.length), a6 = n3.map((l3, u) => {
+            if (l3?.[Symbol.toStringTag] !== "PrismaPromise") throw new Error("All elements of the array need to be Prisma Client promises. Hint: Please make sure you are not awaiting the Prisma client calls you intended to pass in the $transaction function.");
+            let c5 = i5?.isolationLevel ?? this._engineConfig.transactionOptions.isolationLevel, p4 = { kind: "batch", id: o3, index: u, isolationLevel: c5, lock: s2 };
+            return l3.requestTransaction?.(p4) ?? l3;
+          });
+          return lu(a6);
+        }
+        async _transactionWithCallback({ callback: n3, options: i5 }) {
+          let o3 = { traceparent: this._tracingHelper.getTraceParent() }, s2 = { maxWait: i5?.maxWait ?? this._engineConfig.transactionOptions.maxWait, timeout: i5?.timeout ?? this._engineConfig.transactionOptions.timeout, isolationLevel: i5?.isolationLevel ?? this._engineConfig.transactionOptions.isolationLevel }, a6 = await this._engine.transaction("start", o3, s2), l3;
+          try {
+            let u = { kind: "itx", ...a6 };
+            l3 = await n3(this._createItxClient(u)), await this._engine.transaction("commit", o3, a6);
+          } catch (u) {
+            throw await this._engine.transaction("rollback", o3, a6).catch(() => {
+            }), u;
+          }
+          return l3;
+        }
+        _createItxClient(n3) {
+          return he(Pt(he(Qa(this), [re("_appliedParent", () => this._appliedParent._createItxClient(n3)), re("_createPrismaPromise", () => Ro(n3)), re(Mf, () => n3.id)])), [Fr(Ya)]);
+        }
+        $transaction(n3, i5) {
+          let o3;
+          typeof n3 == "function" ? this._engineConfig.adapter?.adapterName === "@prisma/adapter-d1" ? o3 = () => {
+            throw new Error("Cloudflare D1 does not support interactive transactions. We recommend you to refactor your queries with that limitation in mind, and use batch transactions with `prisma.$transactions([])` where applicable.");
+          } : o3 = () => this._transactionWithCallback({ callback: n3, options: i5 }) : o3 = () => this._transactionWithArray({ promises: n3, options: i5 });
+          let s2 = { name: "transaction", attributes: { method: "$transaction" } };
+          return this._tracingHelper.runInChildSpan(s2, o3);
+        }
+        _request(n3) {
+          n3.otelParentCtx = this._tracingHelper.getActiveContext();
+          let i5 = n3.middlewareArgsMapper ?? Ff, o3 = { args: i5.requestArgsToMiddlewareArgs(n3.args), dataPath: n3.dataPath, runInTransaction: !!n3.transaction, action: n3.action, model: n3.model }, s2 = { operation: { name: "operation", attributes: { method: o3.action, model: o3.model, name: o3.model ? `${o3.model}.${o3.action}` : o3.action } } }, a6 = async (l3) => {
+            let { runInTransaction: u, args: c5, ...p4 } = l3, d6 = { ...n3, ...p4 };
+            c5 && (d6.args = i5.middlewareArgsToRequestArgs(c5)), n3.transaction !== void 0 && u === false && delete d6.transaction;
+            let f5 = await el(this, d6);
+            return d6.model ? Ha({ result: f5, modelName: d6.model, args: d6.args, extensions: this._extensions, runtimeDataModel: this._runtimeDataModel, globalOmit: this._globalOmit }) : f5;
+          };
+          return this._tracingHelper.runInChildSpan(s2.operation, () => new pu.AsyncResource("prisma-client-request").runInAsyncScope(() => a6(o3)));
+        }
+        async _executeRequest({ args: n3, clientMethod: i5, dataPath: o3, callsite: s2, action: a6, model: l3, argsMapper: u, transaction: c5, unpacker: p4, otelParentCtx: d6, customDataProxyFetch: f5 }) {
+          try {
+            n3 = u ? u(n3) : n3;
+            let h5 = { name: "serialize" }, g5 = this._tracingHelper.runInChildSpan(h5, () => $n({ modelName: l3, runtimeDataModel: this._runtimeDataModel, action: a6, args: n3, clientMethod: i5, callsite: s2, extensions: this._extensions, errorFormat: this._errorFormat, clientVersion: this._clientVersion, previewFeatures: this._previewFeatures, globalOmit: this._globalOmit }));
+            return N.enabled("prisma:client") && (rr2("Prisma Client call:"), rr2(`prisma.${i5}(${Na(n3)})`), rr2("Generated request:"), rr2(JSON.stringify(g5, null, 2) + `
+`)), c5?.kind === "batch" && await c5.lock, this._requestHandler.request({ protocolQuery: g5, modelName: l3, action: a6, clientMethod: i5, dataPath: o3, callsite: s2, args: n3, extensions: this._extensions, transaction: c5, unpacker: p4, otelParentCtx: d6, otelChildCtx: this._tracingHelper.getActiveContext(), globalOmit: this._globalOmit, customDataProxyFetch: f5 });
+          } catch (h5) {
+            throw h5.clientVersion = this._clientVersion, h5;
+          }
+        }
+        $metrics = new Lr(this);
+        _hasPreviewFlag(n3) {
+          return !!this._engineConfig.previewFeatures?.includes(n3);
+        }
+        $applyPendingMigrations() {
+          return this._engine.applyPendingMigrations();
+        }
+        $extends = Wa;
+      }
+      return r5;
+    }
+    function uu(e5, r5) {
+      return qf(e5) ? [new ie2(e5, r5), Wl] : [e5, Jl];
+    }
+    function qf(e5) {
+      return Array.isArray(e5) && Array.isArray(e5.raw);
+    }
+    var Vf = /* @__PURE__ */ new Set(["toJSON", "$$typeof", "asymmetricMatch", Symbol.iterator, Symbol.toStringTag, Symbol.isConcatSpreadable, Symbol.toPrimitive]);
+    function gu2(e5) {
+      return new Proxy(e5, { get(r5, t) {
+        if (t in r5) return r5[t];
+        if (!Vf.has(t)) throw new TypeError(`Invalid enum value: ${String(t)}`);
+      } });
+    }
+    function hu(e5) {
+      st(e5, { conflictCheck: "warn" });
+    }
+  }
+});
+
+// backend/node_modules/.prisma/client/index.js
+var require_client3 = __commonJS({
+  "backend/node_modules/.prisma/client/index.js"(exports2) {
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    var {
+      PrismaClientKnownRequestError: PrismaClientKnownRequestError2,
+      PrismaClientUnknownRequestError: PrismaClientUnknownRequestError2,
+      PrismaClientRustPanicError: PrismaClientRustPanicError2,
+      PrismaClientInitializationError: PrismaClientInitializationError2,
+      PrismaClientValidationError: PrismaClientValidationError2,
+      getPrismaClient: getPrismaClient2,
+      sqltag: sqltag2,
+      empty: empty2,
+      join: join6,
+      raw: raw2,
+      skip: skip2,
+      Decimal: Decimal2,
+      Debug: Debug3,
+      objectEnumValues: objectEnumValues2,
+      makeStrictEnum: makeStrictEnum2,
+      Extensions: Extensions2,
+      warnOnce: warnOnce2,
+      defineDmmfProperty: defineDmmfProperty2,
+      Public: Public2,
+      getRuntime: getRuntime2,
+      createParam: createParam2
+    } = require_library();
+    var Prisma2 = {};
+    exports2.Prisma = Prisma2;
+    exports2.$Enums = {};
+    Prisma2.prismaVersion = {
+      client: "6.19.3",
+      engine: "c2990dca591cba766e3b7ef5d9e8a84796e47ab7"
+    };
+    Prisma2.PrismaClientKnownRequestError = PrismaClientKnownRequestError2;
+    Prisma2.PrismaClientUnknownRequestError = PrismaClientUnknownRequestError2;
+    Prisma2.PrismaClientRustPanicError = PrismaClientRustPanicError2;
+    Prisma2.PrismaClientInitializationError = PrismaClientInitializationError2;
+    Prisma2.PrismaClientValidationError = PrismaClientValidationError2;
+    Prisma2.Decimal = Decimal2;
+    Prisma2.sql = sqltag2;
+    Prisma2.empty = empty2;
+    Prisma2.join = join6;
+    Prisma2.raw = raw2;
+    Prisma2.validator = Public2.validator;
+    Prisma2.getExtensionContext = Extensions2.getExtensionContext;
+    Prisma2.defineExtension = Extensions2.defineExtension;
+    Prisma2.DbNull = objectEnumValues2.instances.DbNull;
+    Prisma2.JsonNull = objectEnumValues2.instances.JsonNull;
+    Prisma2.AnyNull = objectEnumValues2.instances.AnyNull;
+    Prisma2.NullTypes = {
+      DbNull: objectEnumValues2.classes.DbNull,
+      JsonNull: objectEnumValues2.classes.JsonNull,
+      AnyNull: objectEnumValues2.classes.AnyNull
+    };
+    var path8 = require("path");
+    exports2.Prisma.TransactionIsolationLevel = makeStrictEnum2({
+      ReadUncommitted: "ReadUncommitted",
+      ReadCommitted: "ReadCommitted",
+      RepeatableRead: "RepeatableRead",
+      Serializable: "Serializable"
+    });
+    exports2.Prisma.UserScalarFieldEnum = {
+      id: "id",
+      email: "email",
+      passwordHash: "passwordHash",
+      name: "name",
+      role: "role",
+      phone: "phone",
+      avatar: "avatar",
+      isActive: "isActive",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.ParentScalarFieldEnum = {
+      id: "id",
+      userId: "userId",
+      alternatePhone: "alternatePhone",
+      address: "address",
+      city: "city",
+      state: "state",
+      country: "country",
+      occupation: "occupation",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.StudentScalarFieldEnum = {
+      id: "id",
+      studentIdNumber: "studentIdNumber",
+      userId: "userId",
+      parentId: "parentId",
+      dateOfBirth: "dateOfBirth",
+      age: "age",
+      gradeOrLevel: "gradeOrLevel",
+      currentStatus: "currentStatus",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.TeacherScalarFieldEnum = {
+      id: "id",
+      userId: "userId",
+      specialization: "specialization",
+      bio: "bio",
+      qualifications: "qualifications",
+      status: "status",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.CourseScalarFieldEnum = {
+      id: "id",
+      code: "code",
+      title: "title",
+      slug: "slug",
+      description: "description",
+      thumbnail: "thumbnail",
+      level: "level",
+      status: "status",
+      fee: "fee",
+      currency: "currency",
+      isPublished: "isPublished",
+      subtitle: "subtitle",
+      targetAge: "targetAge",
+      duration: "duration",
+      weeklySchedule: "weeklySchedule",
+      classFormat: "classFormat",
+      topics: "topics",
+      features: "features",
+      teacherId: "teacherId",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.CourseModuleScalarFieldEnum = {
+      id: "id",
+      courseId: "courseId",
+      title: "title",
+      description: "description",
+      orderIndex: "orderIndex",
+      isPublished: "isPublished",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.LessonScalarFieldEnum = {
+      id: "id",
+      moduleId: "moduleId",
+      title: "title",
+      type: "type",
+      isPublished: "isPublished",
+      content: "content",
+      videoUrl: "videoUrl",
+      audioUrl: "audioUrl",
+      documentUrl: "documentUrl",
+      allowDownload: "allowDownload",
+      quizData: "quizData",
+      assignmentId: "assignmentId",
+      durationMinutes: "durationMinutes",
+      orderIndex: "orderIndex",
+      isFreePreview: "isFreePreview",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.LessonProgressScalarFieldEnum = {
+      id: "id",
+      studentId: "studentId",
+      lessonId: "lessonId",
+      isCompleted: "isCompleted",
+      completedAt: "completedAt",
+      lastViewedAt: "lastViewedAt",
+      videoProgressSeconds: "videoProgressSeconds",
+      videoDurationSeconds: "videoDurationSeconds",
+      lastPositionSeconds: "lastPositionSeconds",
+      quizScore: "quizScore",
+      quizPassed: "quizPassed",
+      quizAttempts: "quizAttempts",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.QuizSubmissionScalarFieldEnum = {
+      id: "id",
+      studentId: "studentId",
+      lessonId: "lessonId",
+      progressId: "progressId",
+      score: "score",
+      maxScore: "maxScore",
+      passed: "passed",
+      answers: "answers",
+      attemptNumber: "attemptNumber",
+      submittedAt: "submittedAt"
+    };
+    exports2.Prisma.UploadedFileScalarFieldEnum = {
+      id: "id",
+      storageKey: "storageKey",
+      originalName: "originalName",
+      sanitizedName: "sanitizedName",
+      mimeType: "mimeType",
+      sizeBytes: "sizeBytes",
+      fileCategory: "fileCategory",
+      storagePath: "storagePath",
+      uploaderId: "uploaderId",
+      courseId: "courseId",
+      lessonId: "lessonId",
+      assignmentId: "assignmentId",
+      submissionId: "submissionId",
+      isPrivate: "isPrivate",
+      allowDownload: "allowDownload",
+      downloadCount: "downloadCount",
+      price: "price",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.EnrollmentScalarFieldEnum = {
+      id: "id",
+      studentId: "studentId",
+      courseId: "courseId",
+      status: "status",
+      enrolledAt: "enrolledAt",
+      completedAt: "completedAt",
+      expiresAt: "expiresAt",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.LiveClassScalarFieldEnum = {
+      id: "id",
+      courseId: "courseId",
+      teacherId: "teacherId",
+      title: "title",
+      description: "description",
+      platform: "platform",
+      meetingUrl: "meetingUrl",
+      meetingId: "meetingId",
+      scheduledStart: "scheduledStart",
+      scheduledEnd: "scheduledEnd",
+      status: "status",
+      recordingUrl: "recordingUrl",
+      maxParticipants: "maxParticipants",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.AttendanceScalarFieldEnum = {
+      id: "id",
+      liveClassId: "liveClassId",
+      studentId: "studentId",
+      status: "status",
+      joinedAt: "joinedAt",
+      leftAt: "leftAt",
+      notes: "notes",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.AssignmentScalarFieldEnum = {
+      id: "id",
+      courseId: "courseId",
+      moduleId: "moduleId",
+      title: "title",
+      description: "description",
+      instructions: "instructions",
+      maxScore: "maxScore",
+      dueDate: "dueDate",
+      isPublished: "isPublished",
+      allowLateSubmission: "allowLateSubmission",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.AssignmentAttachmentScalarFieldEnum = {
+      id: "id",
+      assignmentId: "assignmentId",
+      fileId: "fileId",
+      fileName: "fileName",
+      fileUrl: "fileUrl",
+      fileSize: "fileSize",
+      fileType: "fileType",
+      createdAt: "createdAt"
+    };
+    exports2.Prisma.AssignmentSubmissionScalarFieldEnum = {
+      id: "id",
+      assignmentId: "assignmentId",
+      studentId: "studentId",
+      submissionText: "submissionText",
+      fileUrl: "fileUrl",
+      audioRecordingUrl: "audioRecordingUrl",
+      status: "status",
+      score: "score",
+      grade: "grade",
+      feedback: "feedback",
+      gradedAt: "gradedAt",
+      gradedBy: "gradedBy",
+      submittedAt: "submittedAt",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.SubmissionAttachmentScalarFieldEnum = {
+      id: "id",
+      submissionId: "submissionId",
+      fileId: "fileId",
+      fileName: "fileName",
+      fileUrl: "fileUrl",
+      fileSize: "fileSize",
+      fileType: "fileType",
+      createdAt: "createdAt"
+    };
+    exports2.Prisma.PaymentScalarFieldEnum = {
+      id: "id",
+      userId: "userId",
+      enrollmentId: "enrollmentId",
+      amount: "amount",
+      currency: "currency",
+      provider: "provider",
+      transactionReference: "transactionReference",
+      status: "status",
+      paymentDate: "paymentDate",
+      invoiceNumber: "invoiceNumber",
+      notes: "notes",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.NotificationScalarFieldEnum = {
+      id: "id",
+      userId: "userId",
+      title: "title",
+      message: "message",
+      type: "type",
+      isRead: "isRead",
+      readAt: "readAt",
+      metadata: "metadata",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.AuditLogScalarFieldEnum = {
+      id: "id",
+      userId: "userId",
+      action: "action",
+      entityType: "entityType",
+      entityId: "entityId",
+      details: "details",
+      ipAddress: "ipAddress",
+      userAgent: "userAgent",
+      createdAt: "createdAt"
+    };
+    exports2.Prisma.DemoRequestScalarFieldEnum = {
+      id: "id",
+      parentName: "parentName",
+      childName: "childName",
+      childAge: "childAge",
+      phone: "phone",
+      email: "email",
+      courseLevel: "courseLevel",
+      preferredDay: "preferredDay",
+      preferredTime: "preferredTime",
+      message: "message",
+      status: "status",
+      notes: "notes",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.AdmissionRequestScalarFieldEnum = {
+      id: "id",
+      parentName: "parentName",
+      childName: "childName",
+      childAge: "childAge",
+      phone: "phone",
+      email: "email",
+      courseLevel: "courseLevel",
+      preferredDay: "preferredDay",
+      preferredTime: "preferredTime",
+      message: "message",
+      status: "status",
+      notes: "notes",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.MasterclassRegistrationScalarFieldEnum = {
+      id: "id",
+      fullName: "fullName",
+      phone: "phone",
+      email: "email",
+      participantType: "participantType",
+      courseTitle: "courseTitle",
+      totalFee: "totalFee",
+      status: "status",
+      notes: "notes",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.NoticeScalarFieldEnum = {
+      id: "id",
+      title: "title",
+      targetAudience: "targetAudience",
+      content: "content",
+      date: "date",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.SystemSettingScalarFieldEnum = {
+      key: "key",
+      value: "value",
+      updatedAt: "updatedAt"
+    };
+    exports2.Prisma.RefreshTokenScalarFieldEnum = {
+      id: "id",
+      tokenHash: "tokenHash",
+      userId: "userId",
+      expiresAt: "expiresAt",
+      revokedAt: "revokedAt",
+      replacedBy: "replacedBy",
+      userAgent: "userAgent",
+      ipAddress: "ipAddress",
+      createdAt: "createdAt"
+    };
+    exports2.Prisma.PasswordResetTokenScalarFieldEnum = {
+      id: "id",
+      tokenHash: "tokenHash",
+      userId: "userId",
+      expiresAt: "expiresAt",
+      usedAt: "usedAt",
+      createdAt: "createdAt"
+    };
+    exports2.Prisma.SortOrder = {
+      asc: "asc",
+      desc: "desc"
+    };
+    exports2.Prisma.NullableJsonNullValueInput = {
+      DbNull: Prisma2.DbNull,
+      JsonNull: Prisma2.JsonNull
+    };
+    exports2.Prisma.JsonNullValueInput = {
+      JsonNull: Prisma2.JsonNull
+    };
+    exports2.Prisma.QueryMode = {
+      default: "default",
+      insensitive: "insensitive"
+    };
+    exports2.Prisma.NullsOrder = {
+      first: "first",
+      last: "last"
+    };
+    exports2.Prisma.JsonNullValueFilter = {
+      DbNull: Prisma2.DbNull,
+      JsonNull: Prisma2.JsonNull,
+      AnyNull: Prisma2.AnyNull
+    };
+    exports2.Role = exports2.$Enums.Role = {
+      SUPER_ADMIN: "SUPER_ADMIN",
+      ADMIN: "ADMIN",
+      TEACHER: "TEACHER",
+      PARENT: "PARENT",
+      STUDENT: "STUDENT"
+    };
+    exports2.StudentStatus = exports2.$Enums.StudentStatus = {
+      ACTIVE: "ACTIVE",
+      INACTIVE: "INACTIVE",
+      GRADUATED: "GRADUATED",
+      SUSPENDED: "SUSPENDED"
+    };
+    exports2.TeacherStatus = exports2.$Enums.TeacherStatus = {
+      ACTIVE: "ACTIVE",
+      INACTIVE: "INACTIVE",
+      ON_LEAVE: "ON_LEAVE"
+    };
+    exports2.CourseLevel = exports2.$Enums.CourseLevel = {
+      BEGINNER: "BEGINNER",
+      INTERMEDIATE: "INTERMEDIATE",
+      ADVANCED: "ADVANCED",
+      MASTERCLASS: "MASTERCLASS"
+    };
+    exports2.CourseStatus = exports2.$Enums.CourseStatus = {
+      DRAFT: "DRAFT",
+      PUBLISHED: "PUBLISHED",
+      ARCHIVED: "ARCHIVED"
+    };
+    exports2.LessonType = exports2.$Enums.LessonType = {
+      VIDEO: "VIDEO",
+      PDF: "PDF",
+      DOCUMENT: "DOCUMENT",
+      TEXT: "TEXT",
+      QUIZ: "QUIZ",
+      ASSIGNMENT: "ASSIGNMENT"
+    };
+    exports2.EnrollmentStatus = exports2.$Enums.EnrollmentStatus = {
+      PENDING: "PENDING",
+      ACTIVE: "ACTIVE",
+      COMPLETED: "COMPLETED",
+      CANCELLED: "CANCELLED",
+      EXPIRED: "EXPIRED"
+    };
+    exports2.LiveClassStatus = exports2.$Enums.LiveClassStatus = {
+      SCHEDULED: "SCHEDULED",
+      LIVE: "LIVE",
+      COMPLETED: "COMPLETED",
+      CANCELLED: "CANCELLED"
+    };
+    exports2.LiveClassPlatform = exports2.$Enums.LiveClassPlatform = {
+      GOOGLE_MEET: "GOOGLE_MEET",
+      ZOOM: "ZOOM"
+    };
+    exports2.AttendanceStatus = exports2.$Enums.AttendanceStatus = {
+      PRESENT: "PRESENT",
+      ABSENT: "ABSENT",
+      LATE: "LATE",
+      EXCUSED: "EXCUSED"
+    };
+    exports2.SubmissionStatus = exports2.$Enums.SubmissionStatus = {
+      DRAFT: "DRAFT",
+      SUBMITTED: "SUBMITTED",
+      GRADED: "GRADED",
+      RESUBMISSION_REQUESTED: "RESUBMISSION_REQUESTED"
+    };
+    exports2.PaymentStatus = exports2.$Enums.PaymentStatus = {
+      PENDING: "PENDING",
+      COMPLETED: "COMPLETED",
+      FAILED: "FAILED",
+      REFUNDED: "REFUNDED"
+    };
+    exports2.PaymentProvider = exports2.$Enums.PaymentProvider = {
+      RAZORPAY: "RAZORPAY",
+      PAYU: "PAYU",
+      STRIPE: "STRIPE",
+      UPI: "UPI",
+      MANUAL: "MANUAL",
+      BANK_TRANSFER: "BANK_TRANSFER"
+    };
+    exports2.NotificationType = exports2.$Enums.NotificationType = {
+      COURSE_ENROLLED: "COURSE_ENROLLED",
+      LIVE_CLASS_CREATED: "LIVE_CLASS_CREATED",
+      LIVE_CLASS_UPDATED: "LIVE_CLASS_UPDATED",
+      LIVE_CLASS_CANCELLED: "LIVE_CLASS_CANCELLED",
+      LIVE_CLASS_REMINDER: "LIVE_CLASS_REMINDER",
+      ASSIGNMENT_CREATED: "ASSIGNMENT_CREATED",
+      ASSIGNMENT_DEADLINE: "ASSIGNMENT_DEADLINE",
+      ASSIGNMENT_GRADED: "ASSIGNMENT_GRADED",
+      PAYMENT_SUCCESS: "PAYMENT_SUCCESS",
+      PAYMENT_FAILED: "PAYMENT_FAILED",
+      INVOICE_CREATED: "INVOICE_CREATED",
+      PASSWORD_CHANGED: "PASSWORD_CHANGED",
+      ACCOUNT_SECURITY: "ACCOUNT_SECURITY",
+      GENERAL: "GENERAL",
+      CLASS_REMINDER: "CLASS_REMINDER",
+      ASSIGNMENT: "ASSIGNMENT",
+      PAYMENT: "PAYMENT",
+      ANNOUNCEMENT: "ANNOUNCEMENT"
+    };
+    exports2.Prisma.ModelName = {
+      User: "User",
+      Parent: "Parent",
+      Student: "Student",
+      Teacher: "Teacher",
+      Course: "Course",
+      CourseModule: "CourseModule",
+      Lesson: "Lesson",
+      LessonProgress: "LessonProgress",
+      QuizSubmission: "QuizSubmission",
+      UploadedFile: "UploadedFile",
+      Enrollment: "Enrollment",
+      LiveClass: "LiveClass",
+      Attendance: "Attendance",
+      Assignment: "Assignment",
+      AssignmentAttachment: "AssignmentAttachment",
+      AssignmentSubmission: "AssignmentSubmission",
+      SubmissionAttachment: "SubmissionAttachment",
+      Payment: "Payment",
+      Notification: "Notification",
+      AuditLog: "AuditLog",
+      DemoRequest: "DemoRequest",
+      AdmissionRequest: "AdmissionRequest",
+      MasterclassRegistration: "MasterclassRegistration",
+      Notice: "Notice",
+      SystemSetting: "SystemSetting",
+      RefreshToken: "RefreshToken",
+      PasswordResetToken: "PasswordResetToken"
+    };
+    var config2 = {
+      "generator": {
+        "name": "client",
+        "provider": {
+          "fromEnvVar": null,
+          "value": "prisma-client-js"
+        },
+        "output": {
+          "value": "C:\\PROJECTS\\xerova client projects\\phonics\\viji\\viji\\viji_kids_academy\\backend\\node_modules\\@prisma\\client",
+          "fromEnvVar": null
+        },
+        "config": {
+          "engineType": "library"
+        },
+        "binaryTargets": [
+          {
+            "fromEnvVar": null,
+            "value": "windows",
+            "native": true
+          },
+          {
+            "fromEnvVar": null,
+            "value": "rhel-openssl-3.0.x"
+          }
+        ],
+        "previewFeatures": [],
+        "sourceFilePath": "C:\\PROJECTS\\xerova client projects\\phonics\\viji\\viji\\viji_kids_academy\\backend\\prisma\\schema.prisma"
+      },
+      "relativeEnvPaths": {
+        "rootEnvPath": null,
+        "schemaEnvPath": "../../../../.env"
+      },
+      "relativePath": "../../../prisma",
+      "clientVersion": "6.19.3",
+      "engineVersion": "c2990dca591cba766e3b7ef5d9e8a84796e47ab7",
+      "datasourceNames": [
+        "db"
+      ],
+      "activeProvider": "postgresql",
+      "postinstall": false,
+      "inlineDatasources": {
+        "db": {
+          "url": {
+            "fromEnvVar": "DATABASE_URL",
+            "value": null
+          }
+        }
+      },
+      "inlineSchema": '// Prisma Schema for VIJI PHONICS ACADEMY\n// Production Database Foundation with Core LMS Architecture\n\ngenerator client {\n  provider      = "prisma-client-js"\n  binaryTargets = ["native", "rhel-openssl-3.0.x"]\n}\n\ndatasource db {\n  provider = "postgresql"\n  url      = env("DATABASE_URL")\n}\n\n// ==========================================\n// ENUMS\n// ==========================================\n\nenum Role {\n  SUPER_ADMIN\n  ADMIN\n  TEACHER\n  PARENT\n  STUDENT\n}\n\nenum StudentStatus {\n  ACTIVE\n  INACTIVE\n  GRADUATED\n  SUSPENDED\n}\n\nenum TeacherStatus {\n  ACTIVE\n  INACTIVE\n  ON_LEAVE\n}\n\nenum CourseLevel {\n  BEGINNER\n  INTERMEDIATE\n  ADVANCED\n  MASTERCLASS\n}\n\nenum CourseStatus {\n  DRAFT\n  PUBLISHED\n  ARCHIVED\n}\n\nenum LessonType {\n  VIDEO\n  PDF\n  DOCUMENT\n  TEXT\n  QUIZ\n  ASSIGNMENT\n}\n\nenum EnrollmentStatus {\n  PENDING\n  ACTIVE\n  COMPLETED\n  CANCELLED\n  EXPIRED\n}\n\nenum LiveClassStatus {\n  SCHEDULED\n  LIVE\n  COMPLETED\n  CANCELLED\n}\n\nenum LiveClassPlatform {\n  GOOGLE_MEET\n  ZOOM\n}\n\nenum AttendanceStatus {\n  PRESENT\n  ABSENT\n  LATE\n  EXCUSED\n}\n\nenum SubmissionStatus {\n  DRAFT\n  SUBMITTED\n  GRADED\n  RESUBMISSION_REQUESTED\n}\n\nenum PaymentStatus {\n  PENDING\n  COMPLETED\n  FAILED\n  REFUNDED\n}\n\nenum PaymentProvider {\n  RAZORPAY\n  PAYU\n  STRIPE\n  UPI\n  MANUAL\n  BANK_TRANSFER\n}\n\nenum NotificationType {\n  COURSE_ENROLLED\n  LIVE_CLASS_CREATED\n  LIVE_CLASS_UPDATED\n  LIVE_CLASS_CANCELLED\n  LIVE_CLASS_REMINDER\n  ASSIGNMENT_CREATED\n  ASSIGNMENT_DEADLINE\n  ASSIGNMENT_GRADED\n  PAYMENT_SUCCESS\n  PAYMENT_FAILED\n  INVOICE_CREATED\n  PASSWORD_CHANGED\n  ACCOUNT_SECURITY\n  GENERAL\n  CLASS_REMINDER\n  ASSIGNMENT\n  PAYMENT\n  ANNOUNCEMENT\n}\n\n// ==========================================\n// CORE LMS MODELS\n// ==========================================\n\n/// Core User model holding authentication credentials & base identity\nmodel User {\n  id           String   @id @default(uuid())\n  email        String   @unique\n  passwordHash String   @map("password_hash")\n  name         String\n  role         Role\n  phone        String?\n  avatar       String?\n  isActive     Boolean  @default(true) @map("is_active")\n  createdAt    DateTime @default(now()) @map("created_at")\n  updatedAt    DateTime @updatedAt @map("updated_at")\n\n  // One-to-One Role Profiles\n  student Student?\n  teacher Teacher?\n  parent  Parent?\n\n  // Relations\n  notifications       Notification[]\n  payments            Payment[]\n  auditLogs           AuditLog[]\n  refreshTokens       RefreshToken[]\n  passwordResetTokens PasswordResetToken[]\n  uploadedFiles       UploadedFile[]\n\n  @@index([email])\n  @@index([role])\n  @@index([createdAt])\n  @@map("users")\n}\n\n/// Parent profile linked to User (can have multiple children)\nmodel Parent {\n  id             String   @id @default(uuid())\n  userId         String   @unique @map("user_id")\n  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)\n  alternatePhone String?  @map("alternate_phone")\n  address        String?\n  city           String?\n  state          String?\n  country        String?  @default("India")\n  occupation     String?\n  createdAt      DateTime @default(now()) @map("created_at")\n  updatedAt      DateTime @updatedAt @map("updated_at")\n\n  // Parent can have multiple children\n  students Student[]\n\n  @@index([userId])\n  @@map("parents")\n}\n\n/// Student profile linked to User & optionally to a Parent\nmodel Student {\n  id              String        @id @default(uuid())\n  studentIdNumber String        @unique @map("student_id_number")\n  userId          String        @unique @map("user_id")\n  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)\n  parentId        String?       @map("parent_id")\n  parent          Parent?       @relation(fields: [parentId], references: [id], onDelete: SetNull)\n  dateOfBirth     DateTime?     @map("date_of_birth")\n  age             String?\n  gradeOrLevel    String?       @map("grade_or_level")\n  currentStatus   StudentStatus @default(ACTIVE) @map("current_status")\n  createdAt       DateTime      @default(now()) @map("created_at")\n  updatedAt       DateTime      @updatedAt @map("updated_at")\n\n  // Relations\n  enrollments           Enrollment[]\n  assignmentSubmissions AssignmentSubmission[]\n  attendanceRecords     Attendance[]\n  lessonProgress        LessonProgress[]\n  quizSubmissions       QuizSubmission[]\n\n  @@index([userId])\n  @@index([parentId])\n  @@index([studentIdNumber])\n  @@map("students")\n}\n\n/// Teacher profile linked to User (can teach multiple courses & live classes)\nmodel Teacher {\n  id             String        @id @default(uuid())\n  userId         String        @unique @map("user_id")\n  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)\n  specialization String?\n  bio            String?\n  qualifications String?\n  status         TeacherStatus @default(ACTIVE)\n  createdAt      DateTime      @default(now()) @map("created_at")\n  updatedAt      DateTime      @updatedAt @map("updated_at")\n\n  // Relations\n  courses     Course[]\n  liveClasses LiveClass[]\n\n  @@index([userId])\n  @@index([status])\n  @@map("teachers")\n}\n\n/// Course model offering structured curricula\nmodel Course {\n  id             String       @id @default(uuid())\n  code           String       @unique\n  title          String\n  slug           String       @unique\n  description    String?\n  thumbnail      String?\n  level          CourseLevel  @default(BEGINNER)\n  status         CourseStatus @default(PUBLISHED)\n  fee            Decimal      @db.Decimal(10, 2)\n  currency       String       @default("INR")\n  isPublished    Boolean      @default(true) @map("is_published")\n  subtitle       String?\n  targetAge      String?      @map("target_age")\n  duration       String?\n  weeklySchedule String?      @map("weekly_schedule")\n  classFormat    String?      @map("class_format")\n  topics         String[]     @default([])\n  features       String[]     @default([])\n  teacherId      String?      @map("teacher_id")\n  teacher        Teacher?     @relation(fields: [teacherId], references: [id], onDelete: SetNull)\n  createdAt      DateTime     @default(now()) @map("created_at")\n  updatedAt      DateTime     @updatedAt @map("updated_at")\n\n  // Relations\n  modules       CourseModule[]\n  liveClasses   LiveClass[]\n  assignments   Assignment[]\n  enrollments   Enrollment[]\n  uploadedFiles UploadedFile[]\n\n  @@index([teacherId])\n  @@index([slug])\n  @@index([level])\n  @@index([isPublished])\n  @@map("courses")\n}\n\n/// CourseModule organizing chapters or units within a course\nmodel CourseModule {\n  id          String   @id @default(uuid())\n  courseId    String   @map("course_id")\n  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)\n  title       String\n  description String?\n  orderIndex  Int      @default(0) @map("order_index")\n  isPublished Boolean  @default(true) @map("is_published")\n  createdAt   DateTime @default(now()) @map("created_at")\n  updatedAt   DateTime @updatedAt @map("updated_at")\n\n  // Relations\n  lessons     Lesson[]\n  assignments Assignment[]\n\n  @@index([courseId])\n  @@index([orderIndex])\n  @@map("course_modules")\n}\n\n/// Lesson with video, audio drills, and interactive phonics materials\nmodel Lesson {\n  id              String       @id @default(uuid())\n  moduleId        String       @map("module_id")\n  module          CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)\n  title           String\n  type            LessonType   @default(VIDEO)\n  isPublished     Boolean      @default(true) @map("is_published")\n  content         String?\n  videoUrl        String?      @map("video_url")\n  audioUrl        String?      @map("audio_url")\n  documentUrl     String?      @map("document_url")\n  allowDownload   Boolean      @default(true) @map("allow_download")\n  quizData        Json?        @map("quiz_data")\n  assignmentId    String?      @map("assignment_id")\n  durationMinutes Int?         @map("duration_minutes")\n  orderIndex      Int          @default(0) @map("order_index")\n  isFreePreview   Boolean      @default(false) @map("is_free_preview")\n  createdAt       DateTime     @default(now()) @map("created_at")\n  updatedAt       DateTime     @updatedAt @map("updated_at")\n\n  // Relations\n  progressRecords LessonProgress[]\n  uploadedFiles   UploadedFile[]\n  quizSubmissions QuizSubmission[]\n\n  @@index([moduleId])\n  @@index([orderIndex])\n  @@index([type])\n  @@index([isPublished])\n  @@map("lessons")\n}\n\n/// Progress tracking for student lessons, video playback, and quiz assessments\nmodel LessonProgress {\n  id                   String    @id @default(uuid())\n  studentId            String    @map("student_id")\n  student              Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)\n  lessonId             String    @map("lesson_id")\n  lesson               Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)\n  isCompleted          Boolean   @default(false) @map("is_completed")\n  completedAt          DateTime? @map("completed_at")\n  lastViewedAt         DateTime  @default(now()) @map("last_viewed_at")\n  videoProgressSeconds Int       @default(0) @map("video_progress_seconds")\n  videoDurationSeconds Int       @default(0) @map("video_duration_seconds")\n  lastPositionSeconds  Int       @default(0) @map("last_position_seconds")\n  quizScore            Decimal?  @map("quiz_score") @db.Decimal(5, 2)\n  quizPassed           Boolean?  @map("quiz_passed")\n  quizAttempts         Int       @default(0) @map("quiz_attempts")\n  createdAt            DateTime  @default(now()) @map("created_at")\n  updatedAt            DateTime  @updatedAt @map("updated_at")\n\n  // Relations\n  quizSubmissions QuizSubmission[]\n\n  @@unique([studentId, lessonId])\n  @@index([studentId])\n  @@index([lessonId])\n  @@map("lesson_progress")\n}\n\n/// Graded quiz submissions for quiz-type lessons\nmodel QuizSubmission {\n  id            String          @id @default(uuid())\n  studentId     String          @map("student_id")\n  student       Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)\n  lessonId      String          @map("lesson_id")\n  lesson        Lesson          @relation(fields: [lessonId], references: [id], onDelete: Cascade)\n  progressId    String?         @map("progress_id")\n  progress      LessonProgress? @relation(fields: [progressId], references: [id], onDelete: SetNull)\n  score         Decimal         @db.Decimal(5, 2)\n  maxScore      Decimal         @default(100.00) @map("max_score") @db.Decimal(5, 2)\n  passed        Boolean         @default(false)\n  answers       Json\n  attemptNumber Int             @default(1) @map("attempt_number")\n  submittedAt   DateTime        @default(now()) @map("submitted_at")\n\n  @@index([studentId])\n  @@index([lessonId])\n  @@index([progressId])\n  @@map("quiz_submissions")\n}\n\n/// Secure learning material file storage metadata\nmodel UploadedFile {\n  id            String   @id @default(uuid())\n  storageKey    String   @unique @map("storage_key")\n  originalName  String   @map("original_name")\n  sanitizedName String   @map("sanitized_name")\n  mimeType      String   @map("mime_type")\n  sizeBytes     Int      @map("size_bytes")\n  fileCategory  String   @map("file_category")\n  storagePath   String   @map("storage_path")\n  uploaderId    String   @map("uploader_id")\n  uploader      User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)\n  courseId      String?  @map("course_id")\n  course        Course?  @relation(fields: [courseId], references: [id], onDelete: Cascade)\n  lessonId      String?  @map("lesson_id")\n  lesson        Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)\n  assignmentId  String?  @map("assignment_id")\n  submissionId  String?  @map("submission_id")\n  isPrivate     Boolean  @default(true) @map("is_private")\n  allowDownload Boolean  @default(true) @map("allow_download")\n  downloadCount Int      @default(0) @map("download_count")\n  price         Decimal  @default(0.00) @map("price") @db.Decimal(10, 2)\n  createdAt     DateTime @default(now()) @map("created_at")\n  updatedAt     DateTime @updatedAt @map("updated_at")\n\n  // Relations\n  assignmentAttachments AssignmentAttachment[]\n  submissionAttachments SubmissionAttachment[]\n\n  @@index([courseId])\n  @@index([lessonId])\n  @@index([assignmentId])\n  @@index([submissionId])\n  @@index([uploaderId])\n  @@index([fileCategory])\n  @@map("uploaded_files")\n}\n\n/// Enrollment connecting Student to Course\nmodel Enrollment {\n  id          String           @id @default(uuid())\n  studentId   String           @map("student_id")\n  student     Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)\n  courseId    String           @map("course_id")\n  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)\n  status      EnrollmentStatus @default(ACTIVE)\n  enrolledAt  DateTime         @default(now()) @map("enrolled_at")\n  completedAt DateTime?        @map("completed_at")\n  expiresAt   DateTime?        @map("expires_at")\n  createdAt   DateTime         @default(now()) @map("created_at")\n  updatedAt   DateTime         @updatedAt @map("updated_at")\n\n  // Relations\n  payments Payment[]\n\n  @@unique([studentId, courseId])\n  @@index([studentId])\n  @@index([courseId])\n  @@index([status])\n  @@map("enrollments")\n}\n\n/// Live Zoom or Google Meet interactive video sessions\nmodel LiveClass {\n  id              String            @id @default(uuid())\n  courseId        String            @map("course_id")\n  course          Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)\n  teacherId       String?           @map("teacher_id")\n  teacher         Teacher?          @relation(fields: [teacherId], references: [id], onDelete: SetNull)\n  title           String\n  description     String?\n  platform        LiveClassPlatform @default(ZOOM)\n  meetingUrl      String            @map("meeting_url")\n  meetingId       String?           @map("meeting_id")\n  scheduledStart  DateTime          @default(now()) @map("scheduled_start")\n  scheduledEnd    DateTime          @default(now()) @map("scheduled_end")\n  status          LiveClassStatus   @default(SCHEDULED)\n  recordingUrl    String?           @map("recording_url")\n  maxParticipants Int?              @map("max_participants")\n  createdAt       DateTime          @default(now()) @map("created_at")\n  updatedAt       DateTime          @updatedAt @map("updated_at")\n\n  // Relations\n  attendances Attendance[]\n\n  @@index([courseId])\n  @@index([teacherId])\n  @@index([scheduledStart])\n  @@index([status])\n  @@map("live_classes")\n}\n\n/// Attendance record for live sessions\nmodel Attendance {\n  id          String           @id @default(uuid())\n  liveClassId String           @map("live_class_id")\n  liveClass   LiveClass        @relation(fields: [liveClassId], references: [id], onDelete: Cascade)\n  studentId   String           @map("student_id")\n  student     Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)\n  status      AttendanceStatus @default(PRESENT)\n  joinedAt    DateTime?        @map("joined_at")\n  leftAt      DateTime?        @map("left_at")\n  notes       String?\n  createdAt   DateTime         @default(now()) @map("created_at")\n  updatedAt   DateTime         @updatedAt @map("updated_at")\n\n  @@unique([liveClassId, studentId])\n  @@index([liveClassId])\n  @@index([studentId])\n  @@index([status])\n  @@map("attendances")\n}\n\n/// Assignments created for a Course or specific Module\nmodel Assignment {\n  id                  String        @id @default(uuid())\n  courseId            String        @map("course_id")\n  course              Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)\n  moduleId            String?       @map("module_id")\n  module              CourseModule? @relation(fields: [moduleId], references: [id], onDelete: SetNull)\n  title               String\n  description         String\n  instructions        String?\n  maxScore            Decimal       @default(100.00) @map("max_score") @db.Decimal(5, 2)\n  dueDate             DateTime?     @map("due_date")\n  isPublished         Boolean       @default(true) @map("is_published")\n  allowLateSubmission Boolean       @default(false) @map("allow_late_submission")\n  createdAt           DateTime      @default(now()) @map("created_at")\n  updatedAt           DateTime      @updatedAt @map("updated_at")\n\n  // Relations\n  submissions AssignmentSubmission[]\n  attachments AssignmentAttachment[]\n\n  @@index([courseId])\n  @@index([moduleId])\n  @@index([dueDate])\n  @@index([isPublished])\n  @@map("assignments")\n}\n\n/// Attachments provided with an Assignment\nmodel AssignmentAttachment {\n  id           String        @id @default(uuid())\n  assignmentId String        @map("assignment_id")\n  assignment   Assignment    @relation(fields: [assignmentId], references: [id], onDelete: Cascade)\n  fileId       String?       @map("file_id")\n  file         UploadedFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)\n  fileName     String        @map("file_name")\n  fileUrl      String        @map("file_url")\n  fileSize     Int?          @map("file_size")\n  fileType     String?       @map("file_type")\n  createdAt    DateTime      @default(now()) @map("created_at")\n\n  @@index([assignmentId])\n  @@index([fileId])\n  @@map("assignment_attachments")\n}\n\n/// Student submission for an Assignment\nmodel AssignmentSubmission {\n  id                String           @id @default(uuid())\n  assignmentId      String           @map("assignment_id")\n  assignment        Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)\n  studentId         String           @map("student_id")\n  student           Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)\n  submissionText    String?          @map("submission_text")\n  fileUrl           String?          @map("file_url")\n  audioRecordingUrl String?          @map("audio_recording_url")\n  status            SubmissionStatus @default(SUBMITTED)\n  score             Decimal?         @db.Decimal(5, 2)\n  grade             String?\n  feedback          String?\n  gradedAt          DateTime?        @map("graded_at")\n  gradedBy          String?          @map("graded_by")\n  submittedAt       DateTime         @default(now()) @map("submitted_at")\n  createdAt         DateTime         @default(now()) @map("created_at")\n  updatedAt         DateTime         @updatedAt @map("updated_at")\n\n  // Relations\n  attachments SubmissionAttachment[]\n\n  @@unique([assignmentId, studentId])\n  @@index([assignmentId])\n  @@index([studentId])\n  @@index([status])\n  @@map("assignment_submissions")\n}\n\n/// Attachments uploaded by students for a submission\nmodel SubmissionAttachment {\n  id           String               @id @default(uuid())\n  submissionId String               @map("submission_id")\n  submission   AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)\n  fileId       String?              @map("file_id")\n  file         UploadedFile?        @relation(fields: [fileId], references: [id], onDelete: SetNull)\n  fileName     String               @map("file_name")\n  fileUrl      String               @map("file_url")\n  fileSize     Int?                 @map("file_size")\n  fileType     String?              @map("file_type")\n  createdAt    DateTime             @default(now()) @map("created_at")\n\n  @@index([submissionId])\n  @@index([fileId])\n  @@map("submission_attachments")\n}\n\n/// Financial payments & invoices\nmodel Payment {\n  id                   String          @id @default(uuid())\n  userId               String          @map("user_id")\n  user                 User            @relation(fields: [userId], references: [id], onDelete: Cascade)\n  enrollmentId         String?         @map("enrollment_id")\n  enrollment           Enrollment?     @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)\n  amount               Decimal         @db.Decimal(10, 2)\n  currency             String          @default("INR")\n  provider             PaymentProvider @default(MANUAL)\n  transactionReference String?         @unique @map("transaction_reference")\n  status               PaymentStatus   @default(PENDING)\n  paymentDate          DateTime?       @map("payment_date")\n  invoiceNumber        String?         @unique @map("invoice_number")\n  notes                String?\n  createdAt            DateTime        @default(now()) @map("created_at")\n  updatedAt            DateTime        @updatedAt @map("updated_at")\n\n  @@index([userId])\n  @@index([enrollmentId])\n  @@index([status])\n  @@index([transactionReference])\n  @@map("payments")\n}\n\n/// User notifications\nmodel Notification {\n  id        String           @id @default(uuid())\n  userId    String           @map("user_id")\n  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)\n  title     String\n  message   String\n  type      NotificationType @default(GENERAL)\n  isRead    Boolean          @default(false) @map("is_read")\n  readAt    DateTime?        @map("read_at")\n  metadata  Json?\n  createdAt DateTime         @default(now()) @map("created_at")\n  updatedAt DateTime         @updatedAt @map("updated_at")\n\n  @@index([userId])\n  @@index([isRead])\n  @@index([createdAt])\n  @@map("notifications")\n}\n\n/// Administrative audit logs\nmodel AuditLog {\n  id         String   @id @default(uuid())\n  userId     String?  @map("user_id")\n  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)\n  action     String\n  entityType String   @map("entity_type")\n  entityId   String?  @map("entity_id")\n  details    Json?\n  ipAddress  String?  @map("ip_address")\n  userAgent  String?  @map("user_agent")\n  createdAt  DateTime @default(now()) @map("created_at")\n\n  @@index([userId])\n  @@index([action])\n  @@index([entityType])\n  @@index([createdAt])\n  @@map("audit_logs")\n}\n\n// ==========================================\n// PRESERVED PLATFORM LEAD & UTILITY MODELS\n// ==========================================\n\nmodel DemoRequest {\n  id            String   @id @default(uuid())\n  parentName    String   @map("parent_name")\n  childName     String   @map("child_name")\n  childAge      String   @map("child_age")\n  phone         String\n  email         String?\n  courseLevel   String   @map("course_level")\n  preferredDay  String   @map("preferred_day")\n  preferredTime String   @map("preferred_time")\n  message       String?\n  status        String   @default("NEW")\n  notes         String?\n  createdAt     DateTime @default(now()) @map("created_at")\n  updatedAt     DateTime @updatedAt @map("updated_at")\n\n  @@index([status])\n  @@index([createdAt])\n  @@map("demo_requests")\n}\n\nmodel AdmissionRequest {\n  id            String   @id @default(uuid())\n  parentName    String   @map("parent_name")\n  childName     String   @map("child_name")\n  childAge      String   @map("child_age")\n  phone         String\n  email         String?\n  courseLevel   String   @map("course_level")\n  preferredDay  String   @map("preferred_day")\n  preferredTime String   @map("preferred_time")\n  message       String?\n  status        String   @default("NEW")\n  notes         String?\n  createdAt     DateTime @default(now()) @map("created_at")\n  updatedAt     DateTime @updatedAt @map("updated_at")\n\n  @@index([status])\n  @@index([createdAt])\n  @@map("admission_requests")\n}\n\nmodel MasterclassRegistration {\n  id              String   @id @default(uuid())\n  fullName        String   @map("full_name")\n  phone           String\n  email           String\n  participantType String   @map("participant_type")\n  courseTitle     String   @map("course_title")\n  totalFee        Decimal  @map("total_fee") @db.Decimal(10, 2)\n  status          String   @default("NEW")\n  notes           String?\n  createdAt       DateTime @default(now()) @map("created_at")\n  updatedAt       DateTime @updatedAt @map("updated_at")\n\n  @@index([status])\n  @@index([createdAt])\n  @@map("masterclass_registrations")\n}\n\nmodel Notice {\n  id             String   @id @default(uuid())\n  title          String\n  targetAudience String   @map("target_audience")\n  content        String\n  date           String\n  createdAt      DateTime @default(now()) @map("created_at")\n  updatedAt      DateTime @updatedAt @map("updated_at")\n\n  @@index([targetAudience])\n  @@index([createdAt])\n  @@map("notices")\n}\n\nmodel SystemSetting {\n  key       String   @id\n  value     Json\n  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")\n\n  @@map("system_settings")\n}\n\n/// Secure session / Refresh Token entity supporting rotation and revocation\nmodel RefreshToken {\n  id         String    @id @default(uuid())\n  tokenHash  String    @unique @map("token_hash")\n  userId     String    @map("user_id")\n  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)\n  expiresAt  DateTime  @map("expires_at")\n  revokedAt  DateTime? @map("revoked_at")\n  replacedBy String?   @map("replaced_by")\n  userAgent  String?   @map("user_agent")\n  ipAddress  String?   @map("ip_address")\n  createdAt  DateTime  @default(now()) @map("created_at")\n\n  @@index([userId])\n  @@index([tokenHash])\n  @@map("refresh_tokens")\n}\n\n/// One-time password reset token\nmodel PasswordResetToken {\n  id        String    @id @default(uuid())\n  tokenHash String    @unique @map("token_hash")\n  userId    String    @map("user_id")\n  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)\n  expiresAt DateTime  @map("expires_at")\n  usedAt    DateTime? @map("used_at")\n  createdAt DateTime  @default(now()) @map("created_at")\n\n  @@index([userId])\n  @@index([tokenHash])\n  @@map("password_reset_tokens")\n}\n',
+      "inlineSchemaHash": "f64d7634e4064a2cd7d2a367c00547f719974a0e3c6cc6167b3b3d6b9b5c0be7",
+      "copyEngine": true
+    };
+    var fs9 = require("fs");
+    config2.dirname = __dirname;
+    if (!fs9.existsSync(path8.join(__dirname, "schema.prisma"))) {
+      const alternativePaths = [
+        "backend/node_modules/.prisma/client",
+        "node_modules/.prisma/client"
+      ];
+      const alternativePath = alternativePaths.find((altPath) => {
+        return fs9.existsSync(path8.join(process.cwd(), altPath, "schema.prisma"));
+      }) ?? alternativePaths[0];
+      config2.dirname = path8.join(process.cwd(), alternativePath);
+      config2.isBundled = true;
+    }
+    config2.runtimeDataModel = JSON.parse('{"models":{"User":{"dbName":"users","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"email","kind":"scalar","isList":false,"isRequired":true,"isUnique":true,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"passwordHash","dbName":"password_hash","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"name","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"role","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Role","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"phone","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"avatar","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"isActive","dbName":"is_active","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":true,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"student","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Student","nativeType":null,"relationName":"StudentToUser","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"teacher","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Teacher","nativeType":null,"relationName":"TeacherToUser","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"parent","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Parent","nativeType":null,"relationName":"ParentToUser","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"notifications","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Notification","nativeType":null,"relationName":"NotificationToUser","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"payments","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Payment","nativeType":null,"relationName":"PaymentToUser","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"auditLogs","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"AuditLog","nativeType":null,"relationName":"AuditLogToUser","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"refreshTokens","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"RefreshToken","nativeType":null,"relationName":"RefreshTokenToUser","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"passwordResetTokens","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"PasswordResetToken","nativeType":null,"relationName":"PasswordResetTokenToUser","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"uploadedFiles","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"UploadedFile","nativeType":null,"relationName":"UploadedFileToUser","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Core User model holding authentication credentials & base identity"},"Parent":{"dbName":"parents","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"userId","dbName":"user_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":true,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"user","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"User","nativeType":null,"relationName":"ParentToUser","relationFromFields":["userId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"alternatePhone","dbName":"alternate_phone","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"address","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"city","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"state","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"country","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":"India","isGenerated":false,"isUpdatedAt":false},{"name":"occupation","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"students","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Student","nativeType":null,"relationName":"ParentToStudent","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Parent profile linked to User (can have multiple children)"},"Student":{"dbName":"students","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"studentIdNumber","dbName":"student_id_number","kind":"scalar","isList":false,"isRequired":true,"isUnique":true,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"userId","dbName":"user_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":true,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"user","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"User","nativeType":null,"relationName":"StudentToUser","relationFromFields":["userId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"parentId","dbName":"parent_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"parent","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Parent","nativeType":null,"relationName":"ParentToStudent","relationFromFields":["parentId"],"relationToFields":["id"],"relationOnDelete":"SetNull","isGenerated":false,"isUpdatedAt":false},{"name":"dateOfBirth","dbName":"date_of_birth","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"age","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"gradeOrLevel","dbName":"grade_or_level","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"currentStatus","dbName":"current_status","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"StudentStatus","nativeType":null,"default":"ACTIVE","isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"enrollments","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Enrollment","nativeType":null,"relationName":"EnrollmentToStudent","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"assignmentSubmissions","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"AssignmentSubmission","nativeType":null,"relationName":"AssignmentSubmissionToStudent","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"attendanceRecords","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Attendance","nativeType":null,"relationName":"AttendanceToStudent","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"lessonProgress","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"LessonProgress","nativeType":null,"relationName":"LessonProgressToStudent","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"quizSubmissions","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"QuizSubmission","nativeType":null,"relationName":"QuizSubmissionToStudent","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Student profile linked to User & optionally to a Parent"},"Teacher":{"dbName":"teachers","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"userId","dbName":"user_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":true,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"user","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"User","nativeType":null,"relationName":"TeacherToUser","relationFromFields":["userId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"specialization","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"bio","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"qualifications","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"status","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"TeacherStatus","nativeType":null,"default":"ACTIVE","isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"courses","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Course","nativeType":null,"relationName":"CourseToTeacher","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"liveClasses","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"LiveClass","nativeType":null,"relationName":"LiveClassToTeacher","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Teacher profile linked to User (can teach multiple courses & live classes)"},"Course":{"dbName":"courses","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"code","kind":"scalar","isList":false,"isRequired":true,"isUnique":true,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"title","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"slug","kind":"scalar","isList":false,"isRequired":true,"isUnique":true,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"description","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"thumbnail","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"level","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"CourseLevel","nativeType":null,"default":"BEGINNER","isGenerated":false,"isUpdatedAt":false},{"name":"status","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"CourseStatus","nativeType":null,"default":"PUBLISHED","isGenerated":false,"isUpdatedAt":false},{"name":"fee","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Decimal","nativeType":["Decimal",["10","2"]],"isGenerated":false,"isUpdatedAt":false},{"name":"currency","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":"INR","isGenerated":false,"isUpdatedAt":false},{"name":"isPublished","dbName":"is_published","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":true,"isGenerated":false,"isUpdatedAt":false},{"name":"subtitle","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"targetAge","dbName":"target_age","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"duration","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"weeklySchedule","dbName":"weekly_schedule","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"classFormat","dbName":"class_format","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"topics","kind":"scalar","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":[],"isGenerated":false,"isUpdatedAt":false},{"name":"features","kind":"scalar","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":[],"isGenerated":false,"isUpdatedAt":false},{"name":"teacherId","dbName":"teacher_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"teacher","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Teacher","nativeType":null,"relationName":"CourseToTeacher","relationFromFields":["teacherId"],"relationToFields":["id"],"relationOnDelete":"SetNull","isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"modules","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"CourseModule","nativeType":null,"relationName":"CourseToCourseModule","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"liveClasses","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"LiveClass","nativeType":null,"relationName":"CourseToLiveClass","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"assignments","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Assignment","nativeType":null,"relationName":"AssignmentToCourse","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"enrollments","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Enrollment","nativeType":null,"relationName":"CourseToEnrollment","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"uploadedFiles","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"UploadedFile","nativeType":null,"relationName":"CourseToUploadedFile","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Course model offering structured curricula"},"CourseModule":{"dbName":"course_modules","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"courseId","dbName":"course_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"course","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Course","nativeType":null,"relationName":"CourseToCourseModule","relationFromFields":["courseId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"title","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"description","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"orderIndex","dbName":"order_index","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Int","nativeType":null,"default":0,"isGenerated":false,"isUpdatedAt":false},{"name":"isPublished","dbName":"is_published","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":true,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"lessons","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Lesson","nativeType":null,"relationName":"CourseModuleToLesson","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"assignments","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Assignment","nativeType":null,"relationName":"AssignmentToCourseModule","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"CourseModule organizing chapters or units within a course"},"Lesson":{"dbName":"lessons","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"moduleId","dbName":"module_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"module","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"CourseModule","nativeType":null,"relationName":"CourseModuleToLesson","relationFromFields":["moduleId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"title","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"type","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"LessonType","nativeType":null,"default":"VIDEO","isGenerated":false,"isUpdatedAt":false},{"name":"isPublished","dbName":"is_published","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":true,"isGenerated":false,"isUpdatedAt":false},{"name":"content","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"videoUrl","dbName":"video_url","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"audioUrl","dbName":"audio_url","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"documentUrl","dbName":"document_url","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"allowDownload","dbName":"allow_download","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":true,"isGenerated":false,"isUpdatedAt":false},{"name":"quizData","dbName":"quiz_data","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Json","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"assignmentId","dbName":"assignment_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"durationMinutes","dbName":"duration_minutes","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Int","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"orderIndex","dbName":"order_index","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Int","nativeType":null,"default":0,"isGenerated":false,"isUpdatedAt":false},{"name":"isFreePreview","dbName":"is_free_preview","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":false,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"progressRecords","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"LessonProgress","nativeType":null,"relationName":"LessonToLessonProgress","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"uploadedFiles","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"UploadedFile","nativeType":null,"relationName":"LessonToUploadedFile","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"quizSubmissions","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"QuizSubmission","nativeType":null,"relationName":"LessonToQuizSubmission","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Lesson with video, audio drills, and interactive phonics materials"},"LessonProgress":{"dbName":"lesson_progress","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"studentId","dbName":"student_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"student","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Student","nativeType":null,"relationName":"LessonProgressToStudent","relationFromFields":["studentId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"lessonId","dbName":"lesson_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"lesson","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Lesson","nativeType":null,"relationName":"LessonToLessonProgress","relationFromFields":["lessonId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"isCompleted","dbName":"is_completed","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":false,"isGenerated":false,"isUpdatedAt":false},{"name":"completedAt","dbName":"completed_at","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"lastViewedAt","dbName":"last_viewed_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"videoProgressSeconds","dbName":"video_progress_seconds","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Int","nativeType":null,"default":0,"isGenerated":false,"isUpdatedAt":false},{"name":"videoDurationSeconds","dbName":"video_duration_seconds","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Int","nativeType":null,"default":0,"isGenerated":false,"isUpdatedAt":false},{"name":"lastPositionSeconds","dbName":"last_position_seconds","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Int","nativeType":null,"default":0,"isGenerated":false,"isUpdatedAt":false},{"name":"quizScore","dbName":"quiz_score","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Decimal","nativeType":["Decimal",["5","2"]],"isGenerated":false,"isUpdatedAt":false},{"name":"quizPassed","dbName":"quiz_passed","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Boolean","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"quizAttempts","dbName":"quiz_attempts","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Int","nativeType":null,"default":0,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"quizSubmissions","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"QuizSubmission","nativeType":null,"relationName":"LessonProgressToQuizSubmission","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[["studentId","lessonId"]],"uniqueIndexes":[{"name":null,"fields":["studentId","lessonId"]}],"isGenerated":false,"documentation":"Progress tracking for student lessons, video playback, and quiz assessments"},"QuizSubmission":{"dbName":"quiz_submissions","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"studentId","dbName":"student_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"student","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Student","nativeType":null,"relationName":"QuizSubmissionToStudent","relationFromFields":["studentId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"lessonId","dbName":"lesson_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"lesson","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Lesson","nativeType":null,"relationName":"LessonToQuizSubmission","relationFromFields":["lessonId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"progressId","dbName":"progress_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"progress","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"LessonProgress","nativeType":null,"relationName":"LessonProgressToQuizSubmission","relationFromFields":["progressId"],"relationToFields":["id"],"relationOnDelete":"SetNull","isGenerated":false,"isUpdatedAt":false},{"name":"score","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Decimal","nativeType":["Decimal",["5","2"]],"isGenerated":false,"isUpdatedAt":false},{"name":"maxScore","dbName":"max_score","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Decimal","nativeType":["Decimal",["5","2"]],"default":100,"isGenerated":false,"isUpdatedAt":false},{"name":"passed","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":false,"isGenerated":false,"isUpdatedAt":false},{"name":"answers","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Json","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"attemptNumber","dbName":"attempt_number","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Int","nativeType":null,"default":1,"isGenerated":false,"isUpdatedAt":false},{"name":"submittedAt","dbName":"submitted_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Graded quiz submissions for quiz-type lessons"},"UploadedFile":{"dbName":"uploaded_files","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"storageKey","dbName":"storage_key","kind":"scalar","isList":false,"isRequired":true,"isUnique":true,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"originalName","dbName":"original_name","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"sanitizedName","dbName":"sanitized_name","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"mimeType","dbName":"mime_type","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"sizeBytes","dbName":"size_bytes","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Int","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"fileCategory","dbName":"file_category","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"storagePath","dbName":"storage_path","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"uploaderId","dbName":"uploader_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"uploader","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"User","nativeType":null,"relationName":"UploadedFileToUser","relationFromFields":["uploaderId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"courseId","dbName":"course_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"course","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Course","nativeType":null,"relationName":"CourseToUploadedFile","relationFromFields":["courseId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"lessonId","dbName":"lesson_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"lesson","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Lesson","nativeType":null,"relationName":"LessonToUploadedFile","relationFromFields":["lessonId"],"relationToFields":["id"],"relationOnDelete":"SetNull","isGenerated":false,"isUpdatedAt":false},{"name":"assignmentId","dbName":"assignment_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"submissionId","dbName":"submission_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"isPrivate","dbName":"is_private","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":true,"isGenerated":false,"isUpdatedAt":false},{"name":"allowDownload","dbName":"allow_download","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":true,"isGenerated":false,"isUpdatedAt":false},{"name":"downloadCount","dbName":"download_count","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Int","nativeType":null,"default":0,"isGenerated":false,"isUpdatedAt":false},{"name":"price","dbName":"price","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Decimal","nativeType":["Decimal",["10","2"]],"default":0,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"assignmentAttachments","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"AssignmentAttachment","nativeType":null,"relationName":"AssignmentAttachmentToUploadedFile","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"submissionAttachments","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"SubmissionAttachment","nativeType":null,"relationName":"SubmissionAttachmentToUploadedFile","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Secure learning material file storage metadata"},"Enrollment":{"dbName":"enrollments","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"studentId","dbName":"student_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"student","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Student","nativeType":null,"relationName":"EnrollmentToStudent","relationFromFields":["studentId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"courseId","dbName":"course_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"course","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Course","nativeType":null,"relationName":"CourseToEnrollment","relationFromFields":["courseId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"status","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"EnrollmentStatus","nativeType":null,"default":"ACTIVE","isGenerated":false,"isUpdatedAt":false},{"name":"enrolledAt","dbName":"enrolled_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"completedAt","dbName":"completed_at","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"expiresAt","dbName":"expires_at","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"payments","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Payment","nativeType":null,"relationName":"EnrollmentToPayment","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[["studentId","courseId"]],"uniqueIndexes":[{"name":null,"fields":["studentId","courseId"]}],"isGenerated":false,"documentation":"Enrollment connecting Student to Course"},"LiveClass":{"dbName":"live_classes","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"courseId","dbName":"course_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"course","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Course","nativeType":null,"relationName":"CourseToLiveClass","relationFromFields":["courseId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"teacherId","dbName":"teacher_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"teacher","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Teacher","nativeType":null,"relationName":"LiveClassToTeacher","relationFromFields":["teacherId"],"relationToFields":["id"],"relationOnDelete":"SetNull","isGenerated":false,"isUpdatedAt":false},{"name":"title","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"description","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"platform","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"LiveClassPlatform","nativeType":null,"default":"ZOOM","isGenerated":false,"isUpdatedAt":false},{"name":"meetingUrl","dbName":"meeting_url","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"meetingId","dbName":"meeting_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"scheduledStart","dbName":"scheduled_start","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"scheduledEnd","dbName":"scheduled_end","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"status","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"LiveClassStatus","nativeType":null,"default":"SCHEDULED","isGenerated":false,"isUpdatedAt":false},{"name":"recordingUrl","dbName":"recording_url","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"maxParticipants","dbName":"max_participants","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Int","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"attendances","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Attendance","nativeType":null,"relationName":"AttendanceToLiveClass","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Live Zoom or Google Meet interactive video sessions"},"Attendance":{"dbName":"attendances","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"liveClassId","dbName":"live_class_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"liveClass","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"LiveClass","nativeType":null,"relationName":"AttendanceToLiveClass","relationFromFields":["liveClassId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"studentId","dbName":"student_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"student","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Student","nativeType":null,"relationName":"AttendanceToStudent","relationFromFields":["studentId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"status","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"AttendanceStatus","nativeType":null,"default":"PRESENT","isGenerated":false,"isUpdatedAt":false},{"name":"joinedAt","dbName":"joined_at","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"leftAt","dbName":"left_at","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"notes","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true}],"primaryKey":null,"uniqueFields":[["liveClassId","studentId"]],"uniqueIndexes":[{"name":null,"fields":["liveClassId","studentId"]}],"isGenerated":false,"documentation":"Attendance record for live sessions"},"Assignment":{"dbName":"assignments","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"courseId","dbName":"course_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"course","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Course","nativeType":null,"relationName":"AssignmentToCourse","relationFromFields":["courseId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"moduleId","dbName":"module_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"module","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"CourseModule","nativeType":null,"relationName":"AssignmentToCourseModule","relationFromFields":["moduleId"],"relationToFields":["id"],"relationOnDelete":"SetNull","isGenerated":false,"isUpdatedAt":false},{"name":"title","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"description","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"instructions","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"maxScore","dbName":"max_score","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Decimal","nativeType":["Decimal",["5","2"]],"default":100,"isGenerated":false,"isUpdatedAt":false},{"name":"dueDate","dbName":"due_date","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"isPublished","dbName":"is_published","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":true,"isGenerated":false,"isUpdatedAt":false},{"name":"allowLateSubmission","dbName":"allow_late_submission","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":false,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"submissions","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"AssignmentSubmission","nativeType":null,"relationName":"AssignmentToAssignmentSubmission","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false},{"name":"attachments","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"AssignmentAttachment","nativeType":null,"relationName":"AssignmentToAssignmentAttachment","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Assignments created for a Course or specific Module"},"AssignmentAttachment":{"dbName":"assignment_attachments","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"assignmentId","dbName":"assignment_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"assignment","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Assignment","nativeType":null,"relationName":"AssignmentToAssignmentAttachment","relationFromFields":["assignmentId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"fileId","dbName":"file_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"file","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"UploadedFile","nativeType":null,"relationName":"AssignmentAttachmentToUploadedFile","relationFromFields":["fileId"],"relationToFields":["id"],"relationOnDelete":"SetNull","isGenerated":false,"isUpdatedAt":false},{"name":"fileName","dbName":"file_name","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"fileUrl","dbName":"file_url","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"fileSize","dbName":"file_size","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Int","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"fileType","dbName":"file_type","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Attachments provided with an Assignment"},"AssignmentSubmission":{"dbName":"assignment_submissions","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"assignmentId","dbName":"assignment_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"assignment","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Assignment","nativeType":null,"relationName":"AssignmentToAssignmentSubmission","relationFromFields":["assignmentId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"studentId","dbName":"student_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"student","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Student","nativeType":null,"relationName":"AssignmentSubmissionToStudent","relationFromFields":["studentId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"submissionText","dbName":"submission_text","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"fileUrl","dbName":"file_url","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"audioRecordingUrl","dbName":"audio_recording_url","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"status","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"SubmissionStatus","nativeType":null,"default":"SUBMITTED","isGenerated":false,"isUpdatedAt":false},{"name":"score","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Decimal","nativeType":["Decimal",["5","2"]],"isGenerated":false,"isUpdatedAt":false},{"name":"grade","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"feedback","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"gradedAt","dbName":"graded_at","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"gradedBy","dbName":"graded_by","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"submittedAt","dbName":"submitted_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true},{"name":"attachments","kind":"object","isList":true,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"SubmissionAttachment","nativeType":null,"relationName":"AssignmentSubmissionToSubmissionAttachment","relationFromFields":[],"relationToFields":[],"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[["assignmentId","studentId"]],"uniqueIndexes":[{"name":null,"fields":["assignmentId","studentId"]}],"isGenerated":false,"documentation":"Student submission for an Assignment"},"SubmissionAttachment":{"dbName":"submission_attachments","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"submissionId","dbName":"submission_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"submission","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"AssignmentSubmission","nativeType":null,"relationName":"AssignmentSubmissionToSubmissionAttachment","relationFromFields":["submissionId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"fileId","dbName":"file_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"file","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"UploadedFile","nativeType":null,"relationName":"SubmissionAttachmentToUploadedFile","relationFromFields":["fileId"],"relationToFields":["id"],"relationOnDelete":"SetNull","isGenerated":false,"isUpdatedAt":false},{"name":"fileName","dbName":"file_name","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"fileUrl","dbName":"file_url","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"fileSize","dbName":"file_size","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Int","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"fileType","dbName":"file_type","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Attachments uploaded by students for a submission"},"Payment":{"dbName":"payments","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"userId","dbName":"user_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"user","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"User","nativeType":null,"relationName":"PaymentToUser","relationFromFields":["userId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"enrollmentId","dbName":"enrollment_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"enrollment","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Enrollment","nativeType":null,"relationName":"EnrollmentToPayment","relationFromFields":["enrollmentId"],"relationToFields":["id"],"relationOnDelete":"SetNull","isGenerated":false,"isUpdatedAt":false},{"name":"amount","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Decimal","nativeType":["Decimal",["10","2"]],"isGenerated":false,"isUpdatedAt":false},{"name":"currency","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":"INR","isGenerated":false,"isUpdatedAt":false},{"name":"provider","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"PaymentProvider","nativeType":null,"default":"MANUAL","isGenerated":false,"isUpdatedAt":false},{"name":"transactionReference","dbName":"transaction_reference","kind":"scalar","isList":false,"isRequired":false,"isUnique":true,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"status","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"PaymentStatus","nativeType":null,"default":"PENDING","isGenerated":false,"isUpdatedAt":false},{"name":"paymentDate","dbName":"payment_date","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"invoiceNumber","dbName":"invoice_number","kind":"scalar","isList":false,"isRequired":false,"isUnique":true,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"notes","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Financial payments & invoices"},"Notification":{"dbName":"notifications","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"userId","dbName":"user_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"user","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"User","nativeType":null,"relationName":"NotificationToUser","relationFromFields":["userId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"title","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"message","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"type","kind":"enum","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"NotificationType","nativeType":null,"default":"GENERAL","isGenerated":false,"isUpdatedAt":false},{"name":"isRead","dbName":"is_read","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"Boolean","nativeType":null,"default":false,"isGenerated":false,"isUpdatedAt":false},{"name":"readAt","dbName":"read_at","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"metadata","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Json","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"User notifications"},"AuditLog":{"dbName":"audit_logs","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"userId","dbName":"user_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"user","kind":"object","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"User","nativeType":null,"relationName":"AuditLogToUser","relationFromFields":["userId"],"relationToFields":["id"],"relationOnDelete":"SetNull","isGenerated":false,"isUpdatedAt":false},{"name":"action","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"entityType","dbName":"entity_type","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"entityId","dbName":"entity_id","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"details","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Json","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"ipAddress","dbName":"ip_address","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"userAgent","dbName":"user_agent","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Administrative audit logs"},"DemoRequest":{"dbName":"demo_requests","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"parentName","dbName":"parent_name","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"childName","dbName":"child_name","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"childAge","dbName":"child_age","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"phone","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"email","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"courseLevel","dbName":"course_level","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"preferredDay","dbName":"preferred_day","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"preferredTime","dbName":"preferred_time","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"message","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"status","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":"NEW","isGenerated":false,"isUpdatedAt":false},{"name":"notes","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false},"AdmissionRequest":{"dbName":"admission_requests","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"parentName","dbName":"parent_name","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"childName","dbName":"child_name","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"childAge","dbName":"child_age","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"phone","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"email","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"courseLevel","dbName":"course_level","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"preferredDay","dbName":"preferred_day","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"preferredTime","dbName":"preferred_time","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"message","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"status","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":"NEW","isGenerated":false,"isUpdatedAt":false},{"name":"notes","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false},"MasterclassRegistration":{"dbName":"masterclass_registrations","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"fullName","dbName":"full_name","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"phone","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"email","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"participantType","dbName":"participant_type","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"courseTitle","dbName":"course_title","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"totalFee","dbName":"total_fee","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Decimal","nativeType":["Decimal",["10","2"]],"isGenerated":false,"isUpdatedAt":false},{"name":"status","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":"NEW","isGenerated":false,"isUpdatedAt":false},{"name":"notes","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false},"Notice":{"dbName":"notices","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"title","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"targetAudience","dbName":"target_audience","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"content","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"date","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":true}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false},"SystemSetting":{"dbName":"system_settings","schema":null,"fields":[{"name":"key","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"value","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"Json","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"updatedAt","dbName":"updated_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":true}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false},"RefreshToken":{"dbName":"refresh_tokens","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"tokenHash","dbName":"token_hash","kind":"scalar","isList":false,"isRequired":true,"isUnique":true,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"userId","dbName":"user_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"user","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"User","nativeType":null,"relationName":"RefreshTokenToUser","relationFromFields":["userId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"expiresAt","dbName":"expires_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"revokedAt","dbName":"revoked_at","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"replacedBy","dbName":"replaced_by","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"userAgent","dbName":"user_agent","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"ipAddress","dbName":"ip_address","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"Secure session / Refresh Token entity supporting rotation and revocation"},"PasswordResetToken":{"dbName":"password_reset_tokens","schema":null,"fields":[{"name":"id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":true,"isReadOnly":false,"hasDefaultValue":true,"type":"String","nativeType":null,"default":{"name":"uuid","args":[4]},"isGenerated":false,"isUpdatedAt":false},{"name":"tokenHash","dbName":"token_hash","kind":"scalar","isList":false,"isRequired":true,"isUnique":true,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"userId","dbName":"user_id","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":true,"hasDefaultValue":false,"type":"String","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"user","kind":"object","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"User","nativeType":null,"relationName":"PasswordResetTokenToUser","relationFromFields":["userId"],"relationToFields":["id"],"relationOnDelete":"Cascade","isGenerated":false,"isUpdatedAt":false},{"name":"expiresAt","dbName":"expires_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"usedAt","dbName":"used_at","kind":"scalar","isList":false,"isRequired":false,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":false,"type":"DateTime","nativeType":null,"isGenerated":false,"isUpdatedAt":false},{"name":"createdAt","dbName":"created_at","kind":"scalar","isList":false,"isRequired":true,"isUnique":false,"isId":false,"isReadOnly":false,"hasDefaultValue":true,"type":"DateTime","nativeType":null,"default":{"name":"now","args":[]},"isGenerated":false,"isUpdatedAt":false}],"primaryKey":null,"uniqueFields":[],"uniqueIndexes":[],"isGenerated":false,"documentation":"One-time password reset token"}},"enums":{"Role":{"values":[{"name":"SUPER_ADMIN","dbName":null},{"name":"ADMIN","dbName":null},{"name":"TEACHER","dbName":null},{"name":"PARENT","dbName":null},{"name":"STUDENT","dbName":null}],"dbName":null},"StudentStatus":{"values":[{"name":"ACTIVE","dbName":null},{"name":"INACTIVE","dbName":null},{"name":"GRADUATED","dbName":null},{"name":"SUSPENDED","dbName":null}],"dbName":null},"TeacherStatus":{"values":[{"name":"ACTIVE","dbName":null},{"name":"INACTIVE","dbName":null},{"name":"ON_LEAVE","dbName":null}],"dbName":null},"CourseLevel":{"values":[{"name":"BEGINNER","dbName":null},{"name":"INTERMEDIATE","dbName":null},{"name":"ADVANCED","dbName":null},{"name":"MASTERCLASS","dbName":null}],"dbName":null},"CourseStatus":{"values":[{"name":"DRAFT","dbName":null},{"name":"PUBLISHED","dbName":null},{"name":"ARCHIVED","dbName":null}],"dbName":null},"LessonType":{"values":[{"name":"VIDEO","dbName":null},{"name":"PDF","dbName":null},{"name":"DOCUMENT","dbName":null},{"name":"TEXT","dbName":null},{"name":"QUIZ","dbName":null},{"name":"ASSIGNMENT","dbName":null}],"dbName":null},"EnrollmentStatus":{"values":[{"name":"PENDING","dbName":null},{"name":"ACTIVE","dbName":null},{"name":"COMPLETED","dbName":null},{"name":"CANCELLED","dbName":null},{"name":"EXPIRED","dbName":null}],"dbName":null},"LiveClassStatus":{"values":[{"name":"SCHEDULED","dbName":null},{"name":"LIVE","dbName":null},{"name":"COMPLETED","dbName":null},{"name":"CANCELLED","dbName":null}],"dbName":null},"LiveClassPlatform":{"values":[{"name":"GOOGLE_MEET","dbName":null},{"name":"ZOOM","dbName":null}],"dbName":null},"AttendanceStatus":{"values":[{"name":"PRESENT","dbName":null},{"name":"ABSENT","dbName":null},{"name":"LATE","dbName":null},{"name":"EXCUSED","dbName":null}],"dbName":null},"SubmissionStatus":{"values":[{"name":"DRAFT","dbName":null},{"name":"SUBMITTED","dbName":null},{"name":"GRADED","dbName":null},{"name":"RESUBMISSION_REQUESTED","dbName":null}],"dbName":null},"PaymentStatus":{"values":[{"name":"PENDING","dbName":null},{"name":"COMPLETED","dbName":null},{"name":"FAILED","dbName":null},{"name":"REFUNDED","dbName":null}],"dbName":null},"PaymentProvider":{"values":[{"name":"RAZORPAY","dbName":null},{"name":"PAYU","dbName":null},{"name":"STRIPE","dbName":null},{"name":"UPI","dbName":null},{"name":"MANUAL","dbName":null},{"name":"BANK_TRANSFER","dbName":null}],"dbName":null},"NotificationType":{"values":[{"name":"COURSE_ENROLLED","dbName":null},{"name":"LIVE_CLASS_CREATED","dbName":null},{"name":"LIVE_CLASS_UPDATED","dbName":null},{"name":"LIVE_CLASS_CANCELLED","dbName":null},{"name":"LIVE_CLASS_REMINDER","dbName":null},{"name":"ASSIGNMENT_CREATED","dbName":null},{"name":"ASSIGNMENT_DEADLINE","dbName":null},{"name":"ASSIGNMENT_GRADED","dbName":null},{"name":"PAYMENT_SUCCESS","dbName":null},{"name":"PAYMENT_FAILED","dbName":null},{"name":"INVOICE_CREATED","dbName":null},{"name":"PASSWORD_CHANGED","dbName":null},{"name":"ACCOUNT_SECURITY","dbName":null},{"name":"GENERAL","dbName":null},{"name":"CLASS_REMINDER","dbName":null},{"name":"ASSIGNMENT","dbName":null},{"name":"PAYMENT","dbName":null},{"name":"ANNOUNCEMENT","dbName":null}],"dbName":null}},"types":{}}');
+    defineDmmfProperty2(exports2.Prisma, config2.runtimeDataModel);
+    config2.engineWasm = void 0;
+    config2.compilerWasm = void 0;
+    var { warnEnvConflicts: warnEnvConflicts2 } = require_library();
+    warnEnvConflicts2({
+      rootEnvPath: config2.relativeEnvPaths.rootEnvPath && path8.resolve(config2.dirname, config2.relativeEnvPaths.rootEnvPath),
+      schemaEnvPath: config2.relativeEnvPaths.schemaEnvPath && path8.resolve(config2.dirname, config2.relativeEnvPaths.schemaEnvPath)
+    });
+    var PrismaClient2 = getPrismaClient2(config2);
+    exports2.PrismaClient = PrismaClient2;
+    Object.assign(exports2, Prisma2);
+    path8.join(__dirname, "query_engine-windows.dll.node");
+    path8.join(process.cwd(), "backend/node_modules/.prisma/client/query_engine-windows.dll.node");
+    path8.join(__dirname, "libquery_engine-rhel-openssl-3.0.x.so.node");
+    path8.join(process.cwd(), "backend/node_modules/.prisma/client/libquery_engine-rhel-openssl-3.0.x.so.node");
+    path8.join(__dirname, "schema.prisma");
+    path8.join(process.cwd(), "backend/node_modules/.prisma/client/schema.prisma");
+  }
+});
+
+// backend/node_modules/.prisma/client/default.js
+var require_default = __commonJS({
+  "backend/node_modules/.prisma/client/default.js"(exports2, module2) {
+    module2.exports = { ...require_client3() };
+  }
+});
+
+// backend/node_modules/@prisma/client/default.js
+var require_default2 = __commonJS({
+  "backend/node_modules/@prisma/client/default.js"(exports2, module2) {
+    module2.exports = {
+      ...require_default()
+    };
   }
 });
 
@@ -40510,10 +46844,10 @@ var init_devFallbackStore = __esm({
       }
       // Auth credential lookup for student & parent logins
       findUserByIdentifier(identifier) {
-        const raw = identifier.trim();
-        const normalized2 = raw.toLowerCase();
+        const raw2 = identifier.trim();
+        const normalized2 = raw2.toLowerCase();
         const student = this.students.find(
-          (s2) => s2.email.toLowerCase() === normalized2 || s2.studentId.toUpperCase() === raw.toUpperCase()
+          (s2) => s2.email.toLowerCase() === normalized2 || s2.studentId.toUpperCase() === raw2.toUpperCase()
         );
         if (student) {
           return {
@@ -40528,7 +46862,7 @@ var init_devFallbackStore = __esm({
           };
         }
         const parent = this.parents.find(
-          (p4) => p4.email.toLowerCase() === normalized2 || p4.phone === raw
+          (p4) => p4.email.toLowerCase() === normalized2 || p4.phone === raw2
         );
         if (parent) {
           return {
@@ -54217,8 +60551,8 @@ var require_disk = __commonJS({
       if (flush2.onClosed) flush2.onClosed();
     }
     function getFilename(req, file2, cb) {
-      crypto15.randomBytes(16, function(err, raw) {
-        cb(err, err ? void 0 : raw.toString("hex"));
+      crypto15.randomBytes(16, function(err, raw2) {
+        cb(err, err ? void 0 : raw2.toString("hex"));
       });
     }
     function getDestination(req, file2, cb) {
@@ -70523,23 +76857,23 @@ var init_jsonReviver = __esm({
 // backend/node_modules/@aws-sdk/core/dist-es/submodules/protocols/json/needsReviver.js
 function needsReviver(schema) {
   const ns = NormalizedSchema.of(schema);
-  const raw = ns.getSchema();
-  if (Array.isArray(raw) && ns.isStructSchema()) {
-    if (REVIVER_SYMBOL in raw) {
-      return raw[REVIVER_SYMBOL];
+  const raw2 = ns.getSchema();
+  if (Array.isArray(raw2) && ns.isStructSchema()) {
+    if (REVIVER_SYMBOL in raw2) {
+      return raw2[REVIVER_SYMBOL];
     }
     const result = _check2(ns, /* @__PURE__ */ new Set());
-    raw[REVIVER_SYMBOL] = result;
+    raw2[REVIVER_SYMBOL] = result;
     return result;
   }
   return _check2(ns, /* @__PURE__ */ new Set());
 }
 function _check2(ns, seen) {
-  const raw = ns.getSchema();
-  if (seen.has(raw)) {
+  const raw2 = ns.getSchema();
+  if (seen.has(raw2)) {
     return false;
   }
-  seen.add(raw);
+  seen.add(raw2);
   if (ns.isBigIntegerSchema() || ns.isBigDecimalSchema()) {
     return true;
   }
@@ -71062,10 +77396,10 @@ var init_JsonShapeSerializer2 = __esm({
         this.rootSchema = void 0;
         const finalPosition = this.i;
         this.i = 0;
-        const raw = this.rawValue;
+        const raw2 = this.rawValue;
         this.rawValue = void 0;
         if (finalPosition === 0) {
-          return raw;
+          return raw2;
         }
         const result = this.json.subarray(0, finalPosition);
         this.json = alloc(INITIAL_BUFFER_SIZE);
@@ -79536,7 +85870,7 @@ var require_dist_cjs11 = __commonJS({
     var { createHash: createHash7, createPrivateKey, createPublicKey, sign: sign4 } = require("node:crypto");
     var { promises } = require("node:fs");
     var { homedir: homedir2 } = require("node:os");
-    var { dirname, join: join5 } = require("node:path");
+    var { dirname, join: join6 } = require("node:path");
     var LoginCredentialsFetcher = class _LoginCredentialsFetcher {
       profileData;
       init;
@@ -79700,10 +86034,10 @@ var require_dist_cjs11 = __commonJS({
         await promises.writeFile(tokenFilePath, JSON.stringify(token, null, 2), "utf8");
       }
       getTokenFilePath() {
-        const directory = process.env.AWS_LOGIN_CACHE_DIRECTORY ?? join5(homedir2(), ".aws", "login", "cache");
+        const directory = process.env.AWS_LOGIN_CACHE_DIRECTORY ?? join6(homedir2(), ".aws", "login", "cache");
         const loginSessionBytes = Buffer.from(this.loginSession, "utf8");
         const loginSessionSha256 = createHash7("sha256").update(loginSessionBytes).digest("hex");
-        return join5(directory, `${loginSessionSha256}.json`);
+        return join6(directory, `${loginSessionSha256}.json`);
       }
       derToRawSignature(derSignature) {
         let offset = 2;
@@ -90523,7 +96857,7 @@ var import_dotenv = __toESM(require_dist5());
 
 // backend/src/db/prisma.ts
 var import_node_async_hooks = require("node:async_hooks");
-var import_client = require("@prisma/client");
+var import_client = __toESM(require_default2());
 
 // backend/node_modules/@neondatabase/serverless/index.mjs
 var So = Object.create;
@@ -95923,7 +102257,7 @@ function debugCreate(namespace) {
     set: (_, prop, value) => instanceProps[prop] = value
   });
 }
-var Debug = new Proxy(debugCreate, {
+var Debug2 = new Proxy(debugCreate, {
   get: (_, prop) => topProps[prop],
   set: (_, prop, value) => topProps[prop] = value
 });
@@ -95955,7 +102289,7 @@ var DriverAdapterError = class extends Error {
     this.cause = payload;
   }
 };
-var debug = Debug("driver-adapter-utils");
+var debug = Debug2("driver-adapter-utils");
 var ColumnTypeEnum = {
   // Scalars
   Int32: 0,
@@ -96462,7 +102796,7 @@ function mapDriverError(error64) {
 function isDriverError(error64) {
   return typeof error64.code === "string" && typeof error64.message === "string" && typeof error64.severity === "string" && (typeof error64.detail === "string" || error64.detail === void 0) && (typeof error64.column === "string" || error64.column === void 0) && (typeof error64.hint === "string" || error64.hint === void 0);
 }
-var debug2 = Debug("prisma:driver-adapter:neon");
+var debug2 = Debug2("prisma:driver-adapter:neon");
 var NeonQueryable = class {
   provider = "postgres";
   adapterName = name;
@@ -98316,8 +104650,8 @@ var rateLimit = (passedOptions) => {
       const errorPromise = config2.skipFailedRequests && new Promise((resolve3) => response.once("error", resolve3));
       debug3("requested %o", request.originalUrl);
       debug3("request from ip %o", request.ip);
-      const skip = await config2.skip(request, response);
-      if (skip) {
+      const skip2 = await config2.skip(request, response);
+      if (skip2) {
         debug3("skipping request");
         next();
         return;
@@ -101143,9 +107477,9 @@ function putProp(target, key, value) {
     target[key] = value;
 }
 function mirrorShape(target, source, keys, wrap2) {
-  const raw = sourceShape(source);
+  const raw2 = sourceShape(source);
   for (const key of keys) {
-    const desc = Object.getOwnPropertyDescriptor(raw, key);
+    const desc = Object.getOwnPropertyDescriptor(raw2, key);
     if (!desc.enumerable)
       continue;
     if (desc.get) {
@@ -101411,10 +107745,10 @@ function pick(schema, mask) {
   return clone(schema, mergeDefs(currDef, { shape: newShape, checks: [] }));
 }
 function maskedKeys(schema, mask) {
-  const raw = sourceShape(schema);
+  const raw2 = sourceShape(schema);
   const keys = [];
   for (const key of Reflect.ownKeys(mask)) {
-    if (!Object.getOwnPropertyDescriptor(raw, key)?.enumerable) {
+    if (!Object.getOwnPropertyDescriptor(raw2, key)?.enumerable) {
       throw new Error(`Unrecognized key: "${String(key)}"`);
     }
     if (mask[key])
@@ -105424,8 +111758,8 @@ function isRecursive(inst, stack, resolve3) {
   const kind = def.type;
   switch (kind) {
     case "object": {
-      const raw = rawShape(def);
-      merge3(raw ? shape(raw, true) : ASSUMED);
+      const raw2 = rawShape(def);
+      merge3(raw2 ? shape(raw2, true) : ASSUMED);
       check2(def.catchall);
       break;
     }
@@ -105540,15 +111874,15 @@ function bucketFor(state2, inst) {
 var handoff;
 var open = [];
 var memo = {
-  alloc(_inst, payload, empty) {
+  alloc(_inst, payload, empty2) {
     const bucket = handoff;
     if (!bucket)
-      return empty;
+      return empty2;
     handoff = void 0;
-    const entry = { value: empty, issues: null };
+    const entry = { value: empty2, issues: null };
     bucket.set(payload.value, entry);
     open.push(entry);
-    return empty;
+    return empty2;
   },
   guard(inst) {
     var _a4;
@@ -119245,8 +125579,8 @@ function canonicalKey(value, seen) {
   if (type !== "object") {
     if (type === "number" && Number.isNaN(value))
       return null;
-    const raw = String(value);
-    return `${type[0]}${raw.length}:${raw}`;
+    const raw2 = String(value);
+    return `${type[0]}${raw2.length}:${raw2}`;
   }
   if (seen.has(value))
     return null;
@@ -120192,7 +126526,7 @@ var passwordResetLimiter2 = isEdgeWorker2 ? (_req, _res, next) => next() : rate_
 });
 
 // backend/src/routes/auth.routes.ts
-var import_client2 = require("@prisma/client");
+var import_client2 = __toESM(require_default2());
 
 // backend/src/services/audit.service.ts
 var SENSITIVE_KEY_PATTERNS = [
@@ -120594,8 +126928,8 @@ function safeDecode3(str) {
     return str;
   }
 }
-function normalizeHostname(raw, href) {
-  const hostname3 = raw || "";
+function normalizeHostname(raw2, href) {
+  const hostname3 = raw2 || "";
   if (!hostname3) {
     return "";
   }
@@ -120928,9 +127262,9 @@ var ERR_ACCESS_DENIED = "ERR_ACCESS_DENIED";
 
 // backend/node_modules/nodemailer/dist/esm/shared/objects.js
 var isProtoKey = (key) => key === "__proto__";
-var copyOwnKeys = (target, source, skip) => {
+var copyOwnKeys = (target, source, skip2) => {
   Object.keys(source || {}).forEach((key) => {
-    if (isProtoKey(key) || skip && skip(key)) {
+    if (isProtoKey(key) || skip2 && skip2(key)) {
       return;
     }
     target[key] = source[key];
@@ -125893,12 +132227,12 @@ var MimeNode = class _MimeNode {
         if (rawError) {
           return callback(rawError);
         }
-        const raw = this._getStream(this._raw);
-        readInto(raw);
-        raw.pipe(outputStream, {
+        const raw2 = this._getStream(this._raw);
+        readInto(raw2);
+        raw2.pipe(outputStream, {
           end: false
         });
-        (0, import_node_stream8.finished)(raw, { writable: false }, (err) => err ? callback(err) : finalize2());
+        (0, import_node_stream8.finished)(raw2, { writable: false }, (err) => err ? callback(err) : finalize2());
       });
     } else {
       outputStream.write(this.buildHeaders() + "\r\n\r\n");
@@ -126003,8 +132337,8 @@ var MimeNode = class _MimeNode {
    *
    * @param raw Raw MIME contents
    */
-  setRaw(raw) {
-    this._raw = raw;
+  setRaw(raw2) {
+    this._raw = raw2;
     if (this._raw && typeof this._raw.pipe === "function") {
       recordStreamErrors(this._raw);
     }
@@ -127263,12 +133597,12 @@ function generateDKIMHeader(domainName, keySelector, fieldNames, hashAlgo, bodyH
 }
 function relaxedHeaders(headers, fieldNames, skipFields) {
   const includedFields = /* @__PURE__ */ new Set();
-  const skip = /* @__PURE__ */ new Set();
+  const skip2 = /* @__PURE__ */ new Set();
   const headerFields = /* @__PURE__ */ new Map();
   (skipFields || "").toLowerCase().split(":").forEach((field) => {
-    skip.add(field.trim());
+    skip2.add(field.trim());
   });
-  (fieldNames || "").toLowerCase().split(":").filter((field) => !skip.has(field.trim())).forEach((field) => {
+  (fieldNames || "").toLowerCase().split(":").filter((field) => !skip2.has(field.trim())).forEach((field) => {
     includedFields.add(field.trim());
   });
   for (let i5 = headers.length - 1; i5 >= 0; i5--) {
@@ -129262,16 +135596,16 @@ var SMTPConnection = class extends import_node_events2.EventEmitter {
     if (!this._responseQueue.length) {
       return false;
     }
-    const raw = (this._responseQueue.shift() || "").toString();
-    if (!raw.trim()) {
+    const raw2 = (this._responseQueue.shift() || "").toString();
+    if (!raw2.trim()) {
       setImmediate(() => this._processResponse());
       return;
     }
-    if (isPartialResponse(raw)) {
-      this._responseQueue.unshift(raw);
+    if (isPartialResponse(raw2)) {
+      this._responseQueue.unshift(raw2);
       return;
     }
-    const str = this.lastServerResponse = decodeServerResponse(raw);
+    const str = this.lastServerResponse = decodeServerResponse(raw2);
     if (this.options.debug || this.options.transactionLog) {
       this.logger.debug({
         tnx: "server"
@@ -132579,7 +138913,7 @@ var SESTransport = class extends import_node_events6.default {
       stream.once("error", (err) => next(err));
       stream.once("end", () => next(null, Buffer.concat(chunks, chunklen)));
     };
-    setImmediate(() => getRawMessage((err, raw) => {
+    setImmediate(() => getRawMessage((err, raw2) => {
       if (err) {
         this.logger.error({
           err,
@@ -132592,7 +138926,7 @@ var SESTransport = class extends import_node_events6.default {
         Content: {
           Raw: {
             // required
-            Data: raw
+            Data: raw2
             // required
           }
         },
@@ -132629,7 +138963,7 @@ var SESTransport = class extends import_node_events6.default {
             },
             messageId: "<" + data.MessageId + (!/@/.test(data.MessageId) ? "@" + region + ".amazonses.com" : "") + ">",
             response: data.MessageId,
-            raw
+            raw: raw2
           };
           setImmediate(() => callback(null, info));
         }).catch((err3) => {
@@ -135398,7 +141732,7 @@ async function logAudit(params) {
 }
 
 // backend/src/routes/management.routes.ts
-var import_client3 = require("@prisma/client");
+var import_client3 = __toESM(require_default2());
 var managementRouter = (0, import_express3.Router)();
 managementRouter.get("/students", authenticateToken, requireRole(["ADMIN", "SUPER_ADMIN", "TEACHER"]), async (req, res) => {
   try {
@@ -136629,7 +142963,7 @@ managementRouter.patch(["/users/:userId/status", "/admin/users/:userId/status"],
 
 // backend/src/routes/rbac.routes.ts
 var import_express4 = __toESM(require_express2());
-var import_client4 = require("@prisma/client");
+var import_client4 = __toESM(require_default2());
 var rbacRouter = (0, import_express4.Router)();
 rbacRouter.use(["/admin", "/teacher", "/student", "/parent", "/rbac"], authenticateToken);
 rbacRouter.get(
@@ -137548,7 +143882,7 @@ rbacRouter.get(
 // backend/src/routes/course.routes.ts
 var import_express5 = __toESM(require_express2());
 var import_jsonwebtoken3 = __toESM(require_jsonwebtoken());
-var import_client5 = require("@prisma/client");
+var import_client5 = __toESM(require_default2());
 var courseRouter = (0, import_express5.Router)();
 function optionalAuth(req, res, next) {
   const authHeader = req.headers["authorization"];
@@ -140897,7 +147231,7 @@ fileRouter.delete("/:id", async (req, res) => {
 
 // backend/src/routes/liveClass.routes.ts
 var import_express7 = __toESM(require_express2());
-var import_client74 = require("@prisma/client");
+var import_client74 = __toESM(require_default2());
 var liveClassRouter = (0, import_express7.Router)();
 function validateMeetingUrl(platform2, urlStr) {
   if (!urlStr || typeof urlStr !== "string") {
@@ -141667,7 +148001,7 @@ liveClassRouter.get("/:id/join", authenticateToken, handleJoinClass);
 
 // backend/src/routes/parent.routes.ts
 var import_express8 = __toESM(require_express2());
-var import_client75 = require("@prisma/client");
+var import_client75 = __toESM(require_default2());
 var parentRouter = (0, import_express8.Router)();
 async function verifyParentChildAccess(req, childStudentId) {
   if (!req.user) {
@@ -142612,7 +148946,7 @@ parentRouter.patch("/notifications/read-all", authenticateToken, requireRole(["P
 
 // backend/src/routes/attendance.routes.ts
 var import_express9 = __toESM(require_express2());
-var import_client76 = require("@prisma/client");
+var import_client76 = __toESM(require_default2());
 var attendanceRouter = (0, import_express9.Router)();
 attendanceRouter.get("/monthly", authenticateToken, async (req, res) => {
   try {
@@ -143455,7 +149789,7 @@ attendanceRouter.get("/audit-logs", authenticateToken, requireRole(["SUPER_ADMIN
 
 // backend/src/routes/assignment.routes.ts
 var import_express10 = __toESM(require_express2());
-var import_client77 = require("@prisma/client");
+var import_client77 = __toESM(require_default2());
 var assignmentRouter = (0, import_express10.Router)();
 assignmentRouter.use(authenticateToken);
 assignmentRouter.get("/", async (req, res) => {
@@ -144393,7 +150727,7 @@ assignmentRouter.post("/submissions/:submissionId/grade", requireRole(["SUPER_AD
 
 // backend/src/routes/notification.routes.ts
 var import_express11 = __toESM(require_express2());
-var import_client78 = require("@prisma/client");
+var import_client78 = __toESM(require_default2());
 
 // backend/src/services/notification.service.ts
 var NotificationService = class {
@@ -144487,7 +150821,7 @@ notificationRouter.get("/", async (req, res) => {
     const userId = req.user.id || req.user.sub;
     const { unreadOnly, type, limit = "30", offset = "0" } = req.query;
     const take2 = Math.min(100, Math.max(1, parseInt(limit, 10) || 30));
-    const skip = Math.max(0, parseInt(offset, 10) || 0);
+    const skip2 = Math.max(0, parseInt(offset, 10) || 0);
     const whereClause = {
       userId
       // STRICT USER ISOLATION
@@ -144503,7 +150837,7 @@ notificationRouter.get("/", async (req, res) => {
         where: whereClause,
         orderBy: { createdAt: "desc" },
         take: take2,
-        skip
+        skip: skip2
       }),
       prisma.notification.count({ where: whereClause }),
       prisma.notification.count({ where: { userId, isRead: false } })
@@ -144525,7 +150859,7 @@ notificationRouter.get("/", async (req, res) => {
         notifications: formatted,
         totalCount,
         unreadCount,
-        hasMore: skip + notifications.length < totalCount
+        hasMore: skip2 + notifications.length < totalCount
       }
     });
   } catch (error64) {
@@ -144668,7 +151002,7 @@ notificationRouter.post("/test", async (req, res) => {
 
 // backend/src/routes/analytics.routes.ts
 var import_express12 = __toESM(require_express2());
-var import_client79 = require("@prisma/client");
+var import_client79 = __toESM(require_default2());
 var analyticsRouter = (0, import_express12.Router)();
 analyticsRouter.use(authenticateToken);
 analyticsRouter.use(requireRole(["SUPER_ADMIN"]));
@@ -145026,7 +151360,7 @@ auditRouter.get("/", async (req, res) => {
     } = req.query;
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 25));
-    const skip = (pageNum - 1) * limitNum;
+    const skip2 = (pageNum - 1) * limitNum;
     const where = {};
     if (action && action.trim()) {
       where.action = { equals: action.trim() };
@@ -145061,7 +151395,7 @@ auditRouter.get("/", async (req, res) => {
     }
     const logs = await prisma.auditLog.findMany({
       where,
-      skip,
+      skip: skip2,
       take: limitNum,
       orderBy: { createdAt: "desc" },
       include: {
@@ -145226,7 +151560,7 @@ auditRouter.get("/:id", async (req, res) => {
 // backend/src/routes/paymentWebhook.routes.ts
 var import_express14 = __toESM(require_express2());
 var import_crypto5 = __toESM(require("crypto"));
-var import_client80 = require("@prisma/client");
+var import_client80 = __toESM(require_default2());
 init_devFallbackStore();
 var paymentWebhookRouter = (0, import_express14.Router)();
 function getWebhookSecret() {
@@ -147594,6 +153928,19 @@ cookie-parser/index.js:
    * Copyright(c) 2015 Douglas Christopher Wilson
    * MIT Licensed
    *)
+
+@prisma/client/runtime/library.js:
+  (*! Bundled license information:
+  
+  decimal.js/decimal.mjs:
+    (*!
+     *  decimal.js v10.5.0
+     *  An arbitrary-precision Decimal type for JavaScript.
+     *  https://github.com/MikeMcl/decimal.js
+     *  Copyright (c) 2025 Michael Mclaughlin <M8ch88l@gmail.com>
+     *  MIT Licence
+     *)
+  *)
 
 media-typer/index.js:
   (*!

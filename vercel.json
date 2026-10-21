@@ -7,8 +7,7 @@
   "functions": {
     "api/index.js": {
       "memory": 1024,
-      "maxDuration": 15,
-      "includeFiles": "node_modules/.prisma/**"
+      "maxDuration": 15
     }
   },
   "rewrites": [

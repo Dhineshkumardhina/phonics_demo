@@ -43,7 +43,7 @@ try {
   }
 
   execSync(
-    'npx esbuild api/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=../../api/index.js --external:@prisma/client --banner:js="const path = require(\'path\'); const bm = path.resolve(__dirname, \'../viji/viji_kids_academy/backend/node_modules\'); process.env.NODE_PATH = bm; try { require(\'module\').Module._initPaths(); } catch(e){}"',
+    'npx esbuild api/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=../../api/index.js',
     {
       stdio: 'inherit',
       cwd: path.resolve(__dirname, '..'),
