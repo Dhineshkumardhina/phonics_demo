@@ -1,8 +1,13 @@
 import React from 'react';
 import { Card } from '../../components/ui/Card';
-import { Users, BookOpen, Clock, CheckCircle2, Video, Plus, Calendar } from 'lucide-react';
+import { Users, BookOpen, Clock, CheckCircle2, Video, Plus, Calendar, FileText, Send, Lock, Eye } from 'lucide-react';
 import { getMemoryToken } from '../../api/client';
 import { Link } from 'react-router-dom';
+import {
+  SecureDocumentViewerModal,
+  type DocumentViewerTarget,
+} from '../../components/documents/SecureDocumentViewerModal';
+import { SendDocumentModal, type SendDocumentTarget } from '../components/SendDocumentModal';
 
 export const TeacherDashboard: React.FC = () => {
   const [classes, setClasses] = React.useState<any[]>(() => {
@@ -29,6 +34,9 @@ export const TeacherDashboard: React.FC = () => {
     }
   });
   const [students, setStudents] = React.useState<any[]>([]);
+  const [viewerDoc, setViewerDoc] = React.useState<DocumentViewerTarget | null>(null);
+  const [sendDocTarget, setSendDocTarget] = React.useState<SendDocumentTarget | null>(null);
+  const [recentDocs, setRecentDocs] = React.useState<any[]>([]);
 
   React.useEffect(() => {
     const token = getMemoryToken();
@@ -86,6 +94,79 @@ export const TeacherDashboard: React.FC = () => {
         }
       })
       .catch(() => {});
+
+    fetch('/api/files/documents/distributions', {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      }
+    })
+      .then(res => res.json())
+      .then(json => {
+        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+          setRecentDocs(json.data);
+        } else {
+          setRecentDocs([
+            {
+              id: 'dist-1',
+              documentId: 'res-jolly-phonics-decodable-stories-99',
+              documentTitle: '42 Letter Sound Blending Chart',
+              category: 'WORKSHEET',
+              targetType: 'ALL',
+              teacherName: 'Teacher Viji',
+              notes: 'Sound sheet practice for beginners',
+              createdAt: new Date().toISOString()
+            },
+            {
+              id: 'dist-2',
+              documentId: 'res-jolly-phonics-long-vowel-sounds',
+              documentTitle: 'Digraph & Diphthong Classroom Guide',
+              category: 'STUDY_NOTE',
+              targetType: 'COURSE_GROUP',
+              courseTitle: 'Level 2 Advanced',
+              teacherName: 'Teacher Viji',
+              notes: 'Classroom vowel digraph chart',
+              createdAt: new Date(Date.now() - 86400000).toISOString()
+            },
+            {
+              id: 'dist-3',
+              documentId: 'res-tricky-words-set-1',
+              documentTitle: '19 Advanced Spelling Rules Handout',
+              category: 'WORKSHEET',
+              targetType: 'INDIVIDUAL_STUDENTS',
+              studentIds: ['s1'],
+              teacherName: 'Teacher Viji',
+              notes: 'Masterclass spelling guide',
+              createdAt: new Date(Date.now() - 172800000).toISOString()
+            }
+          ]);
+        }
+      })
+      .catch(() => {
+        setRecentDocs([
+          {
+            id: 'dist-1',
+            documentId: 'res-jolly-phonics-decodable-stories-99',
+            documentTitle: '42 Letter Sound Blending Chart',
+            category: 'WORKSHEET',
+            targetType: 'ALL',
+            teacherName: 'Teacher Viji',
+            notes: 'Sound sheet practice for beginners',
+            createdAt: new Date().toISOString()
+          },
+          {
+            id: 'dist-2',
+            documentId: 'res-jolly-phonics-long-vowel-sounds',
+            documentTitle: 'Digraph & Diphthong Classroom Guide',
+            category: 'STUDY_NOTE',
+            targetType: 'COURSE_GROUP',
+            courseTitle: 'Level 2 Advanced',
+            teacherName: 'Teacher Viji',
+            notes: 'Classroom vowel digraph chart',
+            createdAt: new Date(Date.now() - 86400000).toISOString()
+          }
+        ]);
+      });
   }, []);
 
   const totalStudents = students.length > 0
@@ -261,24 +342,69 @@ export const TeacherDashboard: React.FC = () => {
           </Card>
 
           <Card>
-            <Card.Header className="border-b border-slate-100">
-              <Card.Title className="text-base">Teaching Sound Materials</Card.Title>
+            <Card.Header className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div>
+                <Card.Title className="text-base">Teaching &amp; Phonics Documents</Card.Title>
+                <p className="text-[10px] text-slate-500 font-medium">Web-view only • Distribute to selective students • Downloads Disabled</p>
+              </div>
+              <Link to="/teacher/resources" className="text-xs text-brand-blue font-bold hover:underline inline-flex items-center gap-1">
+                <Send className="w-3.5 h-3.5" /> All Documents →
+              </Link>
             </Card.Header>
             <Card.Content className="p-0">
                <div className="divide-y divide-slate-100 text-xs">
-                {[
-                  { name: '42 Letter Sound Blending Chart', type: 'Level 1 Phonics Core', status: 'Ready' },
-                  { name: 'Digraph & Diphthong Classroom Guide', type: 'Level 2 Advanced', status: 'Ready' },
-                  { name: '19 Advanced Spelling Rules Handout', type: 'Masterclass Sheet', status: 'Ready' }
-                ].map((item, i) => (
-                  <div key={i} className="p-3.5 flex items-center justify-between hover:bg-slate-50">
-                    <div>
-                      <p className="font-bold text-slate-800">{item.name}</p>
-                      <p className="text-slate-400 text-[10px]">{item.type}</p>
+                {recentDocs.map((item, i) => (
+                  <div key={item.id || i} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-brand-yellow/20 text-brand-navy uppercase">
+                          {item.category || 'WORKSHEET'}
+                        </span>
+                        <span className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200/60 font-semibold inline-flex items-center gap-1">
+                          <Lock className="w-2.5 h-2.5 text-amber-600" /> Web View Only
+                        </span>
+                      </div>
+                      <p className="font-bold text-slate-800 text-xs">{item.documentTitle || item.name}</p>
+                      {item.notes && <p className="text-slate-400 text-[10px] italic">Note: {item.notes}</p>}
                     </div>
-                    <span className="px-2.5 py-1 text-[11px] font-bold text-brand-navy bg-slate-100 rounded-lg">
-                      {item.status}
-                    </span>
+                    <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                      {/* View in Web (Teachers CANNOT download!) */}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setViewerDoc({
+                            id: item.documentId || item.id,
+                            title: item.documentTitle || item.name,
+                            category: item.category || 'WORKSHEET',
+                            viewUrl: `/api/files/documents/view/${item.documentId || item.id}`,
+                            description: item.notes,
+                          })
+                        }
+                        className="px-2.5 py-1 text-[11px] font-bold text-purple-700 bg-purple-50 hover:bg-purple-600 hover:text-white rounded-lg transition-all inline-flex items-center gap-1 border border-purple-200 cursor-pointer"
+                        title="View Document Securely in Web (No Download)"
+                      >
+                        <Eye className="w-3 h-3" />
+                        <span>View in Web</span>
+                      </button>
+
+                      {/* Send to Students */}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSendDocTarget({
+                            id: item.documentId || item.id,
+                            title: item.documentTitle || item.name,
+                            category: item.category || 'WORKSHEET',
+                            courseTitle: item.courseTitle,
+                          })
+                        }
+                        className="px-2.5 py-1 text-[11px] font-bold text-brand-navy bg-brand-yellow hover:bg-yellow-400 rounded-lg transition-all inline-flex items-center gap-1 cursor-pointer"
+                        title="Send / Assign to Students"
+                      >
+                        <Send className="w-3 h-3" />
+                        <span>Send</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
                </div>
@@ -286,6 +412,25 @@ export const TeacherDashboard: React.FC = () => {
           </Card>
         </div>
       </div>
+
+      {/* Secure Document Viewer Modal (Web View Only, No Download) */}
+      {viewerDoc && (
+        <SecureDocumentViewerModal
+          document={viewerDoc}
+          isOpen={Boolean(viewerDoc)}
+          onClose={() => setViewerDoc(null)}
+          viewerName="Academy Teacher"
+        />
+      )}
+
+      {/* Send Document to Students Modal */}
+      {sendDocTarget && (
+        <SendDocumentModal
+          document={sendDocTarget}
+          isOpen={Boolean(sendDocTarget)}
+          onClose={() => setSendDocTarget(null)}
+        />
+      )}
     </div>
   );
 };

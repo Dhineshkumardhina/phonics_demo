@@ -11,12 +11,19 @@ import {
 import type { PhonicsCourse, ClassTimingSlot, DemoRequest, AdmissionRequest, ApplicationStatus } from '../../types/phonics.types';
 import { PhonicsService, getWhatsAppLink } from '../../services/phonicsService';
 import { ResourceService, type PublicResourceItem } from '../../services/resourceService';
+import { useAuth } from '../../app/providers';
+import {
+  SecureDocumentViewerModal,
+  type DocumentViewerTarget,
+} from '../../components/documents/SecureDocumentViewerModal';
 
 export interface AdminPhonicsManagementProps {
   hideCourses?: boolean;
 }
 
 export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ hideCourses = false }) => {
+  const { user } = useAuth();
+  const isTeacher = user?.role === 'TEACHER';
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const highlightId = searchParams.get('highlight');
@@ -86,6 +93,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
   const [showNoteModal, setShowNoteModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [viewerDoc, setViewerDoc] = useState<DocumentViewerTarget | null>(null);
 
   // New Course Form State
   const [newCourse, setNewCourse] = useState({
@@ -1242,14 +1250,43 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
                             {item.downloadCount || 0} learners
                           </td>
                           <td className="p-4 text-right space-x-1.5">
-                            <a
-                              href={ResourceService.getPublicDownloadUrl(item.id)}
-                              download
-                              className="inline-block p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
-                              title="Download File"
+                            {/* In-Browser Web View Option */}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setViewerDoc({
+                                  id: item.id,
+                                  title: item.title,
+                                  category: item.category,
+                                  mimeType: item.mimeType,
+                                  viewUrl: `/api/files/documents/view/${item.id}`,
+                                  description: item.description,
+                                })
+                              }
+                              className="inline-block p-1.5 rounded-lg bg-purple-50 hover:bg-purple-600 hover:text-white text-purple-700 transition-colors cursor-pointer"
+                              title="View Document Securely in Web"
                             >
-                              <Download className="w-4 h-4" />
-                            </a>
+                              <Eye className="w-4 h-4" />
+                            </button>
+
+                            {/* Download Button ONLY for non-teachers (Admins) */}
+                            {!isTeacher && (
+                              <a
+                                href={ResourceService.getPublicDownloadUrl(item.id)}
+                                download
+                                className="inline-block p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+                                title="Download File"
+                              >
+                                <Download className="w-4 h-4" />
+                              </a>
+                            )}
+
+                            {isTeacher && (
+                              <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                                <Lock className="w-3 h-3 text-amber-600 inline mr-1" /> Web View
+                              </span>
+                            )}
+
                             <button
                               onClick={() => handleOpenEditResource(item)}
                               className="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors cursor-pointer"
@@ -2120,6 +2157,16 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
             </form>
           </div>
         </div>
+      )}
+
+      {/* Secure Document Viewer Modal */}
+      {viewerDoc && (
+        <SecureDocumentViewerModal
+          document={viewerDoc}
+          isOpen={Boolean(viewerDoc)}
+          onClose={() => setViewerDoc(null)}
+          viewerName={user?.name || (isTeacher ? 'Academy Teacher' : 'Administrator')}
+        />
       )}
 
     </div>

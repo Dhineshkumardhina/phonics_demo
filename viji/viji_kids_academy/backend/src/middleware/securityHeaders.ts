@@ -44,7 +44,13 @@ export const configureSecurityHeaders = () => {
           ...(process.env.VERCEL ? ['https://*.vercel.app'] : []),
         ],
         frameSrc: ["'self'", 'https://meet.google.com', 'https://*.zoom.us', 'https://accounts.google.com'],
-        frameAncestors: ["'none'"], // Disallow embedding in iframes (Anti-Clickjacking)
+        frameAncestors: [
+          "'self'",
+          'http://localhost:*',
+          'http://127.0.0.1:*',
+          ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL.trim()] : []),
+          ...(process.env.VERCEL ? ['https://*.vercel.app'] : []),
+        ],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
         formAction: [
@@ -57,9 +63,9 @@ export const configureSecurityHeaders = () => {
       }
     },
 
-    // Anti-Clickjacking: X-Frame-Options: DENY
+    // Anti-Clickjacking: Allow sameorigin embedding for in-app document viewer
     frameguard: {
-      action: 'deny'
+      action: 'sameorigin'
     },
 
     // Prevent MIME-sniffing: X-Content-Type-Options: nosniff

@@ -16,15 +16,33 @@ import {
   RefreshCw,
   FolderOpen,
   ShoppingBag,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Send,
+  Lock,
+  UserCheck,
+  ShieldCheck,
 } from 'lucide-react';
 import { ResourceService, isStudyNoteResource, type PublicResourceItem, type NewCoursePayload } from '../../services/resourceService';
 import { PhonicsService } from '../../services/phonicsService';
 import type { PhonicsCourse } from '../../types/phonics.types';
+import { useAuth } from '../../app/providers';
+import { getMemoryToken } from '../../api/client';
+import { SendDocumentModal, type SendDocumentTarget } from '../../teacher/components/SendDocumentModal';
+import { SecureDocumentViewerModal, type DocumentViewerTarget } from '../../components/documents/SecureDocumentViewerModal';
 
 export const AdminResourcesManagement: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'ALL' | 'COURSES' | 'DOCUMENTS' | 'NOTES'>('ALL');
+  const { user } = useAuth();
+  const isTeacher = user?.role === 'TEACHER';
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+
+  const [activeTab, setActiveTab] = useState<'ALL' | 'COURSES' | 'DOCUMENTS' | 'NOTES' | 'DISTRIBUTIONS'>('ALL');
   
+  // Modals for sending and viewing
+  const [sendDocTarget, setSendDocTarget] = useState<SendDocumentTarget | null>(null);
+  const [viewerDoc, setViewerDoc] = useState<DocumentViewerTarget | null>(null);
+  const [distributions, setDistributions] = useState<any[]>([]);
+  const [distributionsLoading, setDistributionsLoading] = useState(false);
+
   // Data states - Instant hydration for zero initial latency
   const [courses, setCourses] = useState<PhonicsCourse[]>(() => PhonicsService.getCourses());
   const [resources, setResources] = useState<PublicResourceItem[]>(() => {
@@ -92,6 +110,48 @@ export const AdminResourcesManagement: React.FC = () => {
     price: 0,
   });
 
+  const fetchDistributions = async () => {
+    try {
+      setDistributionsLoading(true);
+      const token = getMemoryToken();
+      const res = await fetch('/api/files/documents/distributions', {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+      });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setDistributions(json.data);
+      }
+    } catch {} finally {
+      setDistributionsLoading(false);
+    }
+  };
+
+  const handleRevokeDistribution = async (id: string, title: string) => {
+    if (!window.confirm(`Revoke document distribution for "${title}"?`)) return;
+    try {
+      setActionLoading(true);
+      const token = getMemoryToken();
+      await fetch(`/api/files/documents/distributions/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+      });
+      setDistributions((prev) => prev.filter((d) => d.id !== id));
+      alert('Document distribution revoked successfully.');
+    } catch (err: any) {
+      alert(err.message || 'Failed to revoke distribution');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   // Load all resources & courses smoothly in background without blocking UI
   const loadData = async () => {
     try {
@@ -101,6 +161,7 @@ export const AdminResourcesManagement: React.FC = () => {
       ]);
       if (resList && resList.length > 0) setResources(resList);
       if (courseList && courseList.length > 0) setCourses(courseList);
+      fetchDistributions();
     } catch (err) {
       console.warn('Silent fallback in loadData:', err);
     } finally {
@@ -539,41 +600,53 @@ export const AdminResourcesManagement: React.FC = () => {
               <BookOpen className="w-3.5 h-3.5" /> Content, Course &amp; Product Hub
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-              Documents, Notes &amp; Course Management
+              {isTeacher ? 'Teacher Documents & Notes Hub' : 'Documents, Notes & Course Management'}
             </h1>
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-              Create, update, upload, and price downloadable worksheets, phonics study notes, and courses. Changes reflect immediately on the visitor platform.
+              {isTeacher
+                ? 'Review official phonics worksheets, documents, and notes in the secure web reader and distribute to selective students or groups.'
+                : 'Create, update, upload, and price downloadable worksheets, phonics study notes, and courses. Changes reflect immediately on the visitor platform.'}
             </p>
           </div>
 
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-3">
-            <Button
-              onClick={handleOpenUpload}
-              className="bg-brand-yellow hover:bg-yellow-400 text-brand-navy font-black text-xs rounded-xl shadow-lg flex items-center gap-1.5 h-10 px-4"
-            >
-              <Upload className="w-4 h-4" /> Upload Document
-            </Button>
-            <Button
-              onClick={handleOpenAddCourse}
-              className="bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs rounded-xl shadow-lg flex items-center gap-1.5 h-10 px-4"
-            >
-              <Plus className="w-4 h-4" /> Add Course
-            </Button>
-            <Button
-              onClick={handleOpenNoteModal}
-              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 h-10 px-4"
-            >
-              <FileText className="w-4 h-4 text-brand-yellow" /> Create Note
-            </Button>
-            <a
-              href="/products"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-brand-blue/80 hover:bg-brand-blue text-white font-bold text-xs rounded-xl flex items-center gap-1.5 h-10 px-4 transition-all"
-            >
-              <ShoppingBag className="w-4 h-4" /> Live Platform
-            </a>
+            {isTeacher ? (
+              <div className="flex items-center gap-2">
+                <span className="px-3.5 py-2 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-bold flex items-center gap-2 backdrop-blur-xs">
+                  <Lock className="w-4 h-4 text-amber-300" /> Web-View Only Mode Active • Downloads Restricted for Teachers
+                </span>
+              </div>
+            ) : (
+              <>
+                <Button
+                  onClick={handleOpenUpload}
+                  className="bg-brand-yellow hover:bg-yellow-400 text-brand-navy font-black text-xs rounded-xl shadow-lg flex items-center gap-1.5 h-10 px-4"
+                >
+                  <Upload className="w-4 h-4" /> Upload Document
+                </Button>
+                <Button
+                  onClick={handleOpenAddCourse}
+                  className="bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs rounded-xl shadow-lg flex items-center gap-1.5 h-10 px-4"
+                >
+                  <Plus className="w-4 h-4" /> Add Course
+                </Button>
+                <Button
+                  onClick={handleOpenNoteModal}
+                  className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 h-10 px-4"
+                >
+                  <FileText className="w-4 h-4 text-brand-yellow" /> Create Note
+                </Button>
+                <a
+                  href="/products"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-brand-blue/80 hover:bg-brand-blue text-white font-bold text-xs rounded-xl flex items-center gap-1.5 h-10 px-4 transition-all"
+                >
+                  <ShoppingBag className="w-4 h-4" /> Live Platform
+                </a>
+              </>
+            )}
           </div>
         </div>
 
@@ -592,8 +665,8 @@ export const AdminResourcesManagement: React.FC = () => {
             <p className="text-xl font-black text-emerald-400 mt-1">{noteCount}</p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5">
-            <p className="text-[11px] font-bold text-slate-300">Downloads &amp; Orders</p>
-            <p className="text-xl font-black text-sky-400 mt-1">{totalDownloads}</p>
+            <p className="text-[11px] font-bold text-slate-300">{isTeacher ? 'Sent to Students' : 'Downloads & Orders'}</p>
+            <p className="text-xl font-black text-sky-400 mt-1">{isTeacher ? distributions.length : totalDownloads}</p>
           </div>
         </div>
       </div>
@@ -605,6 +678,7 @@ export const AdminResourcesManagement: React.FC = () => {
             { id: 'ALL', label: 'All Items', count: courses.length + resources.length },
             { id: 'DOCUMENTS', label: 'Worksheets & Documents', count: documentCount },
             { id: 'NOTES', label: 'Study Notes & Guides', count: noteCount },
+            { id: 'DISTRIBUTIONS', label: 'Sent to Students', count: distributions.length },
             { id: 'COURSES', label: 'Courses & Programs', count: courses.length },
           ].map(tab => (
             <button
@@ -750,13 +824,15 @@ export const AdminResourcesManagement: React.FC = () => {
                   Adults ({courses.filter(c => c.targetAge?.toLowerCase().includes('adult') || c.level === 'ADULT_PHONICS' || c.level === 'ADULT_GRAMMAR' || (c.level as string) === 'MASTERCLASS').length})
                 </button>
               </div>
-              <Button
-                size="sm"
-                onClick={handleOpenAddCourse}
-                className="bg-brand-navy hover:bg-slate-800 text-white font-bold text-xs rounded-xl gap-1.5 shrink-0"
-              >
-                <Plus className="w-3.5 h-3.5" /> New Course
-              </Button>
+              {!isTeacher && (
+                <Button
+                  size="sm"
+                  onClick={handleOpenAddCourse}
+                  className="bg-brand-navy hover:bg-slate-800 text-white font-bold text-xs rounded-xl gap-1.5 shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" /> New Course
+                </Button>
+              )}
             </div>
           </Card.Header>
 
@@ -770,7 +846,7 @@ export const AdminResourcesManagement: React.FC = () => {
                   <th className="p-4">Duration &amp; Schedule</th>
                   <th className="p-4">Course Fee</th>
                   <th className="p-4">Syllabus Topics</th>
-                  <th className="p-4 text-right">Actions (Edit / Delete)</th>
+                  <th className="p-4 text-right">{!isTeacher ? 'Actions (Edit / Delete)' : 'Curriculum Status'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -836,24 +912,30 @@ export const AdminResourcesManagement: React.FC = () => {
                         </div>
                       </td>
                       <td className="p-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                          <button
-                            onClick={() => handleOpenEditCourse(course)}
-                            className="px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-brand-blue hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-blue-200 shadow-xs"
-                            title="Edit Course Details"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                            <span>Edit</span>
-                          </button>
-                          <button
-                            onClick={() => handleDeleteCourse(course.id, course.title)}
-                            className="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-rose-200 shadow-xs"
-                            title="Delete Course"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Delete</span>
-                          </button>
-                        </div>
+                        {!isTeacher ? (
+                          <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                            <button
+                              onClick={() => handleOpenEditCourse(course)}
+                              className="px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-brand-blue hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-blue-200 shadow-xs"
+                              title="Edit Course Details"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              onClick={() => handleDeleteCourse(course.id, course.title)}
+                              className="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-rose-200 shadow-xs"
+                              title="Delete Course"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                            Active Curriculum
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))
@@ -875,21 +957,29 @@ export const AdminResourcesManagement: React.FC = () => {
               <p className="text-[11px] text-slate-500">Manage uploaded worksheets, study guides, update images, edit prices, or adjust categories</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                onClick={handleOpenUpload}
-                className="bg-brand-yellow hover:bg-yellow-400 text-brand-navy font-black text-xs rounded-xl gap-1.5"
-              >
-                <Upload className="w-3.5 h-3.5" /> Upload File
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleOpenNoteModal}
-                variant="outline"
-                className="text-xs font-bold rounded-xl gap-1.5"
-              >
-                <FileText className="w-3.5 h-3.5 text-brand-blue" /> Create Note
-              </Button>
+              {!isTeacher ? (
+                <>
+                  <Button
+                    size="sm"
+                    onClick={handleOpenUpload}
+                    className="bg-brand-yellow hover:bg-yellow-400 text-brand-navy font-black text-xs rounded-xl gap-1.5"
+                  >
+                    <Upload className="w-3.5 h-3.5" /> Upload File
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleOpenNoteModal}
+                    variant="outline"
+                    className="text-xs font-bold rounded-xl gap-1.5"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-brand-blue" /> Create Note
+                  </Button>
+                </>
+              ) : (
+                <span className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-amber-600" /> Web View Only • Downloads Disabled
+                </span>
+              )}
             </div>
           </Card.Header>
 
@@ -902,15 +992,15 @@ export const AdminResourcesManagement: React.FC = () => {
                   <th className="p-4">Price / Amount</th>
                   <th className="p-4">Format &amp; Access</th>
                   <th className="p-4">Target Program</th>
-                  <th className="p-4">Downloads / Orders</th>
-                  <th className="p-4">Direct Link</th>
-                  <th className="p-4 text-right">Actions (Edit / Delete)</th>
+                  {!isTeacher && <th className="p-4">Downloads / Orders</th>}
+                  {!isTeacher && <th className="p-4">Direct Link</th>}
+                  <th className="p-4 text-right">{isTeacher ? 'Document Actions (Web View / Send)' : 'Actions (Edit / Delete)'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredResources.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="p-8 text-center text-slate-400 font-medium">
+                    <td colSpan={isTeacher ? 6 : 8} className="p-8 text-center text-slate-400 font-medium">
                       No documents, products, or notes found matching the selected filter.
                     </td>
                   </tr>
@@ -930,7 +1020,7 @@ export const AdminResourcesManagement: React.FC = () => {
                               {isStudyNoteResource(res) ? (
                                 <FileText className="w-5 h-5 text-brand-blue" />
                               ) : (
-                                <Download className="w-5 h-5 text-amber-700" />
+                                <BookOpen className="w-5 h-5 text-amber-700" />
                               )}
                             </div>
                           )}
@@ -983,63 +1073,236 @@ export const AdminResourcesManagement: React.FC = () => {
                       <td className="p-4 text-slate-700 font-medium">
                         {res.courseTitle || 'All Phonics Courses (Universal)'}
                       </td>
-                      <td className="p-4">
-                        <span className="font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200">
-                          {res.downloadCount || 0} downloads
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        <button
-                          onClick={() => handleCopyLink(res.id)}
-                          className="text-[11px] font-bold text-brand-blue hover:text-brand-navy flex items-center gap-1 cursor-pointer"
-                        >
-                          {copiedId === res.id ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-emerald-600" /> Copied
-                            </>
-                          ) : (
-                            <>
-                              <ExternalLink className="w-3.5 h-3.5" /> Copy Link
-                            </>
-                          )}
-                        </button>
-                      </td>
+                      {!isTeacher && (
+                        <td className="p-4">
+                          <span className="font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200">
+                            {res.downloadCount || 0} downloads
+                          </span>
+                        </td>
+                      )}
+                      {!isTeacher && (
+                        <td className="p-4">
+                          <button
+                            onClick={() => handleCopyLink(res.id)}
+                            className="text-[11px] font-bold text-brand-blue hover:text-brand-navy flex items-center gap-1 cursor-pointer"
+                          >
+                            {copiedId === res.id ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-600" /> Copied
+                              </>
+                            ) : (
+                              <>
+                                <ExternalLink className="w-3.5 h-3.5" /> Copy Link
+                              </>
+                            )}
+                          </button>
+                        </td>
+                      )}
                       <td className="p-4 text-right">
                         <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                          {isStudyNoteResource(res) && (
-                            <button
-                              onClick={() => setSelectedPreviewNote(res)}
-                              className="px-2.5 py-1.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-600 hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-purple-200 shadow-xs"
-                              title="Preview Note Document"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                              <span>Preview</span>
-                            </button>
-                          )}
-                          <a
-                            href={ResourceService.getPublicDownloadUrl(res.id)}
-                            download={res.fileName}
-                            className="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-emerald-200 shadow-xs"
-                            title="Download File"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Download</span>
-                          </a>
+                          {/* Secure In-Browser View Button for all */}
                           <button
-                            onClick={() => handleOpenEditResource(res)}
-                            className="px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-brand-blue hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-blue-200 shadow-xs"
-                            title="Edit Resource Details, Image & Price"
+                            type="button"
+                            onClick={() =>
+                              setViewerDoc({
+                                id: res.id,
+                                title: res.title,
+                                category: res.category,
+                                mimeType: res.mimeType,
+                                viewUrl: `/api/files/documents/view/${res.id}`,
+                                description: res.description,
+                                content: res.description,
+                              })
+                            }
+                            className="px-2.5 py-1.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-600 hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-purple-200 shadow-xs"
+                            title="View Document Securely in Web (No Download)"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
-                            <span>Edit</span>
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View in Web</span>
+                          </button>
+
+                          {/* Send / Assign to Students Button (Teachers & Admins) */}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSendDocTarget({
+                                id: res.id,
+                                title: res.title,
+                                category: res.category,
+                                courseTitle: res.courseTitle,
+                                courseId: res.courseId,
+                              })
+                            }
+                            className="px-2.5 py-1.5 rounded-xl bg-brand-navy hover:bg-brand-navy/90 text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 shadow-xs"
+                            title="Send or Assign Document to Selective Students or Groups"
+                          >
+                            <Send className="w-3.5 h-3.5 text-brand-yellow" />
+                            <span>Send to Students</span>
+                          </button>
+
+                          {/* Download Button ONLY for Admins - STRICTLY HIDDEN for Teachers and Students */}
+                          {!isTeacher && (
+                            <a
+                              href={ResourceService.getPublicDownloadUrl(res.id)}
+                              download={res.fileName}
+                              className="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-emerald-200 shadow-xs"
+                              title="Download Asset (Admin Only)"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Download</span>
+                            </a>
+                          )}
+
+                          {isTeacher && (
+                            <span
+                              className="px-2 py-1 rounded-lg text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 inline-flex items-center gap-1"
+                              title="Document is view-only in browser"
+                            >
+                              <Lock className="w-3 h-3 text-amber-600" /> Web View Only
+                            </span>
+                          )}
+
+                          {isAdmin && (
+                            <>
+                              <button
+                                onClick={() => handleOpenEditResource(res)}
+                                className="px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-brand-blue hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-blue-200 shadow-xs"
+                                title="Edit Resource Details, Image & Price"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                onClick={() => handleDeleteResource(res.id, res.title)}
+                                className="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-rose-200 shadow-xs"
+                                title="Delete Resource"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </Card.Content>
+        </Card>
+      )}
+
+      {/* SECTION 3: SENT TO STUDENTS (DISTRIBUTIONS) */}
+      {activeTab === 'DISTRIBUTIONS' && (
+        <Card className="border border-slate-200 overflow-hidden shadow-sm">
+          <Card.Header className="bg-slate-50/80 p-4 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div>
+              <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                <Send className="w-4 h-4 text-brand-navy" /> Document Distributions ({distributions.length})
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Documents sent by teachers and admins to selective students or course groups for in-browser study
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={fetchDistributions}
+                className="rounded-xl text-xs font-bold gap-1.5 text-slate-600"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${distributionsLoading ? 'animate-spin' : ''}`} /> Refresh
+              </Button>
+            </div>
+          </Card.Header>
+
+          <Card.Content className="p-0 overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-slate-50 border-b border-slate-100 text-slate-500 uppercase font-bold text-[10px]">
+                <tr>
+                  <th className="p-4">Document Title</th>
+                  <th className="p-4">Sent By</th>
+                  <th className="p-4">Target Audience</th>
+                  <th className="p-4">Teacher Instructions / Notes</th>
+                  <th className="p-4">Date Sent</th>
+                  <th className="p-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {distributions.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-slate-400 font-medium">
+                      {distributionsLoading ? 'Loading distributions...' : 'No documents have been sent to students yet. Go to "Worksheets & Documents" and click "Send to Students".'}
+                    </td>
+                  </tr>
+                ) : (
+                  distributions.map((dist: any) => (
+                    <tr key={dist.id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="p-4">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
+                            <FileText className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <p className="font-bold text-slate-800">{dist.documentTitle}</p>
+                            <span className="text-[10px] text-slate-400">ID: {dist.id?.slice(0, 8)}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-4 font-bold text-slate-700">
+                        {dist.teacherName || 'Academy Teacher'}
+                      </td>
+                      <td className="p-4">
+                        {dist.targetType === 'ALL' && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                            <UserCheck className="w-3 h-3" /> All Enrolled Students
+                          </span>
+                        )}
+                        {dist.targetType === 'COURSE_GROUP' && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                            <BookOpen className="w-3 h-3" /> {dist.courseTitle || 'Course Group'}
+                          </span>
+                        )}
+                        {dist.targetType === 'INDIVIDUAL_STUDENTS' && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <UserCheck className="w-3 h-3" /> Selective ({Array.isArray(dist.studentIds) ? dist.studentIds.length : 1} Students)
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-4 max-w-xs text-slate-600 text-xs">
+                        {dist.notes || <span className="text-slate-400 italic">No notes provided</span>}
+                      </td>
+                      <td className="p-4 text-slate-500 text-[11px] whitespace-nowrap">
+                        {dist.createdAt ? new Date(dist.createdAt).toLocaleDateString() : 'Recent'}
+                      </td>
+                      <td className="p-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setViewerDoc({
+                                id: dist.documentId,
+                                title: dist.documentTitle,
+                                category: 'WORKSHEET',
+                                viewUrl: `/api/files/documents/view/${dist.documentId}`,
+                                description: dist.notes,
+                              })
+                            }
+                            className="px-2.5 py-1.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-600 hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-purple-200 shadow-xs"
+                            title="View Document Securely in Web"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View in Web</span>
                           </button>
                           <button
-                            onClick={() => handleDeleteResource(res.id, res.title)}
+                            type="button"
+                            onClick={() => handleRevokeDistribution(dist.id, dist.documentTitle)}
                             className="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-rose-200 shadow-xs"
-                            title="Delete Resource"
+                            title="Revoke student access to this document"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                            <span>Delete</span>
+                            <span>Revoke</span>
                           </button>
                         </div>
                       </td>
@@ -1348,12 +1611,23 @@ export const AdminResourcesManagement: React.FC = () => {
                 </label>
               </div>
 
+              <div className="p-3 bg-brand-light rounded-2xl border border-brand-navy/15 flex items-start gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-brand-navy shrink-0 mt-0.5" />
+                <div className="text-[11px] text-brand-navy leading-relaxed">
+                  <p className="font-bold">Web-Only Protection Active</p>
+                  <p className="text-slate-600 text-[10px] mt-0.5">
+                    Posted documents are strictly locked for in-browser web viewing. Teachers and assigned students can read and study the document, but cannot download the raw file.
+                  </p>
+                </div>
+              </div>
+
               <div className="pt-4 flex justify-end gap-3 border-t border-slate-100">
                 <Button type="button" variant="outline" onClick={() => setShowUploadModal(false)} className="rounded-xl text-xs font-bold">
                   Cancel
                 </Button>
-                <Button type="submit" disabled={actionLoading} className="bg-brand-yellow hover:bg-yellow-400 text-brand-navy rounded-xl text-xs font-black shadow-md">
-                  {actionLoading ? 'Uploading...' : 'Upload & Publish'}
+                <Button type="submit" disabled={actionLoading} className="bg-brand-navy hover:bg-slate-800 text-white rounded-xl text-xs font-black shadow-md flex items-center gap-1.5">
+                  <Upload className="w-3.5 h-3.5 text-brand-yellow" />
+                  {actionLoading ? 'Uploading...' : 'Upload & Post Document'}
                 </Button>
               </div>
             </form>
@@ -1632,7 +1906,7 @@ export const AdminResourcesManagement: React.FC = () => {
             <div className="p-6 bg-slate-900 text-white flex justify-between items-center">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider bg-brand-yellow text-brand-navy px-2.5 py-0.5 rounded-full">
-                  Study Note Preview
+                  {isTeacher ? 'Study Note Preview (Read-Only)' : 'Study Note Preview'}
                 </span>
                 <h3 className="text-lg font-black mt-1 text-white">{selectedPreviewNote.title}</h3>
               </div>
@@ -1643,22 +1917,58 @@ export const AdminResourcesManagement: React.FC = () => {
 
             <div className="p-6 overflow-y-auto flex-1 bg-slate-50">
               <pre className="text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed bg-white p-4 rounded-2xl border border-slate-200 shadow-inner">
-                {selectedPreviewNote.description || 'Full note contents are formatted and ready for instant direct download.'}
+                {selectedPreviewNote.description || 'Full note contents are loaded in secure read-only mode for teaching.'}
               </pre>
             </div>
 
             <div className="p-4 bg-white border-t border-slate-200 flex justify-between items-center">
               <span className="text-xs text-slate-400">File: {selectedPreviewNote.fileName}</span>
-              <a
-                href={ResourceService.getPublicDownloadUrl(selectedPreviewNote.id)}
-                download={selectedPreviewNote.fileName}
-                className="inline-flex items-center gap-2 bg-brand-navy hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md transition-all"
-              >
-                <Download className="w-3.5 h-3.5" /> Download Note
-              </a>
+              {!isTeacher ? (
+                <a
+                  href={ResourceService.getPublicDownloadUrl(selectedPreviewNote.id)}
+                  download={selectedPreviewNote.fileName}
+                  className="inline-flex items-center gap-2 bg-brand-navy hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md transition-all"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download Note
+                </a>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">
+                  <Lock className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Read-Only Mode • Downloads Restricted for Teachers</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
+      )}
+
+      {/* ======================================================================= */}
+      {/* MODAL 6: SEND / ASSIGN DOCUMENT TO STUDENTS */}
+      {/* ======================================================================= */}
+      {sendDocTarget && (
+        <SendDocumentModal
+          document={sendDocTarget}
+          target={sendDocTarget}
+          isOpen={Boolean(sendDocTarget)}
+          onClose={() => setSendDocTarget(null)}
+          onSuccess={() => {
+            setSendDocTarget(null);
+            fetchDistributions();
+          }}
+        />
+      )}
+
+      {/* ======================================================================= */}
+      {/* MODAL 7: SECURE WEB-ONLY DOCUMENT VIEWER */}
+      {/* ======================================================================= */}
+      {viewerDoc && (
+        <SecureDocumentViewerModal
+          document={viewerDoc}
+          target={viewerDoc}
+          isOpen={Boolean(viewerDoc)}
+          onClose={() => setViewerDoc(null)}
+          viewerName={user?.name || (isTeacher ? 'Academy Teacher' : 'Administrator')}
+        />
       )}
     </div>
   );

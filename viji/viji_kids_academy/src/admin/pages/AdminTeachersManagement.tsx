@@ -55,22 +55,27 @@ export const AdminTeachersManagement: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('teacher');
+  const [password, setPassword] = useState('Teacher@2026');
   const [phone, setPhone] = useState('8220853392');
   const [specialization, setSpecialization] = useState('Level 1 Basic Phonics & Sound Blending');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successBanner, setSuccessBanner] = useState<string | null>(null);
+
+  const getAuthToken = () => {
+    return getMemoryToken() || localStorage.getItem('token') || localStorage.getItem('access_token');
+  };
 
   const fetchData = async () => {
     try {
-      const token = getMemoryToken();
-      const headers = {
+      const token = getAuthToken();
+      const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})
       };
 
       const [teachersRes, studentsRes] = await Promise.all([
-        fetch('/api/teachers', { headers }),
-        fetch('/api/students', { headers }).catch(() => null)
+        fetch('/api/teachers', { headers, credentials: 'include' }),
+        fetch('/api/students', { headers, credentials: 'include' }).catch(() => null)
       ]);
 
       if (teachersRes.ok) {
@@ -101,9 +106,10 @@ export const AdminTeachersManagement: React.FC = () => {
 
     try {
       setIsSubmitting(true);
-      const token = getMemoryToken();
+      const token = getAuthToken();
       const res = await fetch('/api/teachers', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -112,12 +118,17 @@ export const AdminTeachersManagement: React.FC = () => {
       });
       const json = await res.json();
       if (res.ok && json.success && json.data) {
-        setTeachers((prev) => [json.data, ...prev]);
-        alert(`Teacher account created for "${name}". They can now log in at /teacher with email "${email}".`);
+        setTeachers((prev) => {
+          const filtered = prev.filter(t => t.id !== json.data.id && t.email !== json.data.email);
+          return [json.data, ...filtered];
+        });
+        const msg = `Teacher account successfully created/updated for "${name}". Email: "${email}", Password: "${password}". They can immediately log in at /teacher.`;
+        setSuccessBanner(msg);
+        alert(msg);
         setIsModalOpen(false);
         setName('');
         setEmail('');
-        setPassword('teacher');
+        setPassword('Teacher@2026');
         fetchData();
       } else {
         alert(json.message || 'Failed to create teacher account');
@@ -135,9 +146,10 @@ export const AdminTeachersManagement: React.FC = () => {
       return;
     }
     try {
-      const token = getMemoryToken();
+      const token = getAuthToken();
       const res = await fetch(`/api/teachers/${id}`, {
         method: 'DELETE',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -208,6 +220,18 @@ export const AdminTeachersManagement: React.FC = () => {
           <Plus className="w-4 h-4 text-brand-yellow" /> Create Teacher Login
         </Button>
       </div>
+
+      {successBanner && (
+        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl flex items-center justify-between text-xs font-bold animate-in fade-in">
+          <span>{successBanner}</span>
+          <button
+            onClick={() => setSuccessBanner(null)}
+            className="text-emerald-700 hover:text-emerald-900 ml-4 font-black text-sm"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Add Teacher Modal */}
       {isModalOpen && (

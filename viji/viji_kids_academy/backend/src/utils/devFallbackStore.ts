@@ -64,6 +64,8 @@ export interface FallbackTeacher {
   userId?: string;
   name: string;
   email: string;
+  password?: string;
+  passwordHash?: string;
   phone: string;
   specialization: string;
   activeStudents: number;
@@ -247,7 +249,25 @@ export interface FallbackUploadedFile {
   imageUrl?: string;
   itemType?: 'DOCUMENT' | 'PRODUCT';
   badge?: string;
+  isPosted?: boolean;
   createdAt: string;
+}
+
+export interface FallbackDocumentDistribution {
+  id: string;
+  documentId: string;
+  documentTitle: string;
+  documentCategory: string;
+  teacherId: string;
+  teacherName: string;
+  targetType: 'ALL' | 'COURSE_GROUP' | 'INDIVIDUAL_STUDENTS';
+  courseId?: string | null;
+  courseTitle?: string | null;
+  studentIds: string[];
+  notes?: string | null;
+  allowDownload: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 class DevFallbackStore {
@@ -257,6 +277,7 @@ class DevFallbackStore {
   private fees: FallbackFee[] = [];
   private notices: FallbackNotice[] = [];
   private uploadedFiles: FallbackUploadedFile[] = [];
+  private documentDistributions: FallbackDocumentDistribution[] = [];
   private settings: FallbackSettings = {
     academyName: 'Vijis Kids Academy',
     whatsappNumber: '8220853392',
@@ -281,56 +302,21 @@ class DevFallbackStore {
     this.teachers = [
       {
         id: 'teacher-viji-01',
+        userId: 'user-teacher-001',
         name: 'Viji',
         email: 'viji@vijikidsacademy.com',
+        password: 'Teacher@2026',
         phone: '8220853392',
         specialization: 'Level 1 & 2 Phonics Specialist',
-        activeStudents: 12,
+        activeStudents: 0,
         status: 'ACTIVE',
         createdAt: new Date().toISOString()
       }
     ];
-    this.students = [
-      {
-        id: 'student-demo-001',
-        studentId: 'VKA-2026-001',
-        userId: 'user-stu-demo-01',
-        name: 'Joshwa aron',
-        email: 'joshwaaron18@gmail.com',
-        parentName: 'kumar',
-        parentId: null,
-        parentEmail: null,
-        parentPhone: '8148880318',
-        parentUserId: null,
-        age: '5 years',
-        phone: '8148880318',
-        level: 'LEVEL_1',
-        teacherAssigned: 'Viji',
-        feeStatus: 'PAID',
-        joinedDate: new Date().toISOString().split('T')[0],
-        createdAt: new Date().toISOString()
-      }
-    ];
+    this.students = [];
     this.classes = [];
     this.fees = [];
-    this.notices = [
-      {
-        id: 'notice-welcome-01',
-        title: 'Welcome to Jolly Phonics Interactive Term',
-        targetAudience: 'ALL',
-        content: 'All live classes for Level 1 and Level 2 are running as scheduled. Please check your timetable and ensure sound equipment is ready.',
-        date: new Date().toISOString().split('T')[0],
-        createdAt: new Date().toISOString(),
-      },
-      {
-        id: 'notice-parent-guideline-02',
-        title: 'Parent Guide: 10-Minute Daily Phonics Sound Blending',
-        targetAudience: 'PARENTS',
-        content: 'Parents are requested to spend 10 minutes every evening practicing digraph sounds (/sh/, /ch/, /th/) using the downloadable worksheets.',
-        date: new Date().toISOString().split('T')[0],
-        createdAt: new Date().toISOString(),
-      }
-    ];
+    this.notices = [];
     this.demoRequests = [];
     this.admissionRequests = [];
     this.masterclassRegistrations = [];
@@ -771,6 +757,24 @@ class DevFallbackStore {
       };
     }
 
+    // Check teachers
+    const teacher = this.teachers.find(
+      (t) => t.email.toLowerCase() === normalized || t.phone === raw
+    );
+    if (teacher) {
+      return {
+        id: teacher.userId || teacher.id,
+        email: teacher.email,
+        password: teacher.password || 'Teacher@2026',
+        passwordHash: teacher.passwordHash,
+        name: teacher.name,
+        role: 'TEACHER',
+        isActive: true,
+        avatar: null,
+        teacher: { id: teacher.id }
+      };
+    }
+
     return null;
   }
 
@@ -817,12 +821,18 @@ class DevFallbackStore {
       };
     });
   }
-  addTeacher(teacher: Omit<FallbackTeacher, 'id' | 'createdAt'>) {
+  addTeacher(teacher: Omit<FallbackTeacher, 'id' | 'createdAt'> & { id?: string; createdAt?: string }) {
     const item: FallbackTeacher = {
       ...teacher,
-      id: `teacher-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      createdAt: new Date().toISOString(),
+      id: teacher.id || `teacher-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      userId: teacher.userId || `user-teacher-${Date.now()}`,
+      createdAt: teacher.createdAt || new Date().toISOString(),
     };
+    const existingIdx = this.teachers.findIndex(t => t.email.toLowerCase() === item.email.toLowerCase());
+    if (existingIdx !== -1) {
+      this.teachers[existingIdx] = { ...this.teachers[existingIdx], ...item };
+      return this.teachers[existingIdx];
+    }
     this.teachers.unshift(item);
     return item;
   }
@@ -1198,6 +1208,55 @@ class DevFallbackStore {
     this.uploadedFiles = this.uploadedFiles.filter((f) => f.id !== id);
   }
 
+  // Document Distributions (Teacher assigning docs to selective students or groups)
+  getDocumentDistributions(filter?: { teacherId?: string; studentId?: string; documentId?: string; courseId?: string }) {
+    let list = [...this.documentDistributions];
+    if (filter?.teacherId) {
+      list = list.filter((d) => d.teacherId === filter.teacherId);
+    }
+    if (filter?.documentId) {
+      list = list.filter((d) => d.documentId === filter.documentId);
+    }
+    if (filter?.studentId) {
+      list = list.filter(
+        (d) =>
+          d.targetType === 'ALL' ||
+          (d.studentIds && d.studentIds.includes(filter.studentId!))
+      );
+    }
+    if (filter?.courseId) {
+      list = list.filter(
+        (d) =>
+          d.targetType === 'ALL' ||
+          d.courseId === filter.courseId ||
+          (d.studentIds && filter.studentId && d.studentIds.includes(filter.studentId))
+      );
+    }
+    return list;
+  }
+
+  addDocumentDistribution(
+    dist: Omit<FallbackDocumentDistribution, 'id' | 'createdAt' | 'updatedAt'> & {
+      id?: string;
+      createdAt?: string;
+      updatedAt?: string;
+    }
+  ): FallbackDocumentDistribution {
+    const item: FallbackDocumentDistribution = {
+      ...dist,
+      id: dist.id || `dist-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      allowDownload: false, // Strict: Web-view only!
+      createdAt: dist.createdAt || new Date().toISOString(),
+      updatedAt: dist.updatedAt || new Date().toISOString(),
+    };
+    this.documentDistributions.unshift(item);
+    return item;
+  }
+
+  deleteDocumentDistribution(id: string) {
+    this.documentDistributions = this.documentDistributions.filter((d) => d.id !== id);
+  }
+
   // Complete Dashboard Analytics Aggregation
   getDashboardAnalytics(timeRange = 'all') {
     const now = new Date();
@@ -1296,6 +1355,10 @@ class DevFallbackStore {
       teachersCount: this.teachers.length,
       classesCount: this.classes.length,
     };
+  }
+
+  public resetAllData() {
+    this.seedInitialData();
   }
 }
 

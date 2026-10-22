@@ -767,18 +767,86 @@ managementRouter.post('/teachers', authenticateToken, requireRole(['ADMIN', 'SUP
       return;
     }
 
-    const passwordHash = await bcrypt.hash(password || 'teacher123', 10);
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanName = name.trim();
+    const cleanPhone = phone ? String(phone).trim() : '8220853392';
+    const cleanSpec = specialization ? specialization.trim() : 'Level 1 Phonics Tutor';
+    const rawPass = password ? String(password).trim() : 'Teacher@2026';
+    const passwordHash = await bcrypt.hash(rawPass, 10);
 
+    // 1. Check if user already exists
+    let existingUser: any = null;
+    try {
+      existingUser = await prisma.user.findFirst({
+        where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+        include: { teacher: true }
+      });
+    } catch (e) {
+      console.warn('Prisma lookup failed, checking fallback mode:', e);
+    }
+
+    if (existingUser) {
+      if (existingUser.role === Role.TEACHER) {
+        // Update credentials and profile for existing teacher
+        const updated = await prisma.user.update({
+          where: { id: existingUser.id },
+          data: {
+            name: cleanName,
+            phone: cleanPhone,
+            passwordHash,
+            teacher: existingUser.teacher
+              ? { update: { specialization: cleanSpec, status: TeacherStatus.ACTIVE } }
+              : { create: { specialization: cleanSpec, status: TeacherStatus.ACTIVE } }
+          },
+          include: { teacher: true }
+        });
+
+        const { devFallbackStore } = await import('../utils/devFallbackStore');
+        devFallbackStore.addTeacher({
+          name: cleanName,
+          email: cleanEmail,
+          password: rawPass,
+          passwordHash,
+          phone: cleanPhone,
+          specialization: cleanSpec,
+          activeStudents: 0,
+          status: 'ACTIVE'
+        });
+
+        res.status(200).json({
+          success: true,
+          message: `Teacher credentials updated for "${cleanName}". Password has been refreshed.`,
+          data: {
+            id: updated.teacher?.id || updated.id,
+            name: updated.name,
+            email: updated.email,
+            phone: updated.phone,
+            specialization: updated.teacher?.specialization || cleanSpec,
+            activeStudents: 0,
+            status: 'ACTIVE'
+          }
+        });
+        return;
+      } else {
+        res.status(409).json({
+          success: false,
+          message: `An account with email "${cleanEmail}" already exists with role "${existingUser.role}". Please use a separate email address for educator login.`
+        });
+        return;
+      }
+    }
+
+    // 2. Create new teacher in database
     const newUser = await prisma.user.create({
       data: {
-        email: email.trim().toLowerCase(),
+        email: cleanEmail,
         passwordHash,
-        name: name.trim(),
+        name: cleanName,
         role: Role.TEACHER,
-        phone: phone || '8220853392',
+        phone: cleanPhone,
         teacher: {
           create: {
-            specialization: specialization || 'Level 1 Phonics Tutor',
+            specialization: cleanSpec,
             status: TeacherStatus.ACTIVE
           }
         }
@@ -788,8 +856,22 @@ managementRouter.post('/teachers', authenticateToken, requireRole(['ADMIN', 'SUP
       }
     });
 
+    // Also mirror to dev fallback store for zero-latency lookups
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    devFallbackStore.addTeacher({
+      name: cleanName,
+      email: cleanEmail,
+      password: rawPass,
+      passwordHash,
+      phone: cleanPhone,
+      specialization: cleanSpec,
+      activeStudents: 0,
+      status: 'ACTIVE'
+    });
+
     res.status(201).json({
       success: true,
+      message: `Teacher account created for "${cleanName}". They can now log in at /teacher/login with email "${cleanEmail}".`,
       data: {
         id: newUser.teacher!.id,
         name: newUser.name,
@@ -800,19 +882,30 @@ managementRouter.post('/teachers', authenticateToken, requireRole(['ADMIN', 'SUP
         status: 'ACTIVE'
       }
     });
-  } catch {
-    console.warn('Database query unavailable for adding teacher, saving in fallback store');
+  } catch (err: any) {
+    console.warn('Database query unavailable for adding teacher, saving in fallback store:', err?.message || err);
     const { devFallbackStore } = await import('../utils/devFallbackStore');
-    const { name, email, phone, specialization } = req.body;
+    const { name, email, phone, specialization, password } = req.body;
+    const cleanEmail = email ? email.trim().toLowerCase() : `teacher.${Date.now()}@vijiskids.com`;
+    const cleanName = name ? name.trim() : 'Educator';
+    const rawPass = password ? String(password).trim() : 'Teacher@2026';
+    const passwordHash = await bcrypt.hash(rawPass, 10);
+
     const newTeacher = devFallbackStore.addTeacher({
-      name: name ? name.trim() : 'Educator',
-      email: email ? email.trim().toLowerCase() : `teacher.${Date.now()}@vijiskids.com`,
+      name: cleanName,
+      email: cleanEmail,
+      password: rawPass,
+      passwordHash,
       phone: phone || '8220853392',
       specialization: specialization || 'Level 1 Phonics Tutor',
       activeStudents: 0,
       status: 'ACTIVE'
     });
-    res.status(201).json({ success: true, data: newTeacher });
+    res.status(201).json({
+      success: true,
+      message: `Teacher account created in local store for "${cleanName}".`,
+      data: newTeacher
+    });
   }
 });
 

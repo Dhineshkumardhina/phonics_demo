@@ -150,8 +150,9 @@ export const AdminClassesManagement: React.FC = () => {
 
       // Load teachers
       try {
-        const token = getMemoryToken();
+        const token = getMemoryToken() || localStorage.getItem('token') || localStorage.getItem('access_token');
         const tRes = await fetch('/api/teachers', {
+          credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
             ...(token ? { Authorization: `Bearer ${token}` } : {}),

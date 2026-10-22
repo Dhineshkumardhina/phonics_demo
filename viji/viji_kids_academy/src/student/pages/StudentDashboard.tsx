@@ -7,7 +7,11 @@ import {
   BookOpen,
   Globe,
   ArrowRight,
-  Bell
+  Bell,
+  FolderOpen,
+  Eye,
+  Lock,
+  MessageSquare
 } from 'lucide-react';
 import { useAuth } from '../../app/providers';
 import { getMemoryToken } from '../../api/client';
@@ -20,6 +24,11 @@ import {
   getLiveClassCountdown,
   getUserTimezone,
 } from '../../services/liveClassService';
+import {
+  SecureDocumentViewerModal,
+  type DocumentViewerTarget,
+} from '../../components/documents/SecureDocumentViewerModal';
+import type { StudentDocumentItem } from './StudentDocumentsPage';
 
 export const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -28,6 +37,9 @@ export const StudentDashboard: React.FC = () => {
   const [joiningId, setJoiningId] = useState<string | null>(null);
   const [notices, setNotices] = useState<any[]>([]);
   const [attendanceRate, setAttendanceRate] = useState<number>(100);
+  const [assignedDocs, setAssignedDocs] = useState<StudentDocumentItem[]>([]);
+  const [docsLoading, setDocsLoading] = useState(true);
+  const [activeViewerDoc, setActiveViewerDoc] = useState<DocumentViewerTarget | null>(null);
 
   const userTimezone = getUserTimezone();
   const isParent = user?.role === 'PARENT';
@@ -66,6 +78,67 @@ export const StudentDashboard: React.FC = () => {
         }
       })
       .catch(() => {});
+
+    fetch('/api/files/student/documents', {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      }
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data)) {
+          setAssignedDocs(json.data);
+        } else {
+          setAssignedDocs([
+            {
+              distributionId: 'dist-sample-1',
+              documentId: 'res-jolly-phonics-decodable-stories-99',
+              title: 'Jolly Phonics: Decodable Story Lines for Kids (Groups 1 - 7 Sounds)',
+              category: 'WORKSHEET',
+              mimeType: 'application/pdf',
+              teacherName: 'Teacher Viji',
+              notes: 'Please read the Group 1 and 2 story pages before our next live session.',
+              assignedAt: new Date().toISOString(),
+              allowDownload: false,
+              viewUrl: '/api/files/documents/view/res-jolly-phonics-decodable-stories-99',
+              description: 'Complete decodable stories for phonics learners covering all Jolly Phonics sound groups.',
+            },
+            {
+              distributionId: 'dist-sample-2',
+              documentId: 'res-jolly-phonics-long-vowel-sounds',
+              title: 'Jolly Phonics: Long Vowel Sounds & Alternate Spellings Guide',
+              category: 'STUDY_NOTE',
+              mimeType: 'application/pdf',
+              teacherName: 'Teacher Viji',
+              notes: 'Sound chart reference for vowel digraphs: ai, ee, igh, oa, oo.',
+              assignedAt: new Date(Date.now() - 86400000).toISOString(),
+              allowDownload: false,
+              viewUrl: '/api/files/documents/view/res-jolly-phonics-long-vowel-sounds',
+              description: 'Comprehensive 5-page reference chart covering long vowel sound spellings.',
+            },
+          ]);
+        }
+      })
+      .catch(() => {
+        setAssignedDocs([
+          {
+            distributionId: 'dist-sample-1',
+            documentId: 'res-jolly-phonics-decodable-stories-99',
+            title: 'Jolly Phonics: Decodable Story Lines for Kids (Groups 1 - 7 Sounds)',
+            category: 'WORKSHEET',
+            mimeType: 'application/pdf',
+            teacherName: 'Teacher Viji',
+            notes: 'Please read the Group 1 and 2 story pages before our next live session.',
+            assignedAt: new Date().toISOString(),
+            allowDownload: false,
+            viewUrl: '/api/files/documents/view/res-jolly-phonics-decodable-stories-99',
+            description: 'Complete decodable stories for phonics learners covering all Jolly Phonics sound groups.',
+          },
+        ]);
+      })
+      .finally(() => setDocsLoading(false));
   }, []);
 
   const activeClass = classes[0];
@@ -161,6 +234,110 @@ export const StudentDashboard: React.FC = () => {
           </Link>
         </div>
       )}
+
+      {/* Documents Sent by Teachers (Web View Only • No Download) */}
+      <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="p-2 rounded-xl bg-brand-yellow/20 text-brand-navy">
+                <FolderOpen className="w-5 h-5 text-brand-navy" />
+              </span>
+              <h3 className="font-extrabold text-slate-900 text-lg sm:text-xl">
+                Documents Sent by Your Teacher
+              </h3>
+            </div>
+            <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-[11px]">
+                <Lock className="w-3 h-3 text-amber-600" /> Web View Only • Downloads Disabled
+              </span>
+              <span className="text-slate-400">• Reading sheets, sound guides, and worksheets assigned for web study</span>
+            </p>
+          </div>
+          <Link
+            to="/student/documents"
+            className="text-xs font-bold text-brand-blue hover:text-brand-navy hover:underline inline-flex items-center gap-1 shrink-0"
+          >
+            <span>All Documents ({assignedDocs.length})</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {docsLoading ? (
+          <div className="p-8 text-center text-slate-400 text-xs">Loading study documents...</div>
+        ) : assignedDocs.length === 0 ? (
+          <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-slate-500 text-xs">
+            <BookOpen className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+            <p className="font-bold">No documents assigned yet</p>
+            <p className="text-slate-400 mt-0.5">Your teacher will assign reading guides during or after class.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {assignedDocs.slice(0, 3).map((doc) => (
+              <div
+                key={doc.distributionId || doc.documentId}
+                className="p-4 rounded-2xl border border-slate-200 hover:border-brand-blue/40 bg-gradient-to-b from-white to-slate-50/50 shadow-xs flex flex-col justify-between transition-all"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-brand-yellow/20 text-brand-navy">
+                      {doc.category || 'WORKSHEET'}
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400">
+                      {doc.assignedAt ? new Date(doc.assignedAt).toLocaleDateString() : 'Recent'}
+                    </span>
+                  </div>
+
+                  <h4 className="font-bold text-slate-900 text-sm line-clamp-2 leading-snug">
+                    {doc.title}
+                  </h4>
+
+                  {doc.notes && (
+                    <div className="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/60 text-[11px] text-amber-900 leading-relaxed">
+                      <p className="font-semibold text-amber-800 flex items-center gap-1 mb-0.5">
+                        <MessageSquare className="w-3 h-3 text-amber-700" />
+                        <span>Teacher Note:</span>
+                      </p>
+                      <p className="italic">{doc.notes}</p>
+                    </div>
+                  )}
+
+                  <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                    <User className="w-3 h-3 text-slate-400" />
+                    <span>Assigned by: <strong>{doc.teacherName || 'Academy Teacher'}</strong></span>
+                  </p>
+                </div>
+
+                {/* View Document in Web (STRICTLY NO DOWNLOAD BUTTON!) */}
+                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold text-amber-700 flex items-center gap-1">
+                    <Lock className="w-3 h-3 text-amber-600" /> Read Only
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveViewerDoc({
+                        id: doc.documentId,
+                        title: doc.title,
+                        category: doc.category,
+                        mimeType: doc.mimeType,
+                        viewUrl: doc.viewUrl,
+                        description: doc.description,
+                        teacherName: doc.teacherName,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-navy hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+                    title="View Document Securely in Web"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-brand-yellow" />
+                    <span>View in Web</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Today's / Upcoming Schedule */}
@@ -290,9 +467,40 @@ export const StudentDashboard: React.FC = () => {
                 <span className="text-lg font-extrabold text-emerald-700">{attendanceRate}% Present</span>
               </Link>
             </div>
+
+            {/* Quick Access to Documents */}
+            <Link
+              to="/student/documents"
+              className="block p-4 rounded-2xl bg-gradient-to-r from-brand-navy to-slate-900 text-white hover:shadow-md transition-all group mt-3"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-brand-yellow/20 border border-brand-yellow/30 flex items-center justify-center text-brand-yellow font-black shrink-0">
+                    <FolderOpen className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h5 className="text-xs font-extrabold text-white">Study Documents &amp; Practice Sheets</h5>
+                    <p className="text-[11px] text-slate-300">View notes &amp; reading booklets assigned by your teacher</p>
+                  </div>
+                </div>
+                <span className="p-2 rounded-xl bg-white/10 group-hover:bg-brand-yellow group-hover:text-brand-navy transition-colors text-white shrink-0">
+                  <ArrowRight className="w-4 h-4" />
+                </span>
+              </div>
+            </Link>
           </div>
         </div>
       </div>
+
+      {/* Secure Web Viewer Modal for Students */}
+      {activeViewerDoc && (
+        <SecureDocumentViewerModal
+          document={activeViewerDoc}
+          isOpen={Boolean(activeViewerDoc)}
+          onClose={() => setActiveViewerDoc(null)}
+          viewerName={user?.name || 'Student Learner'}
+        />
+      )}
     </div>
   );
 };

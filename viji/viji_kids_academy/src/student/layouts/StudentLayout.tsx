@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { 
   BookOpen, Calendar, CheckSquare, Bell, User, 
-  Menu, X, LogOut, FileText, Video
+  Menu, X, LogOut, FileText, Video, FolderOpen
 } from 'lucide-react';
 import { useAuth } from '../../app/providers';
 import { NotificationDropdown } from '../../components/notifications/NotificationDropdown';
 
 const navigation = [
   { name: 'My Dashboard', href: '/student', icon: BookOpen },
+  { name: 'Documents', href: '/student/documents', icon: FolderOpen },
   { name: 'Schedule', href: '/student/schedule', icon: Calendar },
   { name: 'Meetings', href: '/student/meetings', icon: Video },
   { name: 'Assignments', href: '/student/assignments', icon: FileText },

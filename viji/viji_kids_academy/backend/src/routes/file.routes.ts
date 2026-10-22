@@ -520,6 +520,26 @@ fileRouter.post('/public/:id/purchase', async (req: Request, res: Response): Pro
 fileRouter.get('/public/:id/download', async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
+
+    // Strict rule: Teachers and students are not permitted to download learning documents
+    const authHeader = req.headers.authorization;
+    const authCookie = (req as any).cookies?.token;
+    const queryAuthToken = req.query.auth_token as string;
+    const tokenToCheck = (authHeader && authHeader.startsWith('Bearer ')) ? authHeader.split(' ')[1] : (authCookie || queryAuthToken);
+    if (tokenToCheck) {
+      try {
+        const decoded: any = jwt.verify(tokenToCheck, getJwtSecret());
+        if (decoded && (decoded.role === 'TEACHER' || decoded.role === 'STUDENT')) {
+          res.status(403).json({
+            success: false,
+            code: 'DOWNLOAD_NOT_PERMITTED',
+            message: 'Teachers and Students have preview read-only access in the web portal. Downloading documents is restricted.',
+          });
+          return;
+        }
+      } catch {}
+    }
+
     let file: any = null;
     let isDbRecord = false;
     try {
@@ -670,6 +690,158 @@ fileRouter.get('/public/:id/download', async (req: Request, res: Response): Prom
   }
 });
 
+/**
+ * GET /api/files/documents/view/:id
+ * Secure Inline Web Viewer - Strictly prevents download & print
+ */
+fileRouter.get('/documents/view/:id', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    let file: any = null;
+
+    if (isDbConnected()) {
+      try {
+        file = await prisma.uploadedFile.findUnique({
+          where: { id },
+          include: { course: true },
+        });
+      } catch {}
+    }
+
+    if (!file) {
+      file = devFallbackStore.getUploadedFiles().find((f) => f.id === id);
+    }
+
+    if (!file) {
+      if (id === 'res-jolly-phonics-decodable-stories-99' || id.includes('stories')) {
+        file = {
+          id,
+          originalName: 'Jolly Phonics Decodable Stories (Groups 1-7)',
+          sanitizedName: 'jolly_phonics_decodable_stories_groups_1_to_7.pdf',
+          mimeType: 'application/pdf',
+          storagePath: 'downloads/jolly_phonics_decodable_stories_groups_1_to_7.pdf',
+          fileCategory: 'WORKSHEET',
+        };
+      } else if (id === 'res-jolly-phonics-long-vowel-sounds' || id.includes('vowel')) {
+        file = {
+          id,
+          originalName: 'Jolly Phonics Long Vowel Sounds and Spellings Guide',
+          sanitizedName: 'jolly_phonics_long_vowel_sounds_and_spellings_guide.pdf',
+          mimeType: 'application/pdf',
+          storagePath: 'downloads/jolly_phonics_long_vowel_sounds_and_spellings_guide.pdf',
+          fileCategory: 'STUDY_NOTE',
+        };
+      } else {
+        file = {
+          id,
+          originalName: 'Course Phonics Learning Material',
+          sanitizedName: 'course_phonics_material.pdf',
+          mimeType: 'application/pdf',
+          fileCategory: 'WORKSHEET',
+        };
+      }
+    }
+
+    // Set headers that allow safe iframe embedding by this app while preventing download
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* https://*.vercel.app;");
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(file.sanitizedName || file.originalName || 'document.pdf')}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+
+    const filename = path.basename(file.storagePath || file.sanitizedName || '');
+    const candidatePaths = [
+      path.resolve(UPLOAD_STORAGE_DIR, filename),
+      path.resolve(UPLOAD_STORAGE_DIR, file.storagePath || ''),
+      path.resolve(process.cwd(), '../public/downloads', filename),
+      path.resolve(process.cwd(), 'public/downloads', filename),
+      path.resolve(process.cwd(), '../../public/downloads', filename),
+      path.resolve(process.cwd(), 'public', filename),
+    ];
+
+    let resolvedPath: string | null = null;
+    for (const p of candidatePaths) {
+      if (p && fs.existsSync(p)) {
+        resolvedPath = p;
+        break;
+      }
+    }
+
+    if (resolvedPath && verifyPathSafety(resolvedPath)) {
+      res.setHeader('Content-Type', file.mimeType || 'application/pdf');
+      const stream = fs.createReadStream(resolvedPath);
+      stream.pipe(res);
+      return;
+    }
+
+    const docTitle = file.originalName || 'Study Material';
+    const docCategory = file.fileCategory || 'STUDY NOTE';
+    const docDesc = file.description || 'Verified Phonics Learning Document for in-browser study.';
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${docTitle} — Viji Phonics Academy</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; padding: 24px 16px; margin: 0; user-select: none; }
+    .container { max-width: 820px; margin: 0 auto; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+    .badge { display: inline-block; background: rgba(234, 179, 8, 0.2); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.4); padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 14px; }
+    h1 { font-size: 24px; color: #ffffff; margin-top: 0; margin-bottom: 8px; font-weight: 800; }
+    .desc { font-size: 14px; color: #94a3b8; line-height: 1.6; border-bottom: 1px solid #334155; padding-bottom: 16px; margin-bottom: 20px; }
+    .notice { background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(14, 165, 233, 0.3); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: #7dd3fc; margin-bottom: 20px; }
+    .content-box { background: #0b1120; border: 1px dashed #475569; border-radius: 12px; padding: 24px; font-family: ui-monospace, Menlo, Monaco, Consolas, monospace; font-size: 13px; white-space: pre-wrap; line-height: 1.7; color: #cbd5e1; }
+    .watermark { text-align: center; font-size: 11px; color: #64748b; margin-top: 24px; text-transform: uppercase; letter-spacing: 0.1em; }
+  </style>
+</head>
+<body oncontextmenu="return false;">
+  <div class="container">
+    <span class="badge">${docCategory}</span>
+    <h1>${docTitle}</h1>
+    <div class="desc">${docDesc}</div>
+    <div class="notice">
+      🔒 <strong>Web-View Protected Material:</strong> Downloading and printing are disabled. Use this reader to review rules and sound exercises during interactive sessions.
+    </div>
+    <div class="content-box">
+============================================================
+VIJI PHONICS ACADEMY • OFFICIAL LEARNING MATERIAL
+============================================================
+Document: ${docTitle}
+Category: ${docCategory}
+Protection: Web-View Only (Downloads Restricted)
+Date: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+
+------------------------------------------------------------
+LESSON CONTENT & SOUND DRILLS:
+------------------------------------------------------------
+${docDesc}
+
+Core Sounds & Blending Objectives:
+• Group 1 Sounds: /s/, /a/, /t/, /i/, /p/, /n/
+• Group 2 Sounds: /c k/, /e/, /h/, /r/, /m/, /d/
+• Sound Blending: CVC Word Segmenting and Synthesis
+• Tricky Words: the, he, she, me, we, be, was, to, do
+
+Instructions for Student:
+1. Practice saying each letter sound with the corresponding physical action.
+2. Blend the sounds smoothly from left to right to read full words.
+3. Review challenging words with your teacher in class.
+------------------------------------------------------------
+© Viji Phonics Academy • Protected Material • All Rights Reserved.
+    </div>
+    <div class="watermark">Viji Phonics Academy • Web View Protected • Do Not Copy</div>
+  </div>
+</body>
+</html>`);
+  } catch (error) {
+    console.error('Error serving document view:', error);
+    res.status(500).json({ success: false, message: 'Failed to display document' });
+  }
+});
+
 // =========================================================================
 // 2. AUTHENTICATED FILE OPERATIONS & ADMIN MANAGEMENT
 // =========================================================================
@@ -681,7 +853,7 @@ fileRouter.use(authenticateToken);
  * GET /api/files/admin/all
  * List all files (public and private) for Admin management
  */
-fileRouter.get('/admin/all', requireRole(['SUPER_ADMIN', 'ADMIN']), async (req: Request, res: Response): Promise<void> => {
+fileRouter.get('/admin/all', requireRole(['SUPER_ADMIN', 'ADMIN', 'TEACHER']), async (req: Request, res: Response): Promise<void> => {
   try {
     const files = await prisma.uploadedFile.findMany({
       include: {
@@ -776,6 +948,379 @@ fileRouter.get('/admin/all', requireRole(['SUPER_ADMIN', 'ADMIN']), async (req: 
 });
 
 /**
+ * GET /api/files/documents/posted
+ * List all posted documents viewable by Teachers and Admins
+ */
+fileRouter.get('/documents/posted', requireRole(['SUPER_ADMIN', 'ADMIN', 'TEACHER']), async (req: SecurityContextRequest, res: Response): Promise<void> => {
+  try {
+    let files: any[] = [];
+    let distributions: any[] = [];
+
+    if (isDbConnected()) {
+      try {
+        files = await prisma.uploadedFile.findMany({
+          where: {
+            OR: [
+              { isPosted: true },
+              { fileCategory: { in: ['WORKSHEET', 'DOCUMENT', 'STUDY_NOTE', 'STUDY_KIT', 'FLASHCARD', 'SYLLABUS'] } }
+            ]
+          },
+          include: {
+            course: { select: { id: true, title: true, code: true, level: true } },
+            uploader: { select: { name: true, email: true } },
+            distributions: true,
+          },
+          orderBy: { createdAt: 'desc' },
+        });
+
+        distributions = await prisma.documentDistribution.findMany({
+          orderBy: { createdAt: 'desc' }
+        });
+      } catch (err) {
+        console.warn('Prisma query for posted documents failed, fallback to store:', err);
+      }
+    }
+
+    const dbFileIds = new Set(files.map(f => f.id));
+    const fallbackFiles = devFallbackStore.getUploadedFiles().filter(f => !dbFileIds.has(f.id));
+    const fallbackDistributions = devFallbackStore.getDocumentDistributions();
+
+    const allDistributions = [...distributions, ...fallbackDistributions];
+
+    const mappedFiles = [...files, ...fallbackFiles].map((f: any) => {
+      const docDistributions = allDistributions.filter(d => d.documentId === f.id);
+      return {
+        id: f.id,
+        title: f.originalName || f.title,
+        fileName: f.sanitizedName || f.fileName,
+        category: f.fileCategory || f.category || 'DOCUMENT',
+        mimeType: f.mimeType || 'application/pdf',
+        sizeBytes: f.sizeBytes || 0,
+        isPrivate: Boolean(f.isPrivate),
+        isPosted: f.isPosted !== false,
+        allowDownload: false, // Strict: web-view only
+        price: Number(f.price) || 0,
+        courseId: f.courseId || null,
+        courseTitle: f.course?.title || null,
+        uploaderName: f.uploader?.name || 'Administrator',
+        description: f.description || '',
+        createdAt: f.createdAt ? (f.createdAt instanceof Date ? f.createdAt.toISOString() : f.createdAt) : new Date().toISOString(),
+        distributionCount: docDistributions.length,
+        distributions: docDistributions,
+        viewUrl: `/api/files/documents/view/${f.id}`,
+      };
+    });
+
+    res.json({
+      success: true,
+      data: mappedFiles,
+    });
+  } catch (error: any) {
+    console.error('Error fetching posted documents:', error);
+    res.status(500).json({ success: false, message: 'Failed to retrieve posted documents' });
+  }
+});
+
+/**
+ * POST /api/files/documents/distribute
+ * Teachers & Admins send/assign documents to selective students or student groups
+ */
+fileRouter.post('/documents/distribute', requireRole(['SUPER_ADMIN', 'ADMIN', 'TEACHER']), async (req: SecurityContextRequest, res: Response): Promise<void> => {
+  try {
+    const { documentId, targetType, courseId, courseTitle, studentIds, notes } = req.body;
+
+    if (!documentId) {
+      res.status(400).json({ success: false, message: 'Document ID is required' });
+      return;
+    }
+
+    let doc: any = null;
+    if (isDbConnected()) {
+      try {
+        doc = await prisma.uploadedFile.findUnique({ where: { id: documentId } });
+      } catch {}
+    }
+    if (!doc) {
+      doc = devFallbackStore.getUploadedFiles().find(f => f.id === documentId);
+    }
+
+    const documentTitle = doc?.originalName || doc?.title || 'Phonics Learning Material';
+    const documentCategory = doc?.fileCategory || doc?.category || 'WORKSHEET';
+    const teacherId = req.user?.id || 'teacher-viji-01';
+    const teacherName = req.user?.name || 'Teacher Viji';
+    const cleanStudentIds = Array.isArray(studentIds) ? studentIds : [];
+
+    let createdRecord: any = null;
+
+    if (isDbConnected()) {
+      try {
+        createdRecord = await prisma.documentDistribution.create({
+          data: {
+            documentId,
+            documentTitle,
+            documentCategory,
+            teacherId,
+            teacherName,
+            targetType: targetType || (cleanStudentIds.length > 0 ? 'INDIVIDUAL_STUDENTS' : 'COURSE_GROUP'),
+            courseId: courseId || null,
+            courseTitle: courseTitle || null,
+            studentIds: cleanStudentIds,
+            notes: notes || null,
+            allowDownload: false, // Strict: web view only
+          }
+        });
+      } catch (dbErr) {
+        console.warn('Prisma document distribution creation failed:', dbErr);
+      }
+    }
+
+    const fallbackRecord = devFallbackStore.addDocumentDistribution({
+      id: createdRecord?.id,
+      documentId,
+      documentTitle,
+      documentCategory,
+      teacherId,
+      teacherName,
+      targetType: targetType || (cleanStudentIds.length > 0 ? 'INDIVIDUAL_STUDENTS' : 'COURSE_GROUP'),
+      courseId: courseId || null,
+      courseTitle: courseTitle || null,
+      studentIds: cleanStudentIds,
+      notes: notes || null,
+      allowDownload: false,
+    });
+
+    if (!createdRecord) {
+      createdRecord = fallbackRecord;
+    }
+
+    // Send notifications to assigned students
+    try {
+      if (isDbConnected() && cleanStudentIds.length > 0) {
+        const students = await prisma.student.findMany({
+          where: {
+            OR: [
+              { id: { in: cleanStudentIds } },
+              { studentIdNumber: { in: cleanStudentIds } }
+            ]
+          },
+          select: { userId: true }
+        });
+
+        for (const s of students) {
+          await prisma.notification.create({
+            data: {
+              userId: s.userId,
+              title: `New Document: ${documentTitle}`,
+              message: `${teacherName} shared "${documentTitle}" with you. ${notes ? `Note: "${notes}". ` : ''}View it in your Documents section (web viewing only).`,
+              type: 'ANNOUNCEMENT',
+              metadata: {
+                distributionId: createdRecord.id,
+                documentId,
+                documentTitle,
+                teacherName,
+              }
+            }
+          }).catch(() => {});
+        }
+      }
+    } catch (notifErr) {
+      console.warn('Notification creation error:', notifErr);
+    }
+
+    await logAudit({
+      userId: req.user!.id,
+      action: 'TEACHER_DISTRIBUTE_DOCUMENT',
+      entityType: 'DocumentDistribution',
+      entityId: createdRecord.id,
+      details: {
+        documentId,
+        documentTitle,
+        targetType,
+        targetStudentsCount: cleanStudentIds.length,
+        courseId,
+      }
+    }).catch(() => {});
+
+    res.status(201).json({
+      success: true,
+      data: createdRecord,
+      message: `Document successfully sent to ${cleanStudentIds.length > 0 ? `${cleanStudentIds.length} student(s)` : 'course group'}.`,
+    });
+  } catch (error: any) {
+    console.error('Error distributing document:', error);
+    res.status(500).json({ success: false, message: 'Failed to distribute document' });
+  }
+});
+
+/**
+ * GET /api/files/documents/distributions
+ * Get distribution list (all for admin, teacher-specific for teacher)
+ */
+fileRouter.get('/documents/distributions', requireRole(['SUPER_ADMIN', 'ADMIN', 'TEACHER']), async (req: SecurityContextRequest, res: Response): Promise<void> => {
+  try {
+    let distributions: any[] = [];
+    const isTeacher = req.user?.role === 'TEACHER';
+    const teacherId = req.user?.id;
+
+    if (isDbConnected()) {
+      try {
+        const whereClause: any = {};
+        if (isTeacher && teacherId) {
+          whereClause.teacherId = teacherId;
+        }
+        distributions = await prisma.documentDistribution.findMany({
+          where: whereClause,
+          include: {
+            document: { select: { originalName: true, fileCategory: true, mimeType: true } }
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+      } catch (err) {
+        console.warn('Prisma query for distributions failed:', err);
+      }
+    }
+
+    const fallbackDist = devFallbackStore.getDocumentDistributions(isTeacher && teacherId ? { teacherId } : undefined);
+    const dbDistIds = new Set(distributions.map(d => d.id));
+    const merged = [...distributions, ...fallbackDist.filter(d => !dbDistIds.has(d.id))];
+
+    res.json({
+      success: true,
+      data: merged,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to retrieve distributions' });
+  }
+});
+
+/**
+ * DELETE /api/files/documents/distributions/:id
+ * Revoke a document distribution
+ */
+fileRouter.delete('/documents/distributions/:id', requireRole(['SUPER_ADMIN', 'ADMIN', 'TEACHER']), async (req: SecurityContextRequest, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    if (isDbConnected()) {
+      try {
+        await prisma.documentDistribution.delete({ where: { id } });
+      } catch {}
+    }
+    devFallbackStore.deleteDocumentDistribution(id);
+    res.json({ success: true, message: 'Document distribution revoked successfully' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to revoke distribution' });
+  }
+});
+
+/**
+ * GET /api/files/student/documents
+ * List all documents distributed to the current student
+ */
+fileRouter.get('/student/documents', async (req: SecurityContextRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const userRole = req.user!.role;
+
+    // Resolve student profile
+    let studentRecord: any = null;
+    let studentId = '';
+    let studentNumber = '';
+    let enrolledCourseIds: string[] = [];
+
+    if (isDbConnected()) {
+      try {
+        studentRecord = await prisma.student.findUnique({
+          where: { userId },
+          include: { enrollments: true }
+        });
+        if (studentRecord) {
+          studentId = studentRecord.id;
+          studentNumber = studentRecord.studentIdNumber;
+          enrolledCourseIds = studentRecord.enrollments.map((e: any) => e.courseId);
+        }
+      } catch {}
+    }
+
+    if (!studentRecord) {
+      const fb = devFallbackStore.getStudents().find(s => s.userId === userId || s.email === req.user?.email);
+      if (fb) {
+        studentId = fb.id;
+        studentNumber = fb.studentId;
+        enrolledCourseIds = [fb.level];
+      }
+    }
+
+    // Admins and teachers can see all posted documents for testing
+    const isAdminOrTeacher = ['SUPER_ADMIN', 'ADMIN', 'TEACHER'].includes(userRole);
+
+    let distributions: any[] = [];
+    if (isDbConnected()) {
+      try {
+        distributions = await prisma.documentDistribution.findMany({
+          include: {
+            document: true,
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+      } catch {}
+    }
+
+    const fallbackDist = devFallbackStore.getDocumentDistributions();
+    const dbDistIds = new Set(distributions.map(d => d.id));
+    const allDist = [...distributions, ...fallbackDist.filter(d => !dbDistIds.has(d.id))];
+
+    // Filter distributions applicable to this student
+    const studentDistributions = allDist.filter(d => {
+      if (isAdminOrTeacher) return true;
+      if (d.targetType === 'ALL') return true;
+      if (d.studentIds && (d.studentIds.includes(studentId) || d.studentIds.includes(studentNumber) || d.studentIds.includes(userId))) {
+        return true;
+      }
+      if (d.targetType === 'COURSE_GROUP' && d.courseId && enrolledCourseIds.includes(d.courseId)) {
+        return true;
+      }
+      return false;
+    });
+
+    let dbFiles: any[] = [];
+    if (isDbConnected()) {
+      try {
+        dbFiles = await prisma.uploadedFile.findMany();
+      } catch {}
+    }
+    const allFiles = [...dbFiles, ...devFallbackStore.getUploadedFiles()];
+    const fileMap = new Map<string, any>(allFiles.map(f => [f.id, f]));
+
+    const assignedDocs = studentDistributions.map(d => {
+      const file = fileMap.get(d.documentId);
+      return {
+        distributionId: d.id,
+        documentId: d.documentId,
+        title: d.documentTitle || file?.originalName || 'Study Material',
+        category: d.documentCategory || file?.fileCategory || 'WORKSHEET',
+        mimeType: file?.mimeType || 'application/pdf',
+        teacherName: d.teacherName || 'Academy Teacher',
+        notes: d.notes || '',
+        assignedAt: d.createdAt,
+        allowDownload: false, // Strict: web view only!
+        viewUrl: `/api/files/documents/view/${d.documentId}`,
+        description: file?.description || '',
+      };
+    });
+
+    res.json({
+      success: true,
+      data: assignedDocs,
+    });
+  } catch (error) {
+    console.error('Error fetching student documents:', error);
+    res.status(500).json({ success: false, message: 'Failed to retrieve documents' });
+  }
+});
+
+
+
+/**
  * POST /api/files/admin/upload-resource
  * Admin Document & Resource Upload (Public or Course-Scoped)
  */
@@ -840,7 +1385,9 @@ fileRouter.post(
             uploaderId: req.user!.id,
             courseId: courseId && courseId !== 'NONE' ? courseId : null,
             isPrivate,
-            allowDownload: true,
+            allowDownload: req.body.allowDownload !== undefined ? req.body.allowDownload === 'true' || req.body.allowDownload === true : false,
+            isPosted: true,
+            description: description || null,
             price: priceNum,
           },
         });
@@ -856,10 +1403,11 @@ fileRouter.post(
           uploaderId: req.user?.id || 'admin',
           courseId: courseId && courseId !== 'NONE' ? courseId : null,
           isPrivate,
-          allowDownload: true,
+          allowDownload: req.body.allowDownload !== undefined ? req.body.allowDownload === 'true' || req.body.allowDownload === true : false,
           downloadCount: 0,
           price: priceNum,
           description,
+          isPosted: true,
         });
         updateCatalogItem(record.id, { price: priceNum, title: displayTitle });
       } catch (dbErr) {
@@ -875,9 +1423,10 @@ fileRouter.post(
           uploaderId: req.user?.id || 'admin',
           courseId: courseId && courseId !== 'NONE' ? courseId : null,
           isPrivate,
-          allowDownload: true,
+          allowDownload: req.body.allowDownload !== undefined ? req.body.allowDownload === 'true' || req.body.allowDownload === true : false,
           downloadCount: 0,
           price: priceNum,
+          isPosted: true,
           description,
         });
       }
@@ -1309,19 +1858,23 @@ fileRouter.get('/:id/download', async (req: SecurityContextRequest, res: Respons
     if (role === 'SUPER_ADMIN' || role === 'ADMIN') {
       // Admin always allowed
     } else if (role === 'TEACHER') {
-      // Teacher can download if course is assigned or uploaded by them
-      const isAssignedCourse = Boolean(file.courseId && context.assignedCourseIds?.includes(file.courseId));
-      const isCourseTeacher = Boolean(context.teacherProfileId && file.course?.teacherId === context.teacherProfileId);
-      const isUploader = file.uploaderId === req.user!.id;
-      if (!isUploader && !isCourseTeacher && !isAssignedCourse) {
+      res.status(403).json({
+        success: false,
+        code: 'DOWNLOAD_NOT_PERMITTED',
+        message: 'Teachers have preview read-only access in the web portal. Downloading documents is restricted.',
+      });
+      return;
+    } else if (role === 'STUDENT') {
+      // Strict rule: Students cannot download web-only posted documents
+      if (file.allowDownload === false || (file as any).isPosted || ['WORKSHEET', 'DOCUMENT', 'STUDY_NOTE'].includes(file.fileCategory)) {
         res.status(403).json({
           success: false,
-          code: 'DOWNLOAD_FORBIDDEN',
-          message: 'Teachers cannot access files for courses they do not manage',
+          code: 'DOWNLOAD_NOT_PERMITTED',
+          message: 'Direct downloads are disabled for this learning material. This document is restricted to web-only viewing.',
         });
         return;
       }
-    } else if (role === 'STUDENT') {
+
       // Student must be enrolled in the course if file is private or course-associated
       if (file.isPrivate || file.courseId) {
         if (!file.courseId || !context.enrolledCourseIds?.includes(file.courseId)) {

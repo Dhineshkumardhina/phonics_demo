@@ -66,6 +66,7 @@ const StudentAssignments = lazy(() => import('./student/pages/StudentSubPages').
 const StudentAttendance = lazy(() => import('./student/pages/StudentSubPages').then(m => ({ default: m.StudentAttendance })));
 const StudentNotices = lazy(() => import('./student/pages/StudentSubPages').then(m => ({ default: m.StudentNotices })));
 const StudentProfile = lazy(() => import('./student/pages/StudentSubPages').then(m => ({ default: m.StudentProfile })));
+const StudentDocumentsPage = lazy(() => import('./student/pages/StudentDocumentsPage').then(m => ({ default: m.StudentDocumentsPage })));
 
 // Placeholder
 const PortalPlaceholder = lazy(() => import('./components/PortalPlaceholder').then(m => ({ default: m.PortalPlaceholder })));
@@ -360,6 +361,10 @@ function App() {
             }>
               <Route index element={<Navigate to="/student/dashboard" replace />} />
               <Route path="dashboard" element={<StudentDashboard />} />
+              <Route path="documents" element={<StudentDocumentsPage />} />
+              <Route path="study-materials" element={<Navigate to="/student/documents" replace />} />
+              <Route path="notes" element={<Navigate to="/student/documents" replace />} />
+              <Route path="worksheets" element={<Navigate to="/student/documents" replace />} />
               <Route path="schedule" element={<StudentSchedule />} />
               <Route path="classes" element={<Navigate to="/student/schedule" replace />} />
               <Route path="class-schedule" element={<Navigate to="/student/schedule" replace />} />

@@ -154,6 +154,30 @@ export const PublicProductsPage: React.FC = () => {
     loadItems();
   }, [loadItems]);
 
+  // Prevent background scroll and allow Escape key to exit any open modal
+  useEffect(() => {
+    if (selectedPreviewItem || buyModalItem || isCheckingOutCart || isCartOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedPreviewItem(null);
+        setBuyModalItem(null);
+        setIsCheckingOutCart(false);
+        setIsCartOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedPreviewItem, buyModalItem, isCheckingOutCart, isCartOpen]);
+
   // Filter items into Documents & Study Notes
   const documents = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -610,7 +634,15 @@ export const PublicProductsPage: React.FC = () => {
       {/* 3. Buying & Delivery Address Modal */}
       <AnimatePresence>
         {(buyModalItem || isCheckingOutCart) && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !isProceeding) {
+                setBuyModalItem(null);
+                setIsCheckingOutCart(false);
+              }
+            }}
+          >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -624,9 +656,10 @@ export const PublicProductsPage: React.FC = () => {
                   setBuyModalItem(null);
                   setIsCheckingOutCart(false);
                 }}
-                className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                aria-label="Exit checkout"
+                className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5 stroke-[2.5]" />
               </button>
 
               {/* Header */}
@@ -757,20 +790,30 @@ export const PublicProductsPage: React.FC = () => {
                 </div>
 
                 {/* Submit / Proceed to Payment Button */}
-                <div className="pt-2">
+                <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBuyModalItem(null);
+                      setIsCheckingOutCart(false);
+                    }}
+                    className="order-last sm:order-first px-5 py-3.5 rounded-2xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-extrabold text-sm transition-colors cursor-pointer text-center shrink-0"
+                  >
+                    Cancel / Exit
+                  </button>
                   <button
                     type="submit"
                     disabled={isProceeding}
-                    className="w-full py-3.5 px-6 rounded-2xl bg-brand-navy hover:bg-slate-900 text-brand-yellow font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-xl hover:scale-[1.01] cursor-pointer"
+                    className="flex-1 py-3.5 px-6 rounded-2xl bg-brand-navy hover:bg-slate-900 text-brand-yellow font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-xl hover:scale-[1.01] cursor-pointer"
                   >
                     <CreditCard className="w-5 h-5 text-brand-yellow" />
                     {isProceeding ? 'Connecting to Payment Format...' : 'Proceed to Payment Format'}
                     <ArrowRight className="w-4 h-4 text-brand-yellow" />
                   </button>
-                  <p className="text-[11px] text-center text-slate-400 font-medium mt-2">
-                    Official payment methods supported: UPI (GPay, PhonePe, Paytm, QR) &amp; Bank Transfer
-                  </p>
                 </div>
+                <p className="text-[11px] text-center text-slate-400 font-medium mt-2">
+                  Official payment methods supported: UPI (GPay, PhonePe, Paytm, QR) &amp; Bank Transfer
+                </p>
               </form>
             </motion.div>
           </div>
@@ -780,19 +823,28 @@ export const PublicProductsPage: React.FC = () => {
       {/* 4. Preview Item Modal */}
       <AnimatePresence>
         {selectedPreviewItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setSelectedPreviewItem(null);
+              }
+            }}
+          >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative overflow-hidden"
+              className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative my-8"
             >
+              {/* Floating Top-Right Exit Button */}
               <button
                 type="button"
                 onClick={() => setSelectedPreviewItem(null)}
-                className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                aria-label="Exit preview"
+                className="absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-slate-950 shadow-lg border border-slate-200 flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5 stroke-[2.5]" />
               </button>
 
               <div className="space-y-4">
@@ -825,7 +877,16 @@ export const PublicProductsPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-slate-200 flex gap-3">
+                <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPreviewItem(null)}
+                    className="order-last sm:order-first px-5 py-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                  >
+                    <X className="w-4 h-4 text-slate-500" />
+                    Close / Exit
+                  </button>
+
                   {selectedPreviewItem.price && selectedPreviewItem.price > 0 ? (
                     <div className="flex-1 flex gap-2">
                       <button

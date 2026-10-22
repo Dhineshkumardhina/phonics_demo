@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card } from '../../components/ui/Card';
-import { Bell, Search, Calendar, Sparkles, MessageCircle } from 'lucide-react';
+import { Bell, Search, Calendar, MessageCircle } from 'lucide-react';
 import { getMemoryToken } from '../../api/client';
 
 interface NoticeItem {
@@ -110,7 +110,7 @@ export const ParentNotices: React.FC = () => {
               <Card.Content className="p-6 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200 flex items-center gap-1.5">
-                    <Sparkles className="w-3 h-3 text-purple-500" />
+                    <Bell className="w-3 h-3 text-purple-500" />
                     {n.targetAudience === 'ALL'
                       ? 'All Academy Members'
                       : n.targetAudience === 'PARENTS'

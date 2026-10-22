@@ -111,8 +111,9 @@ export const AdminStudentsManagement: React.FC = () => {
 
   const fetchTeachers = async () => {
     try {
-      const token = getMemoryToken();
+      const token = getMemoryToken() || localStorage.getItem('token') || localStorage.getItem('access_token');
       const res = await fetch('/api/teachers', {
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})

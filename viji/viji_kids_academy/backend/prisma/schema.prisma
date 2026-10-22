@@ -401,12 +401,15 @@ model UploadedFile {
   allowDownload Boolean  @default(true) @map("allow_download")
   downloadCount Int      @default(0) @map("download_count")
   price         Decimal  @default(0.00) @map("price") @db.Decimal(10, 2)
+  isPosted      Boolean  @default(true) @map("is_posted")
+  description   String?
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   // Relations
   assignmentAttachments AssignmentAttachment[]
   submissionAttachments SubmissionAttachment[]
+  distributions         DocumentDistribution[]
 
   @@index([courseId])
   @@index([lessonId])
@@ -414,7 +417,33 @@ model UploadedFile {
   @@index([submissionId])
   @@index([uploaderId])
   @@index([fileCategory])
+  @@index([isPosted])
   @@map("uploaded_files")
+}
+
+/// Document distribution/sharing from teachers or admin to selective students or groups
+model DocumentDistribution {
+  id               String        @id @default(uuid())
+  documentId       String        @map("document_id")
+  document         UploadedFile? @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentTitle    String        @map("document_title")
+  documentCategory String        @default("WORKSHEET") @map("document_category")
+  teacherId        String        @map("teacher_id")
+  teacherName      String        @map("teacher_name")
+  targetType       String        @default("INDIVIDUAL_STUDENTS") @map("target_type") // ALL, COURSE_GROUP, INDIVIDUAL_STUDENTS
+  courseId         String?       @map("course_id")
+  courseTitle      String?       @map("course_title")
+  studentIds       String[]      @default([]) @map("student_ids")
+  notes            String?
+  allowDownload    Boolean       @default(false) @map("allow_download")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  @@index([teacherId])
+  @@index([documentId])
+  @@index([courseId])
+  @@index([createdAt])
+  @@map("document_distributions")
 }
 
 /// Enrollment connecting Student to Course

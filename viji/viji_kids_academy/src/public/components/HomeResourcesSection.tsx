@@ -46,18 +46,6 @@ export const HomeResourcesSection: React.FC = () => {
     }
   });
 
-  // Prevent background scroll and stacking glitches when modal is open
-  useEffect(() => {
-    if (previewItem || checkoutItem) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [previewItem, checkoutItem]);
-
   // Checkout modal form states
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
@@ -73,6 +61,30 @@ export const HomeResourcesSection: React.FC = () => {
   const [userUtr, setUserUtr] = useState('');
   const [utrError, setUtrError] = useState('');
   const [justReturnedFromUpi, setJustReturnedFromUpi] = useState(false);
+
+  // Prevent background scroll and allow Escape key to exit modals
+  useEffect(() => {
+    if (previewItem || checkoutItem) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (!isProcessingPayment) {
+          setPreviewItem(null);
+          setCheckoutItem(null);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [previewItem, checkoutItem, isProcessingPayment]);
 
   const loadResources = useCallback(async () => {
     try {
@@ -1147,7 +1159,7 @@ export const HomeResourcesSection: React.FC = () => {
                   onClick={() => setPreviewItem(null)}
                   className="px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
                 >
-                  Close
+                  Close / Exit
                 </button>
 
                 {(previewItem.price || 0) > 0 && !unlockedTokens[previewItem.id] ? (
