@@ -1351,7 +1351,7 @@ fileRouter.post(
         return;
       }
 
-      const { title, category, courseId, isPublic, description, price } = req.body;
+      const { title, category, courseId, isPublic, description, price, imageUrl } = req.body;
 
       const fileCategory = category || 'WORKSHEET';
       const isPrivate = isPublic === 'false' || isPublic === false;
@@ -1407,6 +1407,7 @@ fileRouter.post(
           downloadCount: 0,
           price: priceNum,
           description,
+          imageUrl: imageUrl || '/images/phonics-kids-bg.webp',
           isPosted: true,
         });
         updateCatalogItem(record.id, { price: priceNum, title: displayTitle });
@@ -1426,6 +1427,7 @@ fileRouter.post(
           allowDownload: req.body.allowDownload !== undefined ? req.body.allowDownload === 'true' || req.body.allowDownload === true : false,
           downloadCount: 0,
           price: priceNum,
+          imageUrl: imageUrl || '/images/phonics-kids-bg.webp',
           isPosted: true,
           description,
         });
@@ -1459,7 +1461,7 @@ fileRouter.post(
  */
 fileRouter.post('/admin/create-note', requireRole(['SUPER_ADMIN', 'ADMIN']), async (req: SecurityContextRequest, res: Response): Promise<void> => {
   try {
-    const { title, content, category, courseId, isPublic, price } = req.body;
+    const { title, content, category, courseId, isPublic, price, imageUrl } = req.body;
 
     if (!title || !content) {
       res.status(400).json({ success: false, message: 'Title and content are required for study notes' });
@@ -1512,6 +1514,7 @@ fileRouter.post('/admin/create-note', requireRole(['SUPER_ADMIN', 'ADMIN']), asy
         allowDownload: true,
         downloadCount: 0,
         price: priceNum,
+        imageUrl: imageUrl || '/images/about.webp',
       });
       updateCatalogItem(record.id, { price: priceNum, title: noteTitle });
     } catch (dbErr) {
@@ -1530,6 +1533,7 @@ fileRouter.post('/admin/create-note', requireRole(['SUPER_ADMIN', 'ADMIN']), asy
         allowDownload: true,
         downloadCount: 0,
         price: priceNum,
+        imageUrl: imageUrl || '/images/about.webp',
       });
     }
 
@@ -1551,6 +1555,103 @@ fileRouter.post('/admin/create-note', requireRole(['SUPER_ADMIN', 'ADMIN']), asy
   } catch (error: any) {
     console.error('Error creating note resource:', error);
     res.status(500).json({ success: false, message: error.message || 'Failed to create note' });
+  }
+});
+
+/**
+ * POST /api/files/admin/upload-image
+ * Upload cover image for notes and documents
+ */
+fileRouter.post(
+  '/admin/upload-image',
+  requireRole(['SUPER_ADMIN', 'ADMIN']),
+  (req, res, next) => {
+    secureUpload.single('image')(req, res, (err: any) => {
+      if (err) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          res.status(413).json({
+            success: false,
+            message: 'Image file size exceeds maximum limit (10 MB)',
+          });
+          return;
+        }
+        res.status(400).json({ success: false, message: err.message || 'Image upload error' });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: SecurityContextRequest, res: Response): Promise<void> => {
+    try {
+      if (!req.file) {
+        res.status(400).json({ success: false, message: 'No image file uploaded' });
+        return;
+      }
+
+      const ext = path.extname(req.file.originalname).toLowerCase();
+      const allowedImageExts = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'];
+      if (!allowedImageExts.includes(ext) && !req.file.mimetype.startsWith('image/')) {
+        res.status(400).json({
+          success: false,
+          message: 'Only image files (.png, .jpg, .jpeg, .webp, .svg, .gif) are allowed for cover images',
+        });
+        return;
+      }
+
+      // 1. Save to public/images/uploads/ for direct static serving
+      let publicUrl: string | null = null;
+      try {
+        const publicUploadsDir = path.resolve(__dirname, '../../../public/images/uploads');
+        if (!fs.existsSync(publicUploadsDir)) {
+          fs.mkdirSync(publicUploadsDir, { recursive: true });
+        }
+        const cleanName = `${Date.now()}_${req.file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+        const destPath = path.join(publicUploadsDir, cleanName);
+        fs.writeFileSync(destPath, req.file.buffer);
+        publicUrl = `/images/uploads/${cleanName}`;
+      } catch (pubErr) {
+        console.warn('Could not write to public/images/uploads:', pubErr);
+      }
+
+      // 2. Also save to secure storage via validateAndSaveFile or StorageService
+      const saveRes = await validateAndSaveFile(req.file, 'covers');
+      let finalUrl = publicUrl;
+      if (saveRes.success && saveRes.data) {
+        if (!finalUrl) {
+          finalUrl = `/api/files/image/${saveRes.data.storageKey}`;
+        }
+      }
+
+      // 3. Fallback to data URL if file writing failed
+      if (!finalUrl) {
+        finalUrl = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+      }
+
+      res.status(200).json({
+        success: true,
+        imageUrl: finalUrl,
+        message: 'Image uploaded successfully',
+      });
+    } catch (error: any) {
+      console.error('Error uploading image:', error);
+      res.status(500).json({ success: false, message: error.message || 'Failed to upload image' });
+    }
+  }
+);
+
+/**
+ * GET /api/files/image/:key
+ * Serve uploaded cover image
+ */
+fileRouter.get('/image/:key', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const key = req.params.key;
+    const { stream, contentType } = await StorageService.getFileStream(key);
+    res.setHeader('Content-Type', contentType || 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    stream.pipe(res);
+  } catch {
+    res.status(404).json({ success: false, message: 'Image not found' });
   }
 });
 

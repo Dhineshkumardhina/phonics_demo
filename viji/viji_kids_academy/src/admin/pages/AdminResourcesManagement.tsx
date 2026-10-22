@@ -21,6 +21,7 @@ import {
   Lock,
   UserCheck,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import { ResourceService, isStudyNoteResource, type PublicResourceItem, type NewCoursePayload } from '../../services/resourceService';
 import { PhonicsService } from '../../services/phonicsService';
@@ -29,6 +30,181 @@ import { useAuth } from '../../app/providers';
 import { getMemoryToken } from '../../api/client';
 import { SendDocumentModal, type SendDocumentTarget } from '../../teacher/components/SendDocumentModal';
 import { SecureDocumentViewerModal, type DocumentViewerTarget } from '../../components/documents/SecureDocumentViewerModal';
+
+interface DocumentImagePickerProps {
+  value: string;
+  onChange: (url: string) => void;
+  label?: string;
+}
+
+const DocumentImagePicker: React.FC<DocumentImagePickerProps> = ({
+  value,
+  onChange,
+  label = 'Document Cover Image',
+}) => {
+  const [isUploading, setIsUploading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'upload' | 'url'>('upload');
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploading(true);
+      const uploadedUrl = await ResourceService.uploadImage(file);
+      onChange(uploadedUrl);
+    } catch (err: any) {
+      alert(err.message || 'Failed to upload image file');
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const presets = [
+    { label: 'Worksheet Cover', url: '/images/phonics-kids-bg.webp' },
+    { label: 'Grammar Guide', url: '/images/grammar-kids-bg.webp' },
+    { label: 'Study Notes', url: '/images/about.webp' },
+    { label: 'Activity Kit', url: '/images/products/phonics_activity_kit.webp' },
+    { label: 'Flashcards', url: '/images/products/phonics_flashcards_set.webp' },
+    { label: 'Workbook', url: '/images/products/phonics_workbook.webp' },
+  ];
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <label className="block text-xs font-bold text-slate-700 flex items-center gap-1.5">
+          <ImageIcon className="w-3.5 h-3.5 text-brand-blue" /> {label}
+        </label>
+        <div className="flex bg-slate-100 p-0.5 rounded-lg text-[10px] font-bold">
+          <button
+            type="button"
+            onClick={() => setActiveTab('upload')}
+            className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+              activeTab === 'upload' ? 'bg-white text-brand-navy shadow-xs' : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            Upload Image
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('url')}
+            className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+              activeTab === 'url' ? 'bg-white text-brand-navy shadow-xs' : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            Image URL / Presets
+          </button>
+        </div>
+      </div>
+
+      {/* Active Preview Thumbnail & Details */}
+      <div className="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-2xl">
+        <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-300">
+          {value ? (
+            <img
+              src={value}
+              alt="Cover Preview"
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = '/images/phonics-kids-bg.webp';
+              }}
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-slate-400">
+              <ImageIcon className="w-5 h-5" />
+            </div>
+          )}
+          {isUploading && (
+            <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white">
+              <RefreshCw className="w-4 h-4 animate-spin text-white" />
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <p className="text-[11px] font-bold text-slate-800 truncate">
+            {value ? value.split('/').pop() || 'Custom Image' : 'No Cover Selected'}
+          </p>
+          <p className="text-[10px] text-slate-500 truncate">
+            {isUploading ? 'Uploading image...' : value ? 'Cover image ready' : 'Choose an image file from device or select a preset'}
+          </p>
+          {value && (
+            <button
+              type="button"
+              onClick={() => onChange('')}
+              className="mt-1 text-[10px] font-bold text-rose-500 hover:text-rose-600 flex items-center gap-1 cursor-pointer"
+            >
+              <X className="w-3 h-3" /> Clear Image
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Mode 1: Upload from local device */}
+      {activeTab === 'upload' && (
+        <div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={isUploading}
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full py-2.5 px-3 border border-dashed border-brand-blue/50 bg-brand-light/40 hover:bg-brand-light/80 rounded-xl text-brand-navy text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer hover:border-brand-blue"
+          >
+            {isUploading ? (
+              <>
+                <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-blue" />
+                <span>Uploading Image...</span>
+              </>
+            ) : (
+              <>
+                <Upload className="w-3.5 h-3.5 text-brand-blue" />
+                <span>Upload Image from Device (PNG, JPG, WebP)</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* Mode 2: URL & Presets */}
+      {activeTab === 'url' && (
+        <div className="space-y-2">
+          <input
+            type="text"
+            placeholder="/images/phonics-kids-bg.webp or https://..."
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="w-full p-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-blue font-mono text-[11px]"
+          />
+          <div className="flex flex-wrap gap-1.5 items-center">
+            <span className="text-[10px] font-bold text-slate-400">Presets:</span>
+            {presets.map((preset) => (
+              <button
+                key={preset.url}
+                type="button"
+                onClick={() => onChange(preset.url)}
+                className={`px-2 py-0.5 rounded-md text-[10px] font-medium border transition-colors cursor-pointer ${
+                  value === preset.url
+                    ? 'bg-brand-navy text-white border-brand-navy'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const AdminResourcesManagement: React.FC = () => {
   const { user } = useAuth();
@@ -97,6 +273,7 @@ export const AdminResourcesManagement: React.FC = () => {
     isPublic: true,
     description: '',
     price: 0,
+    imageUrl: '/images/phonics-kids-bg.webp',
   });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
@@ -108,6 +285,7 @@ export const AdminResourcesManagement: React.FC = () => {
     content: '',
     isPublic: true,
     price: 0,
+    imageUrl: '/images/about.webp',
   });
 
   const fetchDistributions = async () => {
@@ -360,6 +538,7 @@ export const AdminResourcesManagement: React.FC = () => {
       isPublic: true,
       description: '',
       price: 0,
+      imageUrl: '/images/phonics-kids-bg.webp',
     });
     setSelectedFile(null);
     setShowUploadModal(true);
@@ -382,6 +561,7 @@ export const AdminResourcesManagement: React.FC = () => {
       fd.append('isPublic', String(uploadForm.isPublic));
       fd.append('description', uploadForm.description);
       fd.append('price', String(uploadForm.price || 0));
+      fd.append('imageUrl', uploadForm.imageUrl || '/images/phonics-kids-bg.webp');
 
       const created = await ResourceService.uploadResource(fd);
       alert('Document uploaded successfully!');
@@ -402,6 +582,7 @@ export const AdminResourcesManagement: React.FC = () => {
             allowDownload: true,
             createdAt: new Date().toISOString(),
             description: uploadForm.description,
+            imageUrl: uploadForm.imageUrl || '/images/phonics-kids-bg.webp',
           },
           ...prev,
         ]);
@@ -422,6 +603,7 @@ export const AdminResourcesManagement: React.FC = () => {
       content: '',
       isPublic: true,
       price: 0,
+      imageUrl: '/images/about.webp',
     });
     setShowNoteModal(true);
   };
@@ -439,6 +621,7 @@ export const AdminResourcesManagement: React.FC = () => {
       const created = await ResourceService.createStudyNote({
         ...noteForm,
         price: priceNum,
+        imageUrl: noteForm.imageUrl || '/images/about.webp',
       });
       alert('Study note published to dashboard!');
       setShowNoteModal(false);
@@ -458,6 +641,7 @@ export const AdminResourcesManagement: React.FC = () => {
             allowDownload: true,
             createdAt: new Date().toISOString(),
             description: noteForm.content.slice(0, 120) + '...',
+            imageUrl: noteForm.imageUrl || '/images/about.webp',
           },
           ...prev,
         ]);
@@ -1579,6 +1763,13 @@ export const AdminResourcesManagement: React.FC = () => {
                 />
               </div>
 
+              {/* Document Cover Image Picker */}
+              <DocumentImagePicker
+                value={uploadForm.imageUrl || ''}
+                onChange={url => setUploadForm({ ...uploadForm, imageUrl: url })}
+                label="Document Cover Image"
+              />
+
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Price / Amount (₹ INR) *</label>
                 <div className="relative">
@@ -1697,6 +1888,13 @@ export const AdminResourcesManagement: React.FC = () => {
                 </p>
               </div>
 
+              {/* Study Note Cover Image Picker */}
+              <DocumentImagePicker
+                value={noteForm.imageUrl || ''}
+                onChange={url => setNoteForm({ ...noteForm, imageUrl: url })}
+                label="Study Note Cover Image"
+              />
+
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Note Content (Text / Markdown) *</label>
                 <textarea
@@ -1784,47 +1982,12 @@ export const AdminResourcesManagement: React.FC = () => {
                 </div>
               </div>
 
-              {/* Image URL & Live Preview */}
-              <div>
-                <label className="block font-bold text-slate-700 mb-1 flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-brand-blue" /> Document Image URL
-                </label>
-                <div className="flex gap-3 items-center">
-                  <input
-                    type="text"
-                    placeholder="/images/phonics-kids-bg.webp"
-                    value={editingResource.imageUrl || ''}
-                    onChange={e => setEditingResource({ ...editingResource, imageUrl: e.target.value })}
-                    className="flex-1 p-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-blue font-mono text-[11px]"
-                  />
-                  {editingResource.imageUrl && (
-                    <img
-                      src={editingResource.imageUrl}
-                      alt="Thumbnail Preview"
-                      className="w-10 h-10 rounded-xl object-cover border border-slate-300 shrink-0 shadow-xs"
-                      onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
-                    />
-                  )}
-                </div>
-                {/* Presets */}
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  <span className="text-[10px] font-bold text-slate-400 self-center">Presets:</span>
-                  {[
-                    { label: 'Worksheet Cover', url: '/images/phonics-kids-bg.webp' },
-                    { label: 'Grammar Guide', url: '/images/grammar-kids-bg.webp' },
-                    { label: 'Study Notes', url: '/images/about.webp' },
-                  ].map(preset => (
-                    <button
-                      key={preset.url}
-                      type="button"
-                      onClick={() => setEditingResource({ ...editingResource, imageUrl: preset.url })}
-                      className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-[10px] border border-slate-200 transition-colors"
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {/* Document / Note Cover Image (Upload from device or URL/presets) */}
+              <DocumentImagePicker
+                value={editingResource.imageUrl || ''}
+                onChange={url => setEditingResource({ ...editingResource, imageUrl: url })}
+                label="Document / Note Cover Image"
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>

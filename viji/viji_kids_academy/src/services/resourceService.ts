@@ -353,6 +353,35 @@ export const ResourceService = {
     return this.getLocalResources();
   },
 
+  // Admin: Upload an image file for document or study note cover
+  async uploadImage(file: File): Promise<string> {
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch('/api/files/admin/upload-image', {
+        method: 'POST',
+        headers: this.getAuthHeaders(),
+        body: fd,
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.imageUrl) {
+          return json.imageUrl;
+        }
+      }
+    } catch (err) {
+      console.warn('Network upload-image failed, falling back to data URL:', err);
+    }
+
+    // Client-side fallback to Data URL for offline / serverless reliability
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(new Error('Failed to read image file'));
+      reader.readAsDataURL(file);
+    });
+  },
+
   // Admin: Upload a new resource / document file
   async uploadResource(formData: FormData): Promise<any> {
     let createdItem: any = null;
@@ -376,6 +405,7 @@ export const ResourceService = {
     const isPublic = formData.get('isPublic') !== 'false';
     const description = (formData.get('description') as string) || '';
     const price = Math.max(0, parseFloat((formData.get('price') as string) || '0') || 0);
+    const imageUrl = (formData.get('imageUrl') as string) || '/images/phonics-kids-bg.webp';
 
     const newItem: PublicResourceItem = {
       id: createdItem?.id || `res-${Date.now()}`,
@@ -392,6 +422,7 @@ export const ResourceService = {
       isPrivate: !isPublic,
       createdAt: new Date().toISOString(),
       description,
+      imageUrl,
     };
 
     const currentList = this.getLocalResources();
@@ -402,7 +433,7 @@ export const ResourceService = {
   },
 
   // Admin: Create text note / study guide
-  async createStudyNote(payload: { title: string; content: string; category?: string; courseId?: string; isPublic?: boolean; price?: number }): Promise<any> {
+  async createStudyNote(payload: { title: string; content: string; category?: string; courseId?: string; isPublic?: boolean; price?: number; imageUrl?: string }): Promise<any> {
     let createdItem: any = null;
     try {
       const res = await fetch('/api/files/admin/create-note', {
@@ -435,6 +466,7 @@ export const ResourceService = {
       isPrivate: payload.isPublic === false,
       createdAt: new Date().toISOString(),
       description: payload.content.slice(0, 160) + (payload.content.length > 160 ? '...' : ''),
+      imageUrl: payload.imageUrl || '/images/about.webp',
     };
 
     const currentList = this.getLocalResources();
