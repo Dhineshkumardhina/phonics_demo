@@ -1160,11 +1160,24 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
               </select>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                onClick={() => setShowUploadModal(true)}
+                className="bg-brand-yellow hover:bg-yellow-400 text-brand-navy font-black text-xs rounded-xl shadow-xs flex items-center gap-1.5 h-9 px-3"
+              >
+                <Upload className="w-3.5 h-3.5" /> Upload Document
+              </Button>
+              <Button
+                onClick={() => setShowNoteModal(true)}
+                variant="outline"
+                className="border-slate-300 text-slate-700 hover:bg-slate-50 font-bold text-xs rounded-xl flex items-center gap-1.5 h-9 px-3"
+              >
+                <FileText className="w-3.5 h-3.5 text-brand-blue" /> Create Note
+              </Button>
               <Link
                 to="/#notes"
                 target="_blank"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-navy bg-brand-yellow/30 hover:bg-brand-yellow/50 px-3.5 py-2 rounded-xl border border-brand-yellow transition-all"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-navy bg-brand-yellow/30 hover:bg-brand-yellow/50 px-3 py-2 rounded-xl border border-brand-yellow transition-all h-9"
               >
                 <Globe className="w-3.5 h-3.5" /> View Public Section <ExternalLink className="w-3 h-3" />
               </Link>
@@ -1193,7 +1206,26 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
                   ) : filteredResources.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="p-8 text-center text-slate-400">
-                        No resources found matching current criteria. Click "Upload Document" or "Create Note" to add materials.
+                        <div className="space-y-3">
+                          <p>No resources found matching current criteria.</p>
+                          <div className="flex items-center justify-center gap-2">
+                            <Button
+                              onClick={() => setShowUploadModal(true)}
+                              size="sm"
+                              className="bg-brand-yellow hover:bg-yellow-400 text-brand-navy font-black text-xs rounded-xl gap-1.5 shadow-xs"
+                            >
+                              <Upload className="w-3.5 h-3.5" /> Upload Document
+                            </Button>
+                            <Button
+                              onClick={() => setShowNoteModal(true)}
+                              size="sm"
+                              variant="outline"
+                              className="text-xs font-bold rounded-xl gap-1.5"
+                            >
+                              <FileText className="w-3.5 h-3.5 text-brand-blue" /> Create Note
+                            </Button>
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   ) : (

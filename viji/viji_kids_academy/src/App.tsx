@@ -281,6 +281,13 @@ function App() {
               <Route path="demo-requests" element={<Navigate to="/admin/phonics?tab=DEMO_REQUESTS" replace />} />
               <Route path="inquiries" element={<Navigate to="/admin/phonics?tab=ADMISSIONS" replace />} />
 
+              {/* Document upload & library aliases */}
+              <Route path="upload" element={<Navigate to="/admin/resources?upload=true" replace />} />
+              <Route path="upload-document" element={<Navigate to="/admin/resources?upload=true" replace />} />
+              <Route path="document-upload" element={<Navigate to="/admin/resources?upload=true" replace />} />
+              <Route path="documents" element={<Navigate to="/admin/resources" replace />} />
+              <Route path="document" element={<Navigate to="/admin/resources" replace />} />
+
               {/* Legacy & schedule aliases smoothly redirecting to canonical sections */}
               <Route path="programs" element={<Navigate to="/admin/phonics" replace />} />
               <Route path="meetings" element={<Navigate to="/admin/classes" replace />} />

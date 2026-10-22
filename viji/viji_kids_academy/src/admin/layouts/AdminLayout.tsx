@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, BookOpen, 
   Calendar, CreditCard, Video, Bell, 
   ShieldCheck, Settings, Menu, X, LogOut,
-  FolderOpen, UserCheck, UserPlus, Clock
+  FolderOpen, UserCheck, UserPlus, Clock, Upload
 } from 'lucide-react';
 import { useAuth } from '../../app/providers';
 import { NotificationDropdown } from '../../components/notifications/NotificationDropdown';
@@ -39,7 +39,8 @@ const navigationGroups: NavigationGroup[] = [
     items: [
       { name: 'Phonics Management', href: '/admin/phonics?tab=COURSES', icon: BookOpen },
       { name: 'Class Timings & Slots', href: '/admin/phonics?tab=TIMINGS', icon: Clock },
-      { name: 'Documents & Notes Hub', href: '/admin/resources', icon: FolderOpen },
+      { name: 'Document Upload & Hub', href: '/admin/resources', icon: FolderOpen },
+      { name: 'Upload Document', href: '/admin/resources?upload=true', icon: Upload },
       { name: 'Classes & Live Sessions', href: '/admin/classes', icon: Video },
     ],
   },
@@ -78,6 +79,12 @@ export const AdminLayout: React.FC = () => {
   }, [location.pathname, location.search]);
 
   const isItemActive = (href: string) => {
+    if (href === '/admin/resources?upload=true') {
+      return location.pathname === '/admin/resources' && location.search.includes('upload=true');
+    }
+    if (href === '/admin/resources') {
+      return location.pathname === '/admin/resources' && !location.search.includes('upload=true');
+    }
     if (href === '/admin/phonics?tab=COURSES') {
       return location.pathname === '/admin/phonics' && (!location.search || location.search.includes('tab=COURSES'));
     }
@@ -201,6 +208,15 @@ export const AdminLayout: React.FC = () => {
           </div>
           
           <div className="flex items-center gap-3">
+            <Link
+              to="/admin/resources?upload=true"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-yellow hover:bg-yellow-400 text-brand-navy font-black text-xs shadow-xs transition-all cursor-pointer"
+              title="Upload New Document or Worksheet"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Upload Document</span>
+            </Link>
+
             <NotificationDropdown />
 
             {/* Profile badge & logout */}

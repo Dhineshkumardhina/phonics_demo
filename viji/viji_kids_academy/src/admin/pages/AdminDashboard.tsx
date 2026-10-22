@@ -6,7 +6,7 @@ import {
   MessageSquare, BookOpen, ArrowRight, CheckCircle2,
   CreditCard, RefreshCw,
   TrendingUp, ShieldCheck,
-  UserCheck, Inbox
+  UserCheck, Inbox, Upload
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { PhonicsService, getWhatsAppLink } from '../../services/phonicsService';
@@ -224,6 +224,12 @@ export const AdminDashboard: React.FC = () => {
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
             {isSyncing ? 'Refreshing...' : 'Refresh Data'}
           </Button>
+
+          <Link to="/admin/resources?upload=true">
+            <Button className="bg-brand-yellow hover:bg-yellow-400 text-brand-navy text-xs font-black rounded-xl h-9 shadow-xs flex items-center gap-1.5">
+              <Upload className="w-3.5 h-3.5" /> Upload Document
+            </Button>
+          </Link>
 
           <Link to="/admin/resources">
             <Button variant="outline" className="text-xs font-bold text-slate-700 border-slate-300 hover:bg-slate-50 rounded-xl h-9">
@@ -693,7 +699,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* Academy Management Shortcuts (Clean, Professional White Cards) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="border border-slate-200/90 shadow-xs hover:border-slate-300 transition-all rounded-2xl p-6 bg-white">
           <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center mb-3">
             <BookOpen className="w-5 h-5 text-brand-navy" />
@@ -705,6 +711,21 @@ export const AdminDashboard: React.FC = () => {
           <Link to="/admin/phonics">
             <Button className="w-full rounded-xl bg-brand-navy hover:bg-slate-800 text-white font-bold text-xs py-2.5">
               Open Phonics Management &rarr;
+            </Button>
+          </Link>
+        </Card>
+
+        <Card className="border border-slate-200/90 shadow-xs hover:border-slate-300 transition-all rounded-2xl p-6 bg-white">
+          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center mb-3">
+            <Upload className="w-5 h-5 text-amber-600" />
+          </div>
+          <h3 className="text-base font-bold text-slate-900">Document Upload &amp; Library</h3>
+          <p className="text-xs text-slate-500 mt-1 mb-4 leading-relaxed">
+            Upload new worksheets, study notes, practice materials, and assign or distribute to students.
+          </p>
+          <Link to="/admin/resources?upload=true">
+            <Button className="w-full rounded-xl bg-brand-yellow hover:bg-yellow-400 text-brand-navy font-black text-xs py-2.5">
+              Upload Document Now &rarr;
             </Button>
           </Link>
         </Card>

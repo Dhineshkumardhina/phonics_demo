@@ -46499,6 +46499,7 @@ var init_devFallbackStore = __esm({
     DevFallbackStore = class _DevFallbackStore {
       students = [];
       teachers = [];
+      deletedTeacherIds = /* @__PURE__ */ new Set();
       classes = [];
       fees = [];
       notices = [];
@@ -46952,11 +46953,43 @@ var init_devFallbackStore = __esm({
         if (id.includes("admin")) return { id, role: "ADMIN", name: "Admin", email: "admin@vijiskids.com" };
         return null;
       }
+      findTeacher(id) {
+        if (!id) return null;
+        const clean = id.trim().toLowerCase();
+        return this.teachers.find(
+          (t) => t.id === id || t.userId === id || t.email && t.email.toLowerCase() === clean || t.name && t.name.toLowerCase() === clean
+        ) || null;
+      }
       deleteTeacher(id) {
-        this.teachers = this.teachers.filter((t) => t.id !== id);
+        if (!id) return false;
+        const clean = id.trim().toLowerCase();
+        const prevCount = this.teachers.length;
+        const toRemove = this.teachers.filter(
+          (t) => t.id === id || t.userId && t.userId === id || t.email && t.email.toLowerCase() === clean || t.name && t.name.toLowerCase() === clean
+        );
+        this.teachers = this.teachers.filter(
+          (t) => t.id !== id && (!t.userId || t.userId !== id) && (!t.email || t.email.toLowerCase() !== clean) && (!t.name || t.name.toLowerCase() !== clean)
+        );
+        if (!this.deletedTeacherIds) {
+          this.deletedTeacherIds = /* @__PURE__ */ new Set();
+        }
+        this.deletedTeacherIds.add(id);
+        toRemove.forEach((t) => {
+          this.deletedTeacherIds.add(t.id);
+          if (t.userId) this.deletedTeacherIds.add(t.userId);
+          if (t.email) this.deletedTeacherIds.add(t.email.toLowerCase());
+        });
+        if (this.classes) {
+          this.classes.forEach((c5) => {
+            if (c5.teacher && (c5.teacher.id === id || c5.teacherId === id || toRemove.some((r5) => r5.id === c5.teacher?.id || r5.name === c5.teacher?.name))) {
+              c5.teacher = void 0;
+            }
+          });
+        }
+        return this.teachers.length < prevCount || toRemove.length > 0;
       }
       getTeachers() {
-        return this.teachers.map((t) => {
+        return this.teachers.filter((t) => !this.deletedTeacherIds.has(t.id) && (!t.userId || !this.deletedTeacherIds.has(t.userId))).map((t) => {
           const teacherName = (t.name || "").trim().toLowerCase();
           const assigned = this.students.filter((s2) => {
             const st = (s2.teacherAssigned || "").trim().toLowerCase();
@@ -46983,6 +47016,11 @@ var init_devFallbackStore = __esm({
           userId: teacher.userId || `user-teacher-${Date.now()}`,
           createdAt: teacher.createdAt || (/* @__PURE__ */ new Date()).toISOString()
         };
+        if (this.deletedTeacherIds) {
+          this.deletedTeacherIds.delete(item.id);
+          if (item.userId) this.deletedTeacherIds.delete(item.userId);
+          if (item.email) this.deletedTeacherIds.delete(item.email.toLowerCase());
+        }
         const existingIdx = this.teachers.findIndex((t) => t.email.toLowerCase() === item.email.toLowerCase());
         if (existingIdx !== -1) {
           this.teachers[existingIdx] = { ...this.teachers[existingIdx], ...item };
@@ -142719,11 +142757,15 @@ managementRouter.get("/teachers", authenticateToken, async (req, res) => {
         createdAt: t.createdAt.toISOString()
       };
     });
-    if (data.length > 0) {
-      res.json({ success: true, data });
-      return;
+    const existingIds = new Set(data.map((t) => t.id));
+    const existingEmails = new Set(data.map((t) => t.email.toLowerCase()));
+    const fbTeachers = devFallbackStore2.getTeachers();
+    for (const fb of fbTeachers) {
+      if (!existingIds.has(fb.id) && !existingEmails.has(fb.email.toLowerCase())) {
+        data.push(fb);
+      }
     }
-    res.json({ success: true, data: devFallbackStore2.getTeachers() });
+    res.json({ success: true, data });
   } catch {
     console.warn("Database query unavailable for teachers, returning fallback teachers");
     const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
@@ -142766,6 +142808,8 @@ managementRouter.post("/teachers", authenticateToken, requireRole(["ADMIN", "SUP
         });
         const { devFallbackStore: devFallbackStore3 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
         devFallbackStore3.addTeacher({
+          id: updated.teacher?.id || updated.id,
+          userId: updated.id,
           name: cleanName,
           email: cleanEmail,
           password: rawPass,
@@ -142817,6 +142861,8 @@ managementRouter.post("/teachers", authenticateToken, requireRole(["ADMIN", "SUP
     });
     const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
     devFallbackStore2.addTeacher({
+      id: newUser.teacher.id,
+      userId: newUser.id,
       name: cleanName,
       email: cleanEmail,
       password: rawPass,
@@ -142864,36 +142910,57 @@ managementRouter.post("/teachers", authenticateToken, requireRole(["ADMIN", "SUP
     });
   }
 });
-managementRouter.delete("/teachers/:id", authenticateToken, requireRole(["ADMIN", "SUPER_ADMIN"]), async (req, res) => {
+managementRouter.delete(["/teachers/:id", "/admin/teachers/:id"], authenticateToken, requireRole(["ADMIN", "SUPER_ADMIN"]), async (req, res) => {
+  const id = req.params.id;
+  const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
+  let dbDeleted = false;
+  let teacherName = "";
   try {
-    const id = req.params.id;
-    const teacher = await prisma.teacher.findUnique({
-      where: { id },
+    const teacher = await prisma.teacher.findFirst({
+      where: {
+        OR: [
+          { id },
+          { userId: id }
+        ]
+      },
       include: { user: true }
     });
-    if (!teacher) {
-      res.status(404).json({ success: false, message: "Teacher not found" });
-      return;
+    if (teacher) {
+      teacherName = teacher.user?.name || "";
+      await prisma.liveClass.updateMany({
+        where: { OR: [{ teacherId: teacher.id }, { teacherId: id }] },
+        data: { teacherId: null }
+      }).catch(console.error);
+      await prisma.course.updateMany({
+        where: { OR: [{ teacherId: teacher.id }, { teacherId: id }] },
+        data: { teacherId: null }
+      }).catch(console.error);
+      await prisma.teacher.delete({ where: { id: teacher.id } });
+      if (teacher.user && teacher.user.role === "TEACHER") {
+        await prisma.user.delete({ where: { id: teacher.userId } }).catch(console.error);
+      }
+      dbDeleted = true;
+      devFallbackStore2.deleteTeacher(teacher.id);
+      if (teacher.userId) devFallbackStore2.deleteTeacher(teacher.userId);
+      if (teacher.user?.email) devFallbackStore2.deleteTeacher(teacher.user.email);
     }
-    await prisma.liveClass.updateMany({
-      where: { teacherId: id },
-      data: { teacherId: null }
-    });
-    await prisma.course.updateMany({
-      where: { teacherId: id },
-      data: { teacherId: null }
-    });
-    await prisma.teacher.delete({ where: { id } });
-    if (teacher.user && teacher.user.role === "TEACHER") {
-      await prisma.user.delete({ where: { id: teacher.userId } });
-    }
-    res.json({ success: true, message: "Teacher removed successfully" });
-  } catch {
-    console.warn("Database query unavailable for deleting teacher, removing from fallback store");
-    const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
-    devFallbackStore2.deleteTeacher(req.params.id);
-    res.json({ success: true, message: "Teacher removed successfully" });
+  } catch (err) {
+    console.warn("Database error while attempting to delete teacher:", err);
   }
+  const fbDeleted = devFallbackStore2.deleteTeacher(id);
+  if (dbDeleted || fbDeleted) {
+    AuditService.record({
+      action: "TEACHER_DELETED",
+      entityType: "TEACHER",
+      entityId: id,
+      actorUserId: req.user?.id,
+      metadata: { teacherId: id, teacherName },
+      req
+    }).catch(console.error);
+    res.json({ success: true, message: "Teacher removed successfully" });
+    return;
+  }
+  res.status(404).json({ success: false, message: "Teacher not found" });
 });
 managementRouter.get("/classes", authenticateToken, async (req, res) => {
   try {

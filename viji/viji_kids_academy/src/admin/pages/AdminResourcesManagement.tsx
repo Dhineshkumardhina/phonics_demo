@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import {
@@ -213,6 +214,8 @@ export const AdminResourcesManagement: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'ALL' | 'COURSES' | 'DOCUMENTS' | 'NOTES' | 'DISTRIBUTIONS'>('ALL');
   
+  const [searchParams, setSearchParams] = useSearchParams();
+
   // Modals for sending and viewing
   const [sendDocTarget, setSendDocTarget] = useState<SendDocumentTarget | null>(null);
   const [viewerDoc, setViewerDoc] = useState<DocumentViewerTarget | null>(null);
@@ -543,6 +546,17 @@ export const AdminResourcesManagement: React.FC = () => {
     setSelectedFile(null);
     setShowUploadModal(true);
   };
+
+  // Auto-open Upload Modal when ?upload=true or ?action=upload is present
+  useEffect(() => {
+    if (searchParams.get('upload') === 'true' || searchParams.get('action') === 'upload') {
+      handleOpenUpload();
+      const updated = new URLSearchParams(searchParams);
+      updated.delete('upload');
+      updated.delete('action');
+      setSearchParams(updated, { replace: true });
+    }
+  }, [searchParams]);
 
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
