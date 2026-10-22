@@ -145551,10 +145551,10 @@ courseRouter.get(
 );
 
 // backend/src/routes/file.routes.ts
-var import_express6 = __toESM(require_express2());
-var import_fs4 = __toESM(require("fs"));
-var import_path4 = __toESM(require("path"));
-var import_jsonwebtoken4 = __toESM(require_jsonwebtoken());
+var import_express7 = __toESM(require_express2());
+var import_fs5 = __toESM(require("fs"));
+var import_path5 = __toESM(require("path"));
+var import_jsonwebtoken5 = __toESM(require_jsonwebtoken());
 
 // backend/src/middleware/fileSecurity.ts
 var import_path3 = __toESM(require("path"));
@@ -146422,7 +146422,1535 @@ var secureUpload = (0, import_multer.default)({
 
 // backend/src/routes/file.routes.ts
 init_devFallbackStore();
-var fileRouter = (0, import_express6.Router)();
+
+// backend/src/routes/payment.routes.ts
+var import_express6 = __toESM(require_express2());
+var import_fs4 = __toESM(require("fs"));
+var import_path4 = __toESM(require("path"));
+var import_crypto6 = __toESM(require("crypto"));
+var import_jsonwebtoken4 = __toESM(require_jsonwebtoken());
+var import_multer2 = __toESM(require_multer());
+init_devFallbackStore();
+
+// backend/src/services/payu.service.ts
+var import_crypto5 = __toESM(require("crypto"));
+var PayUService = class {
+  /**
+   * Generate a PayU Request Hash (SHA-512).
+   * Exact PayU Sequence:
+   * key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||SALT
+   */
+  static generateHash(payload, salt) {
+    const parts = [
+      payload.key,
+      payload.txnid,
+      payload.amount,
+      payload.productinfo,
+      payload.firstname,
+      payload.email,
+      payload.udf1 ?? "",
+      payload.udf2 ?? "",
+      payload.udf3 ?? "",
+      payload.udf4 ?? "",
+      payload.udf5 ?? "",
+      "",
+      "",
+      "",
+      "",
+      ""
+      // udf6 to udf10 placeholders (PayU expects 11 pipes after email)
+    ];
+    const dataToHash = parts.join("|") + "|" + salt;
+    return import_crypto5.default.createHash("sha512").update(dataToHash).digest("hex");
+  }
+  /**
+   * Validate PayU Response (Reverse) Hash.
+   * Standard sequence:
+   * SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key
+   * If additionalCharges is present:
+   * additionalCharges|SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key
+   */
+  static verifyResponseHash(response, salt) {
+    if (!salt || typeof salt !== "string" || salt.trim() === "") return false;
+    if (!response || !response.hash || typeof response.hash !== "string") return false;
+    const parts = [
+      salt,
+      response.status,
+      "",
+      "",
+      "",
+      "",
+      "",
+      // udf10 to udf6
+      response.udf5 ?? "",
+      response.udf4 ?? "",
+      response.udf3 ?? "",
+      response.udf2 ?? "",
+      response.udf1 ?? "",
+      response.email ?? "",
+      response.firstname ?? "",
+      response.productinfo ?? "",
+      response.amount,
+      response.txnid,
+      response.key
+    ];
+    let dataToHash = parts.join("|");
+    if (response.additionalCharges) {
+      dataToHash = `${response.additionalCharges}|${dataToHash}`;
+    }
+    const calculatedHash = import_crypto5.default.createHash("sha512").update(dataToHash).digest("hex").toLowerCase();
+    const providedHash = response.hash.toLowerCase();
+    if (calculatedHash.length !== providedHash.length) return false;
+    try {
+      return import_crypto5.default.timingSafeEqual(Buffer.from(calculatedHash, "utf8"), Buffer.from(providedHash, "utf8"));
+    } catch {
+      return false;
+    }
+  }
+};
+function isPayUGatewayConfigured() {
+  return Boolean(
+    process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT && process.env.PAYU_MERCHANT_KEY.trim() !== "" && process.env.PAYU_MERCHANT_SALT.trim() !== ""
+  );
+}
+
+// backend/src/routes/payment.routes.ts
+var paymentRouter = (0, import_express6.Router)();
+var RECEIPTS_STORAGE_DIR = import_path4.default.resolve(UPLOAD_STORAGE_DIR, "receipts");
+try {
+  if (!import_fs4.default.existsSync(RECEIPTS_STORAGE_DIR)) {
+    import_fs4.default.mkdirSync(RECEIPTS_STORAGE_DIR, { recursive: true });
+  }
+} catch {
+}
+var upload = (0, import_multer2.default)({
+  storage: import_multer2.default.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    // 5 MB max
+    files: 1
+  }
+});
+var ACADEMY_PAYMENT_CONFIG = {
+  academyName: "Vijis Kids Academy",
+  registrationMessage: "Thank you for your interest in joining our course!\n\nTo register, please provide your participant details and complete the applicable payment.",
+  upi: {
+    mobile: "7094736395",
+    upiId: "srsraju1997@oksbi",
+    payeeName: "Vijis Kids Academy",
+    appsSupported: ["Google Pay", "PhonePe", "Paytm", "BHIM", "Any UPI App"]
+  },
+  bankTransfer: {
+    accountName: "Sivambiga Raju",
+    accountNumber: "38716292422",
+    bankName: "State Bank of India (SBI)",
+    ifscCode: "SBIN0071004",
+    branch: "SBI Main Branch",
+    accountType: "Savings Account"
+  },
+  whatsappContact: "918220853392",
+  whatsappDisplayNumber: "8220853392",
+  contactNote: "For payment verification screenshots and support, reach out to our WhatsApp coordinator at +91 82208 53392.",
+  catalog: {
+    courses: [
+      { id: "LEVEL_1", code: "VKA-L1", title: "Basic Phonics (Level 1 Foundation)", amount: 1e3, feeLabel: "From \u20B91,000 / mo", type: "COURSE" },
+      { id: "LEVEL_2", code: "VKA-L2", title: "Advanced Phonics (Level 2 Fluency)", amount: 1e3, feeLabel: "From \u20B91,000 / mo", type: "COURSE" },
+      { id: "GRAMMAR", code: "VKA-GRM", title: "Advanced Grammar", amount: 1e3, feeLabel: "From \u20B91,000 / mo", type: "COURSE" },
+      { id: "TAMIL_PHONICS", code: "VKA-TAM", title: "Tamil Phonics for Kids", amount: 4e3, feeLabel: "\u20B94,000 / mo", type: "COURSE" },
+      { id: "ADULT_PHONICS", code: "VKA-MST-PHO", title: "Phonics Teacher Training Masterclass (10 Days)", amount: 5500, feeLabel: "\u20B95,500 One-time", type: "WORKSHOP" },
+      { id: "ADULT_GRAMMAR", code: "VKA-MST-GRM", title: "Grammar for Adults Certification (8 Days)", amount: 5500, feeLabel: "\u20B95,500 One-time", type: "WORKSHOP" }
+    ],
+    notes: [
+      { id: "res-jolly-phonics-decodable-stories-99", title: "Jolly Phonics: Decodable Story Lines for Kids (Groups 1 - 7 Sounds)", amount: 99, feeLabel: "\u20B999 One-time", type: "NOTE" },
+      { id: "res-uploaded-study-note-doc", title: "Phonics Study Notes & Learning Exercises", amount: 99, feeLabel: "\u20B999 One-time", type: "NOTE" },
+      { id: "res-jolly-phonics-long-vowel-sounds", title: "Jolly Phonics: Different Spellings for Long Vowel Sounds & Diphthongs", amount: 0, feeLabel: "FREE", type: "NOTE" }
+    ],
+    products: []
+  }
+};
+function isLiveGatewayProviderConfigured() {
+  return Boolean(
+    process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_KEY_ID.trim() !== "" && process.env.RAZORPAY_KEY_SECRET.trim() !== ""
+  );
+}
+function updateCatalogItem(id, updates) {
+  const note = ACADEMY_PAYMENT_CONFIG.catalog.notes.find((n3) => n3.id === id);
+  if (note) {
+    if (updates.price !== void 0) {
+      note.amount = updates.price;
+      note.feeLabel = updates.price > 0 ? `\u20B9${updates.price} One-time` : "FREE";
+    }
+    if (updates.title) {
+      note.title = updates.title;
+    }
+  }
+  const course = ACADEMY_PAYMENT_CONFIG.catalog.courses.find((c5) => c5.id === id || c5.code === id);
+  if (course) {
+    if (updates.price !== void 0) {
+      course.amount = updates.price;
+      course.feeLabel = updates.price > 0 ? `From \u20B9${updates.price.toLocaleString()} / mo` : "FREE";
+    }
+    if (updates.title) {
+      course.title = updates.title;
+    }
+  }
+  const product = (ACADEMY_PAYMENT_CONFIG.catalog.products || []).find((p4) => p4.id === id);
+  if (product) {
+    if (updates.price !== void 0) {
+      product.amount = updates.price;
+      product.feeLabel = updates.price > 0 ? `\u20B9${updates.price} One-time` : "FREE";
+    }
+    if (updates.title) {
+      product.title = updates.title;
+    }
+  }
+}
+async function resolveItemFeeAsync(itemId, itemType, cartItemsOrAmount, customTitle) {
+  if (itemId === "cart-order" && Array.isArray(cartItemsOrAmount) && cartItemsOrAmount.length > 0) {
+    let total = 0;
+    const titles = [];
+    for (const item of cartItemsOrAmount) {
+      if (!item || !item.id) return { title: "Invalid Cart Item", amount: 0, valid: false, currency: "INR" };
+      const single = await resolveItemFeeAsync(item.id, item.itemType, void 0, item.title);
+      if (!single.valid) {
+        return { title: "Unrecognized Item in Cart", amount: 0, valid: false, currency: "INR" };
+      }
+      const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
+      total += single.amount * qty;
+      titles.push(`${single.title} x${qty}`);
+    }
+    return {
+      title: customTitle || titles.join(", ").slice(0, 80) || "Cart Order",
+      amount: total,
+      valid: total > 0,
+      currency: "INR"
+    };
+  }
+  if (isDbConnected()) {
+    try {
+      const file2 = await prisma.uploadedFile.findUnique({
+        where: { id: itemId },
+        select: { originalName: true, price: true }
+      });
+      if (file2) {
+        const amount = Number(file2.price) || 0;
+        return { title: file2.originalName, amount, valid: true, currency: "INR" };
+      }
+      const course = await prisma.course.findFirst({
+        where: { OR: [{ id: itemId }, { code: itemId }, { slug: itemId }] },
+        select: { title: true, fee: true, currency: true }
+      });
+      if (course) {
+        return { title: course.title, amount: Number(course.fee) || 0, valid: true, currency: course.currency || "INR" };
+      }
+    } catch (dbErr) {
+      console.warn("Database fee resolution error, falling back to memory store:", dbErr);
+    }
+  }
+  const uploaded = devFallbackStore.getUploadedFiles().find((f5) => f5.id === itemId);
+  if (uploaded) {
+    return { title: uploaded.originalName, amount: Number(uploaded.price) || 0, valid: true, currency: "INR" };
+  }
+  const allItems = [
+    ...ACADEMY_PAYMENT_CONFIG.catalog.courses,
+    ...ACADEMY_PAYMENT_CONFIG.catalog.notes,
+    ...ACADEMY_PAYMENT_CONFIG.catalog.products || []
+  ];
+  const found = allItems.find((i5) => i5.id === itemId);
+  if (found) {
+    return { title: found.title, amount: found.amount, valid: true, currency: "INR" };
+  }
+  if ((itemId.startsWith("res-") || itemType === "DOCUMENT" || itemType === "NOTE") && customTitle) {
+    const fallbackPrice = typeof cartItemsOrAmount === "number" && cartItemsOrAmount > 0 ? cartItemsOrAmount : 99;
+    return { title: customTitle, amount: fallbackPrice, valid: true, currency: "INR" };
+  }
+  if (itemId === "res-uploaded-study-note-doc") {
+    return { title: "Phonics Study Notes & Learning Exercises", amount: 99, valid: true, currency: "INR" };
+  }
+  return { title: "Unrecognized Item", amount: 0, valid: false, currency: "INR" };
+}
+paymentRouter.get("/config", async (_req, res) => {
+  try {
+    if (isDbConnected()) {
+      const dbFiles = await prisma.uploadedFile.findMany({
+        where: { isPrivate: false },
+        select: { id: true, originalName: true, price: true }
+      });
+      for (const f5 of dbFiles) {
+        updateCatalogItem(f5.id, { price: Number(f5.price) || 0, title: f5.originalName });
+      }
+      const dbCourses = await prisma.course.findMany({
+        select: { id: true, code: true, title: true, fee: true }
+      });
+      for (const c5 of dbCourses) {
+        updateCatalogItem(c5.id, { price: Number(c5.fee) || 0, title: c5.title });
+        updateCatalogItem(c5.code, { price: Number(c5.fee) || 0, title: c5.title });
+      }
+    } else {
+      for (const f5 of devFallbackStore.getUploadedFiles()) {
+        updateCatalogItem(f5.id, { price: Number(f5.price) || 0, title: f5.originalName });
+      }
+    }
+  } catch (err) {
+    console.warn("Error syncing config catalog prices:", err);
+  }
+  res.json({
+    success: true,
+    data: {
+      ...ACADEMY_PAYMENT_CONFIG,
+      gateway: {
+        payu: {
+          enabled: isPayUGatewayConfigured(),
+          env: process.env.PAYU_ENV || "production"
+        }
+      }
+    }
+  });
+});
+paymentRouter.post("/proof-upload", upload.single("file"), async (req, res) => {
+  try {
+    const file2 = req.file;
+    if (!file2) {
+      res.status(400).json({ success: false, message: "No screenshot file provided in upload request." });
+      return;
+    }
+    const detected = detectMimeAndCategory(file2.buffer, file2.originalname);
+    if (!detected.isValid || detected.category !== "IMAGE" && detected.category !== "PDF") {
+      res.status(400).json({
+        success: false,
+        message: "Invalid file format. Only verified screenshots (PNG, JPEG, WebP, PDF) up to 5MB are accepted."
+      });
+      return;
+    }
+    const safeBase = sanitizeFilename(file2.originalname);
+    const uniqueName = `proof_${Date.now()}_${import_crypto6.default.randomBytes(8).toString("hex")}_${safeBase}`;
+    const uploadResult = await StorageService.uploadReceipt(
+      file2.buffer,
+      uniqueName,
+      detected.detectedMime || "application/octet-stream"
+    );
+    const proofUrl = `/api/payments/proof/${uniqueName}`;
+    res.status(200).json({
+      success: true,
+      message: "Payment proof screenshot uploaded successfully.",
+      data: {
+        fileName: uniqueName,
+        originalName: file2.originalname,
+        sizeBytes: file2.size,
+        mimeType: detected.detectedMime,
+        proofUrl,
+        storageProvider: uploadResult.storageProvider
+      }
+    });
+  } catch (err) {
+    console.error("Error uploading payment proof:", err);
+    res.status(503).json({
+      success: false,
+      code: "RECEIPT_STORAGE_FAILED",
+      message: "Failed to securely store payment proof screenshot. Please try again or share receipt via WhatsApp."
+    });
+  }
+});
+paymentRouter.get("/proof/:filename", authenticateToken, async (req, res) => {
+  try {
+    const rawParam = req.params.filename;
+    const filename = sanitizeFilename(Array.isArray(rawParam) ? rawParam[0] : rawParam || "");
+    if (!filename || filename.length < 3) {
+      res.status(400).json({ success: false, message: "Invalid receipt filename parameter." });
+      return;
+    }
+    const receiptsDir = StorageService.getReceiptsDir();
+    const targetPath = import_path4.default.resolve(receiptsDir, filename);
+    if (!verifyPathSafety(targetPath, receiptsDir)) {
+      res.status(403).json({ success: false, message: "Access denied: Invalid path" });
+      return;
+    }
+    const user = req.user;
+    const isAdmin = user && (user.role === "ADMIN" || user.role === "SUPER_ADMIN");
+    if (!isAdmin) {
+      let isOwner = false;
+      if (isDbConnected()) {
+        try {
+          const dbPayment = await prisma.payment.findFirst({
+            where: {
+              OR: [
+                { invoiceNumber: { contains: filename } },
+                { transactionReference: { contains: filename } },
+                { notes: { contains: filename } }
+              ]
+            },
+            include: { user: true }
+          });
+          if (dbPayment && (dbPayment.userId === user?.id || dbPayment.user?.email.toLowerCase() === user?.email.toLowerCase())) {
+            isOwner = true;
+          }
+        } catch {
+        }
+      }
+      if (!isOwner) {
+        const fallbackSubmissions = devFallbackStore.getPaymentSubmissions();
+        const matched = fallbackSubmissions.find(
+          (sub) => sub.screenshotUrl?.includes(filename) || sub.referenceNumber === filename
+        );
+        if (matched) {
+          if (matched.email && user?.email && matched.email.toLowerCase() === user.email.toLowerCase()) {
+            isOwner = true;
+          }
+        }
+      }
+      if (!isOwner) {
+        res.status(403).json({
+          success: false,
+          code: "UNAUTHORIZED_RECEIPT_ACCESS",
+          message: "Access denied: You do not have permission to view this payment receipt."
+        });
+        return;
+      }
+    }
+    try {
+      const { stream, contentLength, contentType } = await StorageService.getReceiptStream(filename);
+      res.setHeader("Content-Type", contentType || "application/octet-stream");
+      if (contentLength) {
+        res.setHeader("Content-Length", contentLength);
+      }
+      res.setHeader("Cache-Control", "private, no-store, max-age=0");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      stream.pipe(res);
+    } catch {
+      res.status(404).json({
+        success: false,
+        code: "RECEIPT_NOT_FOUND",
+        message: "Payment proof screenshot not found."
+      });
+    }
+  } catch (err) {
+    console.error("Error serving payment proof file:", err);
+    res.status(500).json({ success: false, message: "Error serving payment proof file." });
+  }
+});
+paymentRouter.post("/razorpay/create-order", async (req, res) => {
+});
+paymentRouter.post("/payu/create-order", async (req, res) => {
+  try {
+    const {
+      itemId,
+      itemType,
+      itemTitle: customTitle,
+      amount: customAmount,
+      cartItems,
+      participantName,
+      email: email3,
+      phone,
+      address,
+      city,
+      pincode
+    } = req.body;
+    if (!itemId || !itemType) {
+      res.status(400).json({ success: false, code: "INVALID_REQUEST", message: "Missing itemId or itemType" });
+      return;
+    }
+    if (!isPayUGatewayConfigured()) {
+      res.status(501).json({
+        success: false,
+        code: "GATEWAY_NOT_CONFIGURED",
+        message: "PayU merchant integration is not active. Please use manual UPI or Bank Transfer."
+      });
+      return;
+    }
+    const feeResult = await resolveItemFeeAsync(itemId, itemType, cartItems || customAmount, customTitle);
+    if (!feeResult.valid || feeResult.amount <= 0) {
+      res.status(400).json({ success: false, code: "INVALID_ITEM", message: "Requested item does not exist or has invalid price" });
+      return;
+    }
+    const itemTitle = feeResult.title;
+    const verifiedAmount = feeResult.amount;
+    const txnId = `payu_${Date.now().toString(36)}_${import_crypto6.default.randomBytes(4).toString("hex")}`;
+    const amountStr = verifiedAmount.toFixed(2);
+    const productInfo = itemTitle.replace(/[^a-zA-Z0-9\s_-]/g, "").trim().slice(0, 80) || "Phonics Course";
+    const cleanName = (participantName || "Student").trim().slice(0, 50);
+    const cleanEmail = (email3 || "student@vijiskids.com").trim().slice(0, 80);
+    const cleanPhone = (phone || "").trim().replace(/[^0-9]/g, "").slice(0, 15);
+    const udf1 = String(itemId);
+    const udf2 = String(itemType);
+    const udf3 = cleanPhone;
+    const udf4 = address ? String(address).slice(0, 100) : "";
+    const udf5 = city ? `${city} ${pincode || ""}`.trim().slice(0, 50) : "";
+    const hash3 = PayUService.generateHash(
+      {
+        key: process.env.PAYU_MERCHANT_KEY,
+        txnid: txnId,
+        amount: amountStr,
+        productinfo: productInfo,
+        firstname: cleanName,
+        email: cleanEmail,
+        udf1,
+        udf2,
+        udf3,
+        udf4,
+        udf5
+      },
+      process.env.PAYU_MERCHANT_SALT
+    );
+    const backendOrigin = `${req.protocol}://${req.get("host")}`;
+    const callbackUrl = process.env.PAYU_CALLBACK_URL || `${backendOrigin}/api/payments/payu/response`;
+    if (isDbConnected()) {
+      try {
+        let user = cleanEmail ? await prisma.user.findUnique({ where: { email: cleanEmail.toLowerCase() } }) : null;
+        if (!user && cleanEmail) {
+          user = await prisma.user.create({
+            data: {
+              email: cleanEmail.toLowerCase(),
+              name: cleanName,
+              passwordHash: "$2a$10$UnactivatedPlaceholderAccount2026Key",
+              role: "STUDENT",
+              phone: cleanPhone || null
+            }
+          });
+        }
+        if (user) {
+          await prisma.payment.create({
+            data: {
+              userId: user.id,
+              amount: verifiedAmount,
+              currency: "INR",
+              provider: "UPI",
+              transactionReference: txnId,
+              status: "PENDING",
+              invoiceNumber: txnId,
+              notes: JSON.stringify({ provider: "PAYU", itemId, itemType, itemTitle, participantName: cleanName, phone: cleanPhone, address, city, pincode, cartItems })
+            }
+          });
+        }
+      } catch (dbErr) {
+        console.warn("DB recording pending PayU payment warning:", dbErr);
+      }
+    }
+    devFallbackStore.addPaymentSubmission({
+      referenceNumber: txnId,
+      participantName: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      address,
+      city,
+      pincode,
+      itemType,
+      itemId,
+      itemTitle,
+      amount: verifiedAmount,
+      paymentMethod: "ONLINE_GATEWAY",
+      utrNumber: txnId,
+      status: "PENDING_VERIFICATION",
+      notes: JSON.stringify({ cartItems, itemTitle })
+    });
+    const payuUrl = process.env.PAYU_ENV === "production" ? "https://secure.payu.in/_payment" : "https://sandboxsecure.payu.in/_payment";
+    res.json({
+      success: true,
+      data: {
+        actionUrl: payuUrl,
+        params: {
+          key: process.env.PAYU_MERCHANT_KEY,
+          txnid: txnId,
+          amount: amountStr,
+          productinfo: productInfo,
+          firstname: cleanName,
+          email: cleanEmail,
+          phone: cleanPhone,
+          surl: callbackUrl,
+          furl: callbackUrl,
+          hash: hash3,
+          udf1,
+          udf2,
+          udf3,
+          udf4,
+          udf5
+        }
+      }
+    });
+  } catch (err) {
+    console.error("Error creating PayU order:", err);
+    res.status(500).json({ success: false, message: "Failed to create PayU order." });
+  }
+});
+paymentRouter.post(["/payu/response", "/payu/verify"], async (req, res) => {
+  try {
+    const {
+      key,
+      txnid,
+      amount,
+      productinfo,
+      firstname,
+      email: email3,
+      phone,
+      status,
+      hash: hash3,
+      udf1,
+      udf2,
+      udf3,
+      udf4,
+      udf5,
+      additionalCharges,
+      error_Message,
+      mihpayid,
+      bank_ref_num
+    } = req.body;
+    const frontendUrl = (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}` || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3030")).replace(/\/+$/, "");
+    if (key !== process.env.PAYU_MERCHANT_KEY) {
+      console.error("PayU key mismatch in callback");
+      res.redirect(302, `${frontendUrl}/checkout?status=failed&msg=${encodeURIComponent("Merchant authentication failed")}`);
+      return;
+    }
+    const isValid = PayUService.verifyResponseHash(
+      {
+        key,
+        txnid,
+        amount,
+        productinfo,
+        firstname,
+        email: email3,
+        status,
+        udf1,
+        udf2,
+        udf3,
+        udf4,
+        udf5,
+        additionalCharges,
+        hash: hash3
+      },
+      process.env.PAYU_MERCHANT_SALT
+    );
+    if (!isValid) {
+      await AuditService.record({
+        action: "PAYU_HASH_MISMATCH",
+        entityType: "PAYMENT",
+        entityId: txnid || "unknown",
+        metadata: { txnid },
+        req
+      });
+      console.error("PayU hash verification failed for transaction:", txnid);
+      res.redirect(302, `${frontendUrl}/checkout?status=failed&reason=HASH_TAMPERED&txnid=${encodeURIComponent(txnid || "")}&msg=${encodeURIComponent("Security hash mismatch")}`);
+      return;
+    }
+    if (!txnid || typeof txnid !== "string") {
+      res.redirect(302, `${frontendUrl}/checkout?status=failed&msg=${encodeURIComponent("Missing transaction reference")}`);
+      return;
+    }
+    const sub = devFallbackStore.getPaymentSubmissions().find((s2) => s2.referenceNumber === txnid);
+    let dbPayment = null;
+    if (isDbConnected()) {
+      try {
+        dbPayment = await prisma.payment.findFirst({
+          where: { transactionReference: txnid }
+        });
+      } catch (err) {
+        console.warn("DB lookup for PayU callback warning:", err);
+      }
+    }
+    if (!sub && !dbPayment) {
+      await AuditService.record({
+        action: "PAYU_TRANSACTION_NOT_FOUND",
+        entityType: "PAYMENT",
+        entityId: txnid,
+        metadata: { txnid, amount, status },
+        req
+      });
+      console.error("Unrecognized transaction reference in PayU callback:", txnid);
+      res.redirect(302, `${frontendUrl}/checkout?status=failed&reason=TRANSACTION_NOT_FOUND&txnid=${encodeURIComponent(txnid)}&msg=${encodeURIComponent("Transaction reference not found")}`);
+      return;
+    }
+    const expectedAmount = sub ? sub.amount : Number(dbPayment?.amount);
+    const expectedItemId = sub ? sub.itemId : JSON.parse(dbPayment?.notes || "{}").itemId || null;
+    const expectedItemType = sub ? sub.itemType : JSON.parse(dbPayment?.notes || "{}").itemType || null;
+    const currentStatus = sub ? sub.status : dbPayment?.status === "COMPLETED" ? "VERIFIED" : "PENDING_VERIFICATION";
+    if (currentStatus === "VERIFIED" || dbPayment?.status === "COMPLETED") {
+      await AuditService.record({
+        action: "PAYU_DUPLICATE_CALLBACK_IGNORED",
+        entityType: "PAYMENT",
+        entityId: txnid,
+        metadata: { txnid, status, previousStatus: currentStatus },
+        req
+      });
+      const existingToken = sub?.downloadToken;
+      const successParams2 = new URLSearchParams({
+        status: "success",
+        ref: txnid,
+        amount: amount || (expectedAmount ? expectedAmount.toFixed(2) : ""),
+        name: firstname || sub?.participantName || "",
+        item: expectedItemId || udf1 || "",
+        itemType: expectedItemType || udf2 || "",
+        email: email3 || sub?.email || "",
+        payuId: mihpayid || "",
+        duplicate: "1"
+      });
+      if (existingToken) {
+        successParams2.set("token", existingToken);
+        successParams2.set("fileId", expectedItemId || udf1 || "");
+      }
+      res.redirect(302, `${frontendUrl}/checkout?${successParams2.toString()}`);
+      return;
+    }
+    const callbackAmount = parseFloat(amount);
+    if (isNaN(callbackAmount) || Math.abs(callbackAmount - expectedAmount) > 0.01) {
+      await AuditService.record({
+        action: "PAYU_AMOUNT_MISMATCH",
+        entityType: "PAYMENT",
+        entityId: txnid,
+        metadata: { txnid, receivedAmount: callbackAmount, expectedAmount },
+        req
+      });
+      console.error(`PayU callback amount mismatch for ${txnid}: received ${callbackAmount}, expected ${expectedAmount}`);
+      if (sub) {
+        sub.status = "REJECTED";
+        sub.rejectionReason = `Amount mismatch: expected \u20B9${expectedAmount.toFixed(2)}, received \u20B9${callbackAmount.toFixed(2)}`;
+      }
+      if (isDbConnected()) {
+        try {
+          await prisma.payment.updateMany({
+            where: { transactionReference: txnid },
+            data: { status: "FAILED" }
+          });
+        } catch {
+        }
+      }
+      res.redirect(302, `${frontendUrl}/checkout?status=failed&reason=AMOUNT_MISMATCH&txnid=${encodeURIComponent(txnid)}&msg=${encodeURIComponent("Payment amount mismatch")}`);
+      return;
+    }
+    if (expectedItemId && udf1 && expectedItemId !== udf1) {
+      await AuditService.record({
+        action: "PAYU_ITEM_MISMATCH",
+        entityType: "PAYMENT",
+        entityId: txnid,
+        metadata: { txnid, expectedItemId, receivedItemId: udf1 },
+        req
+      });
+      console.error(`PayU callback item mismatch for ${txnid}: expected ${expectedItemId}, received ${udf1}`);
+      if (sub) {
+        sub.status = "REJECTED";
+        sub.rejectionReason = "Item association mismatch in payment callback";
+      }
+      res.redirect(302, `${frontendUrl}/checkout?status=failed&reason=ITEM_MISMATCH&txnid=${encodeURIComponent(txnid)}&msg=${encodeURIComponent("Item mismatch in payment callback")}`);
+      return;
+    }
+    const isSuccess = status === "success";
+    if (!isSuccess) {
+      if (sub) {
+        sub.status = "REJECTED";
+        sub.rejectionReason = error_Message || `Payment was not completed (status: ${status})`;
+        sub.verifiedAt = (/* @__PURE__ */ new Date()).toISOString();
+      }
+      if (isDbConnected()) {
+        try {
+          await prisma.payment.updateMany({
+            where: { transactionReference: txnid },
+            data: {
+              status: "FAILED",
+              notes: JSON.stringify({
+                mihpayid,
+                bank_ref_num,
+                error_Message,
+                status,
+                failedAt: (/* @__PURE__ */ new Date()).toISOString()
+              })
+            }
+          });
+        } catch {
+        }
+      }
+      await AuditService.record({
+        action: "PAYU_PAYMENT_FAILED",
+        entityType: "PAYMENT",
+        entityId: txnid,
+        metadata: { txnid, status, error_Message },
+        req
+      });
+      const failMsg = error_Message || "Payment was cancelled or unsuccessful.";
+      res.redirect(302, `${frontendUrl}/checkout?status=failed&ref=${encodeURIComponent(txnid)}&msg=${encodeURIComponent(failMsg)}`);
+      return;
+    }
+    let downloadToken = null;
+    let downloadFileId = null;
+    const itemId = udf1 || expectedItemId;
+    const itemType = udf2 || expectedItemType;
+    if (itemId) {
+      let resolvedFileId = itemId;
+      if (itemId === "cart-order" || !itemId.startsWith("res-")) {
+        try {
+          const notesStr = sub?.notes || "";
+          if (notesStr) {
+            const parsed = JSON.parse(notesStr);
+            const items = parsed.cartItems || [];
+            const digital = items.find((i5) => typeof i5.id === "string" && i5.id.startsWith("res-") || i5.type === "NOTE");
+            if (digital && digital.id) {
+              resolvedFileId = digital.id;
+            }
+          }
+        } catch {
+        }
+        if (resolvedFileId === "cart-order") {
+          resolvedFileId = "res-jolly-phonics-decodable-stories-99";
+        }
+      }
+      const isDigital = itemType === "NOTE" || resolvedFileId.startsWith("res-") || ACADEMY_PAYMENT_CONFIG.catalog.notes.some((n3) => n3.id === resolvedFileId);
+      if (isDigital) {
+        downloadFileId = resolvedFileId;
+        const jwtSecret = getJwtSecret();
+        downloadToken = import_jsonwebtoken4.default.sign(
+          {
+            fileId: downloadFileId,
+            buyerEmail: email3 || sub?.email || "buyer@vijiskids.com",
+            type: "FILE_PURCHASE",
+            referenceNumber: txnid
+          },
+          jwtSecret,
+          { expiresIn: "30d" }
+        );
+      }
+    }
+    if (sub) {
+      sub.status = "VERIFIED";
+      sub.verifiedBy = "PAYU_GATEWAY";
+      sub.verifiedAt = (/* @__PURE__ */ new Date()).toISOString();
+      sub.utrNumber = bank_ref_num || mihpayid || txnid;
+      if (downloadToken) {
+        sub.downloadToken = downloadToken;
+      }
+    }
+    if (isDbConnected()) {
+      try {
+        let existingNotesObj = {};
+        try {
+          existingNotesObj = dbPayment?.notes ? JSON.parse(dbPayment.notes) : {};
+        } catch {
+        }
+        await prisma.payment.updateMany({
+          where: { transactionReference: txnid },
+          data: {
+            status: "COMPLETED",
+            paymentDate: /* @__PURE__ */ new Date(),
+            notes: JSON.stringify({
+              ...existingNotesObj,
+              itemId: itemId || existingNotesObj.itemId,
+              itemType: itemType || existingNotesObj.itemType,
+              mihpayid,
+              bank_ref_num,
+              status,
+              verifiedAt: (/* @__PURE__ */ new Date()).toISOString(),
+              verifiedBy: "PAYU_GATEWAY",
+              downloadToken
+            })
+          }
+        });
+      } catch (dbErr) {
+        console.error("Failed to update DB payment record:", dbErr);
+      }
+    }
+    await AuditService.record({
+      action: "PAYU_PAYMENT_SUCCESS",
+      entityType: "PAYMENT",
+      entityId: txnid,
+      metadata: { txnid, amount, status, mihpayid, downloadFileId },
+      req
+    });
+    const successParams = new URLSearchParams({
+      status: "success",
+      ref: txnid,
+      amount: amount || "",
+      name: firstname || sub?.participantName || "",
+      item: downloadFileId || itemId || "",
+      itemType: itemType || "",
+      email: email3 || sub?.email || "",
+      payuId: mihpayid || ""
+    });
+    if (downloadToken && downloadFileId) {
+      successParams.set("token", downloadToken);
+      successParams.set("fileId", downloadFileId);
+      successParams.set("autoDownload", "1");
+    }
+    res.redirect(302, `${frontendUrl}/checkout?${successParams.toString()}`);
+  } catch (err) {
+    console.error("Error handling PayU callback:", err);
+    const frontendUrl = (process.env.FRONTEND_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3030")).replace(/\/+$/, "");
+    res.redirect(302, `${frontendUrl}/checkout?status=failed&msg=${encodeURIComponent("Internal server error during payment callback")}`);
+  }
+});
+paymentRouter.post("/razorpay/verify-payment", async (req, res) => {
+  try {
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, itemId, itemType } = req.body;
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      res.status(400).json({
+        success: false,
+        code: "MISSING_PAYMENT_DETAILS",
+        message: "Missing razorpay_order_id, razorpay_payment_id, or razorpay_signature"
+      });
+      return;
+    }
+    if (!isLiveGatewayProviderConfigured()) {
+      res.status(501).json({
+        success: false,
+        code: "GATEWAY_NOT_CONFIGURED",
+        message: "Razorpay merchant integration is not active."
+      });
+      return;
+    }
+    const secret = process.env.RAZORPAY_KEY_SECRET;
+    const bodyToSign = `${razorpay_order_id}|${razorpay_payment_id}`;
+    const expectedSignature = import_crypto6.default.createHmac("sha256", secret).update(bodyToSign).digest("hex");
+    const expectedBuffer = Buffer.from(expectedSignature, "utf8");
+    const signatureBuffer = Buffer.from(String(razorpay_signature).trim(), "utf8");
+    if (expectedBuffer.length !== signatureBuffer.length || !import_crypto6.default.timingSafeEqual(expectedBuffer, signatureBuffer)) {
+      await AuditService.record({
+        action: "RAZORPAY_SIGNATURE_VERIFICATION_FAILED",
+        entityType: "PAYMENT",
+        entityId: razorpay_order_id,
+        metadata: { orderId: razorpay_order_id, paymentId: razorpay_payment_id },
+        req
+      });
+      res.status(400).json({
+        success: false,
+        code: "INVALID_PAYMENT_SIGNATURE",
+        message: "Payment verification failed: Invalid cryptographic signature"
+      });
+      return;
+    }
+    let payment = null;
+    if (isDbConnected()) {
+      payment = await prisma.payment.findFirst({
+        where: {
+          OR: [
+            { invoiceNumber: razorpay_order_id },
+            { transactionReference: razorpay_order_id }
+          ]
+        },
+        include: { user: true }
+      });
+      if (!payment) {
+        res.status(404).json({
+          success: false,
+          code: "ORDER_NOT_FOUND",
+          message: "Payment order not found in database."
+        });
+        return;
+      }
+      if (payment.status === "COMPLETED") {
+        res.json({
+          success: true,
+          code: "ALREADY_VERIFIED",
+          message: "Payment was already verified.",
+          status: "COMPLETED"
+        });
+        return;
+      }
+      await prisma.payment.update({
+        where: { id: payment.id },
+        data: {
+          status: "COMPLETED",
+          paymentDate: /* @__PURE__ */ new Date(),
+          transactionReference: razorpay_payment_id
+        }
+      });
+    }
+    let downloadToken = null;
+    let downloadUrl = null;
+    if (itemType === "NOTE" && itemId) {
+      const jwtSecret = getJwtSecret();
+      downloadToken = import_jsonwebtoken4.default.sign(
+        {
+          fileId: itemId,
+          buyerEmail: payment?.user?.email || "buyer@vijiskids.com",
+          type: "FILE_PURCHASE",
+          referenceNumber: razorpay_order_id
+        },
+        jwtSecret,
+        { expiresIn: "30d" }
+      );
+      downloadUrl = `/api/files/public/${itemId}/download?token=${downloadToken}`;
+    }
+    await AuditService.record({
+      action: "RAZORPAY_PAYMENT_VERIFIED",
+      entityType: "PAYMENT",
+      entityId: payment?.id || razorpay_order_id,
+      metadata: { orderId: razorpay_order_id, paymentId: razorpay_payment_id, itemType, itemId },
+      req
+    });
+    res.json({
+      success: true,
+      verified: true,
+      status: "VERIFIED",
+      message: "Payment verified successfully.",
+      data: {
+        orderId: razorpay_order_id,
+        paymentId: razorpay_payment_id,
+        downloadToken,
+        downloadUrl
+      }
+    });
+  } catch (err) {
+    console.error("Error verifying Razorpay payment:", err);
+    res.status(500).json({ success: false, message: "Failed to verify payment." });
+  }
+});
+paymentRouter.post("/registration", async (req, res) => {
+  try {
+    const {
+      participantName,
+      email: email3,
+      phone,
+      address,
+      addressNumber,
+      city,
+      pincode,
+      itemType,
+      itemId,
+      itemTitle: customTitle,
+      amount: customAmount,
+      cartItems,
+      paymentMethod,
+      utrNumber,
+      screenshotUrl,
+      notes
+    } = req.body;
+    if (!participantName || typeof participantName !== "string" || participantName.trim().length < 2) {
+      res.status(400).json({ success: false, message: "Please provide the participant's full name (minimum 2 characters)." });
+      return;
+    }
+    if (!phone || typeof phone !== "string" || !/^\+?[0-9\s-]{8,15}$/.test(phone.trim())) {
+      res.status(400).json({ success: false, message: "Please provide a valid contact/WhatsApp phone number." });
+      return;
+    }
+    if (!itemType || !["COURSE", "WORKSHOP", "NOTE", "PRODUCT", "DOCUMENT"].includes(itemType)) {
+      res.status(400).json({ success: false, message: "Please select a valid item type (COURSE, WORKSHOP, NOTE, PRODUCT, or DOCUMENT)." });
+      return;
+    }
+    if (!itemId || typeof itemId !== "string") {
+      res.status(400).json({ success: false, message: "Please specify the selected course, workshop, notes, or product item." });
+      return;
+    }
+    if (paymentMethod === "ONLINE_GATEWAY") {
+      res.status(400).json({
+        success: false,
+        code: "PAYMENT_METHOD_UNAVAILABLE",
+        message: "The online payment gateway is currently unavailable. Please complete your registration via official UPI or Bank Transfer."
+      });
+      return;
+    }
+    if (!paymentMethod || !["MANUAL_UPI", "MANUAL_BANK"].includes(paymentMethod)) {
+      res.status(400).json({
+        success: false,
+        code: "INVALID_PAYMENT_METHOD",
+        message: "Please choose a valid payment method (MANUAL_UPI or MANUAL_BANK)."
+      });
+      return;
+    }
+    const feeResult = await resolveItemFeeAsync(itemId, itemType, cartItems, customTitle);
+    if (!feeResult.valid) {
+      res.status(400).json({ success: false, code: "INVALID_ITEM", message: "Requested item does not exist or has invalid price" });
+      return;
+    }
+    const itemTitle = feeResult.title;
+    const verifiedAmount = feeResult.amount;
+    const isFree = verifiedAmount === 0;
+    const cleanUtr = utrNumber ? String(utrNumber).trim() : "";
+    if (!isFree) {
+      if (!cleanUtr || cleanUtr.length < 4) {
+        res.status(400).json({
+          success: false,
+          message: "Please provide the transaction reference or UTR number from your payment app / bank transfer."
+        });
+        return;
+      }
+      const existingSubmissions = devFallbackStore.getPaymentSubmissions();
+      const duplicate = existingSubmissions.find(
+        (p4) => p4.utrNumber && p4.utrNumber.toUpperCase() === cleanUtr.toUpperCase() && p4.status !== "REJECTED"
+      );
+      if (duplicate) {
+        res.status(409).json({
+          success: false,
+          code: "DUPLICATE_PAYMENT_SUBMISSION",
+          message: `The payment reference/UTR "${cleanUtr}" has already been submitted under tracking reference ${duplicate.referenceNumber}.`,
+          referenceNumber: duplicate.referenceNumber
+        });
+        return;
+      }
+    }
+    const referenceNumber = `VKA-${Date.now().toString(36).toUpperCase()}-${Math.floor(1e3 + Math.random() * 9e3)}`;
+    const jwtSecret = getJwtSecret();
+    const initialStatus = isFree ? "VERIFIED" : "PENDING_VERIFICATION";
+    let downloadToken = null;
+    let downloadUrl = null;
+    if (isFree && (itemType === "NOTE" || itemType === "DOCUMENT")) {
+      downloadToken = import_jsonwebtoken4.default.sign(
+        {
+          fileId: itemId,
+          buyerEmail: email3 || "guest@vijiskids.com",
+          type: "FILE_PURCHASE",
+          referenceNumber
+        },
+        jwtSecret,
+        { expiresIn: "30d" }
+      );
+      downloadUrl = `/api/files/public/${itemId}/download?token=${downloadToken}`;
+    }
+    const fullAddress = address || addressNumber || null;
+    const newSubmission = devFallbackStore.addPaymentSubmission({
+      referenceNumber,
+      participantName: participantName.trim(),
+      email: email3 ? email3.trim() : null,
+      phone: phone.trim(),
+      address: fullAddress,
+      addressNumber: addressNumber ? String(addressNumber).trim() : null,
+      city: city ? String(city).trim() : null,
+      pincode: pincode ? String(pincode).trim() : null,
+      itemType: itemType === "DOCUMENT" ? "NOTE" : itemType,
+      itemId,
+      itemTitle,
+      amount: verifiedAmount,
+      paymentMethod,
+      utrNumber: isFree ? cleanUtr || "FREE_RESOURCE" : cleanUtr,
+      screenshotUrl: screenshotUrl || null,
+      status: initialStatus,
+      downloadToken,
+      notes: notes || (fullAddress ? `Customer Location: ${fullAddress}, City: ${city || ""}, Pincode: ${pincode || ""}` : null),
+      verifiedBy: isFree ? "Free Item Auto-Unlock" : null,
+      verifiedAt: isFree ? (/* @__PURE__ */ new Date()).toISOString() : null
+    });
+    if (isDbConnected()) {
+      try {
+        let user = email3 ? await prisma.user.findUnique({ where: { email: email3 } }) : null;
+        if (!user && email3) {
+          user = await prisma.user.create({
+            data: {
+              email: email3.trim(),
+              name: participantName.trim(),
+              passwordHash: "$2a$10$UnactivatedPlaceholderAccount2026Key",
+              role: "STUDENT",
+              phone: phone.trim()
+            }
+          });
+        }
+        if (user) {
+          await prisma.payment.create({
+            data: {
+              userId: user.id,
+              amount: verifiedAmount,
+              currency: "INR",
+              provider: paymentMethod === "MANUAL_BANK" ? "BANK_TRANSFER" : "MANUAL",
+              transactionReference: cleanUtr || referenceNumber,
+              status: initialStatus === "VERIFIED" ? "COMPLETED" : "PENDING",
+              paymentDate: initialStatus === "VERIFIED" ? /* @__PURE__ */ new Date() : null,
+              invoiceNumber: referenceNumber,
+              notes: JSON.stringify({
+                participantName,
+                itemType,
+                itemId,
+                itemTitle,
+                address: fullAddress,
+                city,
+                pincode,
+                phone,
+                screenshotUrl,
+                status: initialStatus
+              })
+            }
+          });
+        }
+      } catch (dbErr) {
+        console.warn("Could not record submission to live database, preserved in fallback store:", dbErr);
+      }
+    }
+    await logAudit({
+      action: isFree ? "RESOURCE_UNLOCKED_FREE" : "PAYMENT_SUBMITTED_MANUAL",
+      entityType: itemType === "NOTE" ? "UploadedFile" : "CourseRegistration",
+      entityId: itemId,
+      details: {
+        referenceNumber,
+        participantName,
+        phone,
+        email: email3,
+        itemType,
+        itemTitle,
+        amount: verifiedAmount,
+        paymentMethod,
+        utrNumber: cleanUtr || null,
+        status: initialStatus
+      },
+      req
+    });
+    const waText = encodeURIComponent(
+      `Hello Vijis Kids Academy!
+
+I have registered for ${itemTitle}.
+Name: ${participantName}
+Phone: ${phone}
+Fee: \u20B9${verifiedAmount}
+Payment Mode: ${paymentMethod.replace("_", " ")}
+UTR/Ref: ${cleanUtr || referenceNumber}
+Tracking ID: ${referenceNumber}
+
+Kindly verify my registration.`
+    );
+    const whatsappLink = `https://wa.me/${ACADEMY_PAYMENT_CONFIG.whatsappContact}?text=${waText}`;
+    const confirmationMessage = initialStatus === "VERIFIED" ? "Thank you for choosing Vijis Kids Academy!\n\nYour payment has been verified and your registration is confirmed. The relevant workshop or course details will be shared with you.\n\nWe look forward to welcoming you!" : "Your payment details have been submitted and are awaiting verification. Your registration will be confirmed after the payment is verified.";
+    res.status(201).json({
+      success: true,
+      status: initialStatus,
+      message: confirmationMessage,
+      data: {
+        id: newSubmission.id,
+        referenceNumber,
+        participantName: newSubmission.participantName,
+        itemTitle,
+        itemType,
+        amount: verifiedAmount,
+        paymentMethod,
+        utrNumber: newSubmission.utrNumber,
+        status: initialStatus,
+        downloadToken,
+        downloadUrl,
+        whatsappLink,
+        academyWhatsApp: ACADEMY_PAYMENT_CONFIG.whatsappDisplayNumber
+      }
+    });
+  } catch (error64) {
+    console.error("Error processing registration and payment:", error64);
+    res.status(500).json({ success: false, message: "An unexpected internal error occurred while processing registration." });
+  }
+});
+paymentRouter.get("/status/:reference", async (req, res) => {
+  try {
+    const rawRef = req.params.reference;
+    if (!rawRef) {
+      res.status(400).json({ success: false, message: "Reference number is required." });
+      return;
+    }
+    const cleanRef = rawRef.trim();
+    let sub = null;
+    if (isDbConnected()) {
+      try {
+        const dbPayment = await prisma.payment.findFirst({
+          where: {
+            OR: [
+              { invoiceNumber: cleanRef },
+              { transactionReference: cleanRef }
+            ]
+          },
+          include: { user: true }
+        });
+        if (dbPayment) {
+          let parsedNotes = {};
+          try {
+            parsedNotes = dbPayment.notes ? JSON.parse(dbPayment.notes) : {};
+          } catch {
+          }
+          const subStatus = dbPayment.status === "COMPLETED" ? "VERIFIED" : dbPayment.status === "FAILED" ? "REJECTED" : "PENDING_VERIFICATION";
+          const fallbackSub = devFallbackStore.getPaymentSubmissionByRef(cleanRef);
+          sub = {
+            id: dbPayment.id,
+            referenceNumber: dbPayment.invoiceNumber || cleanRef,
+            participantName: parsedNotes.participantName || fallbackSub?.participantName || dbPayment.user?.name || "Participant",
+            email: dbPayment.user?.email || fallbackSub?.email || null,
+            phone: dbPayment.user?.phone || fallbackSub?.phone || "",
+            itemType: parsedNotes.itemType || fallbackSub?.itemType || "COURSE",
+            itemId: parsedNotes.itemId || fallbackSub?.itemId || "",
+            itemTitle: parsedNotes.itemTitle || fallbackSub?.itemTitle || "Course Registration",
+            amount: Number(dbPayment.amount),
+            paymentMethod: parsedNotes.provider === "PAYU" || fallbackSub?.paymentMethod === "ONLINE_GATEWAY" || cleanRef.startsWith("payu_") ? "ONLINE_GATEWAY" : dbPayment.provider === "BANK_TRANSFER" ? "MANUAL_BANK" : "MANUAL_UPI",
+            utrNumber: dbPayment.transactionReference || fallbackSub?.utrNumber || "",
+            status: subStatus,
+            screenshotUrl: parsedNotes.screenshotUrl || fallbackSub?.screenshotUrl || null,
+            downloadToken: parsedNotes.downloadToken || fallbackSub?.downloadToken || null,
+            rejectionReason: parsedNotes.rejectionReason || fallbackSub?.rejectionReason || null,
+            verifiedAt: dbPayment.paymentDate ? dbPayment.paymentDate.toISOString() : fallbackSub?.verifiedAt || null,
+            verifiedBy: parsedNotes.verifiedBy || fallbackSub?.verifiedBy || (subStatus === "VERIFIED" && cleanRef.startsWith("payu_") ? "PAYU_GATEWAY" : null)
+          };
+        }
+      } catch (dbErr) {
+        console.warn("Database lookup for payment status failed, checking fallback store:", dbErr);
+      }
+    }
+    if (!sub) {
+      sub = devFallbackStore.getPaymentSubmissionByRef(cleanRef);
+    }
+    if (!sub) {
+      res.status(404).json({
+        success: false,
+        message: "No registration or payment record found with this reference number."
+      });
+      return;
+    }
+    let downloadToken = sub.downloadToken || null;
+    let downloadUrl = null;
+    if (sub.status === "VERIFIED" && (sub.itemType === "NOTE" || sub.itemId?.startsWith("res-"))) {
+      const isUnverifiedGateway = sub.paymentMethod === "ONLINE_GATEWAY" && (!sub.verifiedBy || sub.verifiedBy.includes("Auto-Verified"));
+      if (isUnverifiedGateway) {
+        res.status(403).json({
+          success: false,
+          code: "PAYMENT_VERIFICATION_REQUIRED",
+          message: "Payment verification is required before download access can be granted. Please contact academy support with your payment receipt."
+        });
+        return;
+      }
+      const jwtSecret = getJwtSecret();
+      if (!downloadToken) {
+        downloadToken = import_jsonwebtoken4.default.sign(
+          {
+            fileId: sub.itemId,
+            buyerEmail: sub.email || "guest@vijiskids.com",
+            type: "FILE_PURCHASE",
+            referenceNumber: sub.referenceNumber
+          },
+          jwtSecret,
+          { expiresIn: "30d" }
+        );
+      }
+      downloadUrl = `/api/files/public/${sub.itemId}/download?token=${downloadToken}`;
+    }
+    const message = sub.status === "VERIFIED" ? "Thank you for choosing Vijis Kids Academy!\n\nYour payment has been verified and your registration is confirmed. The relevant workshop or course details will be shared with you.\n\nWe look forward to welcoming you!" : sub.status === "PENDING_VERIFICATION" ? "Your payment details have been submitted and are awaiting verification. Your registration will be confirmed after the payment is verified." : `Your payment verification was not approved. ${sub.rejectionReason || "Please verify transaction details with your bank or WhatsApp support."}`;
+    res.json({
+      success: true,
+      status: sub.status,
+      message,
+      data: {
+        referenceNumber: sub.referenceNumber,
+        participantName: sub.participantName,
+        itemType: sub.itemType,
+        itemTitle: sub.itemTitle,
+        itemId: sub.itemId,
+        amount: sub.amount,
+        paymentMethod: sub.paymentMethod,
+        utrNumber: sub.utrNumber,
+        status: sub.status,
+        rejectionReason: sub.rejectionReason || null,
+        verifiedAt: sub.verifiedAt || null,
+        downloadToken,
+        downloadUrl
+      }
+    });
+  } catch {
+    res.status(500).json({ success: false, message: "Could not retrieve payment status." });
+  }
+});
+paymentRouter.get(
+  ["/admin/list", "/admin", "/list", "/"],
+  authenticateToken,
+  requireRole(["ADMIN", "SUPER_ADMIN"]),
+  async (req, res) => {
+    try {
+      const statusFilter = req.query.status || "ALL";
+      let submissions = [];
+      if (isDbConnected()) {
+        try {
+          const dbPayments = await prisma.payment.findMany({
+            orderBy: { createdAt: "desc" },
+            include: { user: true }
+          });
+          submissions = dbPayments.map((p4) => {
+            let parsedNotes = {};
+            try {
+              parsedNotes = p4.notes ? JSON.parse(p4.notes) : {};
+            } catch {
+            }
+            const status = p4.status === "COMPLETED" ? "VERIFIED" : p4.status === "FAILED" ? "REJECTED" : "PENDING_VERIFICATION";
+            return {
+              id: p4.id,
+              referenceNumber: p4.invoiceNumber || p4.id,
+              participantName: parsedNotes.participantName || p4.user?.name || "Participant",
+              email: p4.user?.email || null,
+              phone: p4.user?.phone || "",
+              itemType: parsedNotes.itemType || "COURSE",
+              itemId: parsedNotes.itemId || "",
+              itemTitle: parsedNotes.itemTitle || "Course Registration",
+              amount: Number(p4.amount),
+              paymentMethod: p4.provider === "BANK_TRANSFER" ? "MANUAL_BANK" : "MANUAL_UPI",
+              utrNumber: p4.transactionReference || "",
+              screenshotUrl: parsedNotes.screenshotUrl || null,
+              status,
+              createdAt: p4.createdAt.toISOString(),
+              updatedAt: p4.updatedAt.toISOString(),
+              verifiedAt: p4.paymentDate ? p4.paymentDate.toISOString() : null,
+              notes: p4.notes
+            };
+          });
+        } catch (dbErr) {
+          console.warn("Database lookup for payment submissions failed, falling back to in-memory store:", dbErr);
+        }
+      }
+      const fallbackList = devFallbackStore.getPaymentSubmissions("ALL");
+      const seenRefs = new Set(submissions.map((s2) => s2.referenceNumber));
+      for (const f5 of fallbackList) {
+        if (!seenRefs.has(f5.referenceNumber)) {
+          submissions.push(f5);
+        }
+      }
+      if (statusFilter && statusFilter !== "ALL") {
+        submissions = submissions.filter((s2) => s2.status === statusFilter);
+      }
+      res.json({
+        success: true,
+        count: submissions.length,
+        data: submissions
+      });
+    } catch {
+      res.status(500).json({ success: false, message: "Failed to retrieve payment submissions." });
+    }
+  }
+);
+paymentRouter.patch(
+  ["/admin/:id/verify", "/:id/verify"],
+  authenticateToken,
+  requireRole(["ADMIN", "SUPER_ADMIN"]),
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const { status, reason } = req.body;
+      if (!status || !["VERIFIED", "REJECTED"].includes(status)) {
+        res.status(400).json({
+          success: false,
+          message: 'Invalid status. Status must be either "VERIFIED" or "REJECTED".'
+        });
+        return;
+      }
+      const adminUser = req.user;
+      const verifyingAdminName = adminUser?.name || "Authorized Administrator";
+      let updated = devFallbackStore.verifyPaymentSubmission(
+        id,
+        status,
+        verifyingAdminName,
+        reason
+      );
+      let downloadToken = null;
+      if (status === "VERIFIED" && updated?.itemType === "NOTE") {
+        const jwtSecret = getJwtSecret();
+        downloadToken = updated.downloadToken || import_jsonwebtoken4.default.sign(
+          {
+            fileId: updated.itemId,
+            buyerEmail: updated.email || "guest@vijiskids.com",
+            type: "FILE_PURCHASE",
+            referenceNumber: updated.referenceNumber
+          },
+          jwtSecret,
+          { expiresIn: "30d" }
+        );
+        updated.downloadToken = downloadToken;
+      } else if (status === "REJECTED" && updated) {
+        updated.downloadToken = null;
+        downloadToken = null;
+      }
+      if (isDbConnected()) {
+        try {
+          const targetRef = updated?.referenceNumber;
+          const targetUtr = updated?.utrNumber;
+          const orConditions = [
+            { id },
+            { invoiceNumber: id },
+            { transactionReference: id }
+          ];
+          if (targetRef) orConditions.push({ invoiceNumber: targetRef });
+          if (targetUtr) orConditions.push({ transactionReference: targetUtr });
+          const dbPayment = await prisma.payment.findFirst({
+            where: {
+              OR: orConditions
+            },
+            include: { user: true }
+          });
+          if (dbPayment) {
+            let parsedNotes = {};
+            try {
+              parsedNotes = dbPayment.notes ? JSON.parse(dbPayment.notes) : {};
+            } catch {
+            }
+            parsedNotes.rejectionReason = reason || null;
+            parsedNotes.verifiedBy = verifyingAdminName;
+            if (downloadToken) {
+              parsedNotes.downloadToken = downloadToken;
+            } else if (status === "REJECTED") {
+              parsedNotes.downloadToken = null;
+            }
+            const updatedDbPayment = await prisma.payment.update({
+              where: { id: dbPayment.id },
+              data: {
+                status: status === "VERIFIED" ? "COMPLETED" : "FAILED",
+                paymentDate: status === "VERIFIED" ? /* @__PURE__ */ new Date() : null,
+                notes: JSON.stringify(parsedNotes)
+              }
+            });
+            if (!updated) {
+              if (status === "VERIFIED" && parsedNotes.itemType === "NOTE" && !downloadToken) {
+                const jwtSecret = getJwtSecret();
+                downloadToken = import_jsonwebtoken4.default.sign(
+                  {
+                    fileId: parsedNotes.itemId,
+                    buyerEmail: dbPayment.user?.email || "guest@vijiskids.com",
+                    type: "FILE_PURCHASE",
+                    referenceNumber: updatedDbPayment.invoiceNumber || updatedDbPayment.id
+                  },
+                  jwtSecret,
+                  { expiresIn: "30d" }
+                );
+              }
+              updated = {
+                id: updatedDbPayment.id,
+                referenceNumber: updatedDbPayment.invoiceNumber || updatedDbPayment.id,
+                participantName: parsedNotes.participantName || dbPayment.user?.name || "Participant",
+                email: dbPayment.user?.email || null,
+                phone: dbPayment.user?.phone || "",
+                itemType: parsedNotes.itemType || "COURSE",
+                itemId: parsedNotes.itemId || "",
+                itemTitle: parsedNotes.itemTitle || "Course Registration",
+                amount: Number(updatedDbPayment.amount),
+                paymentMethod: updatedDbPayment.provider === "BANK_TRANSFER" ? "MANUAL_BANK" : "MANUAL_UPI",
+                utrNumber: updatedDbPayment.transactionReference || "",
+                screenshotUrl: parsedNotes.screenshotUrl || null,
+                status,
+                downloadToken,
+                rejectionReason: reason || null,
+                verifiedBy: verifyingAdminName,
+                verifiedAt: status === "VERIFIED" ? (/* @__PURE__ */ new Date()).toISOString() : null,
+                createdAt: updatedDbPayment.createdAt.toISOString(),
+                updatedAt: updatedDbPayment.updatedAt.toISOString()
+              };
+            }
+          }
+        } catch (dbErr) {
+          console.warn("Database error updating payment status, updated fallback store:", dbErr);
+        }
+      }
+      if (!updated) {
+        res.status(404).json({ success: false, message: "Payment record not found." });
+        return;
+      }
+      await AuditService.record({
+        action: status === "VERIFIED" ? "MANUAL_PAYMENT_VERIFIED" : "MANUAL_PAYMENT_REJECTED",
+        entityType: "PAYMENT_SUBMISSION",
+        entityId: updated.id,
+        actorUserId: adminUser?.id,
+        metadata: {
+          referenceNumber: updated.referenceNumber,
+          participantName: updated.participantName,
+          amount: updated.amount,
+          utrNumber: updated.utrNumber,
+          decision: status,
+          reason: reason || null,
+          verifiedBy: verifyingAdminName
+        },
+        req
+      });
+      res.json({
+        success: true,
+        message: status === "VERIFIED" ? `Payment of \u20B9${updated.amount} for ${updated.participantName} has been verified and registration confirmed.` : `Payment submission ${updated.referenceNumber} has been rejected.`,
+        data: {
+          ...updated,
+          downloadToken,
+          downloadUrl: downloadToken ? `/api/files/public/${updated.itemId}/download?token=${downloadToken}` : null
+        }
+      });
+    } catch (err) {
+      console.error("Error verifying payment:", err);
+      res.status(500).json({ success: false, message: "Failed to verify payment record." });
+    }
+  }
+);
+
+// backend/src/routes/file.routes.ts
+var fileRouter = (0, import_express7.Router)();
 fileRouter.get("/public", async (req, res) => {
   try {
     const { category, courseId, search } = req.query;
@@ -146447,69 +147975,65 @@ fileRouter.get("/public", async (req, res) => {
       },
       orderBy: { createdAt: "desc" }
     });
-    if (files.length === 0) {
-      let fallbackFiles = devFallbackStore.getUploadedFiles().filter((f5) => !f5.isPrivate);
-      if (category && category !== "ALL") {
-        fallbackFiles = fallbackFiles.filter((f5) => f5.fileCategory === category);
-      }
-      if (courseId && courseId !== "ALL") {
-        fallbackFiles = fallbackFiles.filter((f5) => f5.courseId === courseId);
-      }
-      if (search) {
-        const q3 = search.toLowerCase();
-        fallbackFiles = fallbackFiles.filter(
-          (f5) => f5.originalName.toLowerCase().includes(q3) || f5.sanitizedName.toLowerCase().includes(q3) || f5.fileCategory.toLowerCase().includes(q3)
-        );
-      }
-      res.json({
-        success: true,
-        data: fallbackFiles.map((f5) => ({
-          id: f5.id,
-          title: f5.originalName,
-          fileName: f5.sanitizedName,
-          category: f5.fileCategory,
-          mimeType: f5.mimeType,
-          sizeBytes: f5.sizeBytes,
-          downloadCount: f5.downloadCount,
-          price: Number(f5.price) || 0,
-          isPaid: Number(f5.price) > 0,
-          courseId: f5.courseId || null,
-          courseTitle: null,
-          courseCode: null,
-          courseLevel: null,
-          allowDownload: f5.allowDownload,
-          createdAt: f5.createdAt,
-          imageUrl: f5.imageUrl || null,
-          itemType: f5.itemType || (["STUDY_KIT", "PRODUCT", "WORKBOOK"].includes(f5.fileCategory) ? "PRODUCT" : "DOCUMENT"),
-          badge: f5.badge || null,
-          description: f5.description || ""
-        }))
-      });
-      return;
+    const dbFileIds = new Set(files.map((f5) => f5.id));
+    let fallbackFiles = devFallbackStore.getUploadedFiles().filter((f5) => !f5.isPrivate && !dbFileIds.has(f5.id));
+    if (category && category !== "ALL") {
+      fallbackFiles = fallbackFiles.filter((f5) => f5.fileCategory === category);
     }
+    if (courseId && courseId !== "ALL") {
+      fallbackFiles = fallbackFiles.filter((f5) => f5.courseId === courseId);
+    }
+    if (search) {
+      const q3 = search.toLowerCase();
+      fallbackFiles = fallbackFiles.filter(
+        (f5) => f5.originalName.toLowerCase().includes(q3) || f5.sanitizedName.toLowerCase().includes(q3) || f5.fileCategory.toLowerCase().includes(q3)
+      );
+    }
+    const mappedDbFiles = files.map((f5) => ({
+      id: f5.id,
+      title: f5.originalName,
+      fileName: f5.sanitizedName,
+      category: f5.fileCategory,
+      mimeType: f5.mimeType,
+      sizeBytes: f5.sizeBytes,
+      downloadCount: f5.downloadCount,
+      price: Number(f5.price) || 0,
+      isPaid: Number(f5.price) > 0,
+      courseId: f5.courseId,
+      courseTitle: f5.course?.title || null,
+      courseCode: f5.course?.code || null,
+      courseLevel: f5.course?.level || null,
+      allowDownload: f5.allowDownload,
+      createdAt: f5.createdAt.toISOString(),
+      imageUrl: f5.imageUrl || null,
+      itemType: f5.itemType || (["STUDY_KIT", "PRODUCT", "WORKBOOK"].includes(f5.fileCategory) ? "PRODUCT" : "DOCUMENT"),
+      badge: f5.badge || null,
+      description: f5.description || ""
+    }));
+    const mappedFallbackFiles = fallbackFiles.map((f5) => ({
+      id: f5.id,
+      title: f5.originalName,
+      fileName: f5.sanitizedName,
+      category: f5.fileCategory,
+      mimeType: f5.mimeType,
+      sizeBytes: f5.sizeBytes,
+      downloadCount: f5.downloadCount,
+      price: Number(f5.price) || 0,
+      isPaid: Number(f5.price) > 0,
+      courseId: f5.courseId || null,
+      courseTitle: null,
+      courseCode: null,
+      courseLevel: null,
+      allowDownload: f5.allowDownload,
+      createdAt: f5.createdAt,
+      imageUrl: f5.imageUrl || null,
+      itemType: f5.itemType || (["STUDY_KIT", "PRODUCT", "WORKBOOK"].includes(f5.fileCategory) ? "PRODUCT" : "DOCUMENT"),
+      badge: f5.badge || null,
+      description: f5.description || ""
+    }));
     res.json({
       success: true,
-      data: files.map((f5) => ({
-        id: f5.id,
-        title: f5.originalName,
-        fileName: f5.sanitizedName,
-        category: f5.fileCategory,
-        mimeType: f5.mimeType,
-        sizeBytes: f5.sizeBytes,
-        downloadCount: f5.downloadCount,
-        price: Number(f5.price) || 0,
-        isPaid: Number(f5.price) > 0,
-        courseId: f5.courseId,
-        courseTitle: f5.course?.title || null,
-        courseCode: f5.course?.code || null,
-        courseLevel: f5.course?.level || null,
-        allowDownload: f5.allowDownload,
-        createdAt: f5.createdAt.toISOString(),
-        imageUrl: f5.imageUrl || null,
-        itemType: f5.itemType || (["STUDY_KIT", "PRODUCT", "WORKBOOK"].includes(f5.fileCategory) ? "PRODUCT" : "DOCUMENT"),
-        badge: f5.badge || null,
-        description: f5.description || ""
-      }))
+      data: [...mappedDbFiles, ...mappedFallbackFiles]
     });
   } catch {
     console.warn("Database query unavailable for public files, returning fallback list from store");
@@ -146596,7 +148120,7 @@ fileRouter.post("/public/:id/purchase", async (req, res) => {
     const priceNum = Number(file2.price) || 0;
     const jwtSecret = getJwtSecret();
     if (priceNum <= 0) {
-      const downloadToken2 = import_jsonwebtoken4.default.sign(
+      const downloadToken2 = import_jsonwebtoken5.default.sign(
         {
           fileId: file2.id,
           buyerEmail: (buyerEmail || "guest@vijiskids.com").trim().toLowerCase(),
@@ -146798,7 +148322,7 @@ fileRouter.post("/public/:id/purchase", async (req, res) => {
       }
     }
     const verifiedBuyerEmail = (buyerEmail || recordEmail || "guest@vijiskids.com").trim().toLowerCase();
-    const downloadToken = import_jsonwebtoken4.default.sign(
+    const downloadToken = import_jsonwebtoken5.default.sign(
       {
         fileId: file2.id,
         buyerEmail: verifiedBuyerEmail,
@@ -146875,7 +148399,7 @@ fileRouter.get("/public/:id/download", async (req, res) => {
       let authorized = false;
       if (token) {
         try {
-          const decoded = import_jsonwebtoken4.default.verify(token, getJwtSecret());
+          const decoded = import_jsonwebtoken5.default.verify(token, getJwtSecret());
           if (decoded && decoded.fileId === id) {
             const ref = decoded.txnRef || decoded.referenceNumber;
             if (ref) {
@@ -146897,7 +148421,7 @@ fileRouter.get("/public/:id/download", async (req, res) => {
       if (!authorized && authHeader) {
         try {
           const authToken = authHeader.split(" ")[1];
-          const userPayload = import_jsonwebtoken4.default.verify(authToken, getJwtSecret());
+          const userPayload = import_jsonwebtoken5.default.verify(authToken, getJwtSecret());
           if (userPayload && ["SUPER_ADMIN", "ADMIN", "TEACHER"].includes(userPayload.role)) {
             authorized = true;
           }
@@ -146942,17 +148466,17 @@ fileRouter.get("/public/:id/download", async (req, res) => {
         return;
       }
     }
-    const filename = import_path4.default.basename(file2.storagePath || file2.sanitizedName || "");
+    const filename = import_path5.default.basename(file2.storagePath || file2.sanitizedName || "");
     const candidatePaths = [
-      import_path4.default.resolve(UPLOAD_STORAGE_DIR, filename),
-      import_path4.default.resolve(UPLOAD_STORAGE_DIR, file2.storagePath || ""),
-      import_path4.default.resolve(process.cwd(), "../public/downloads", filename),
-      import_path4.default.resolve(process.cwd(), "public/downloads", filename),
-      import_path4.default.resolve(process.cwd(), "../../public/downloads", filename)
+      import_path5.default.resolve(UPLOAD_STORAGE_DIR, filename),
+      import_path5.default.resolve(UPLOAD_STORAGE_DIR, file2.storagePath || ""),
+      import_path5.default.resolve(process.cwd(), "../public/downloads", filename),
+      import_path5.default.resolve(process.cwd(), "public/downloads", filename),
+      import_path5.default.resolve(process.cwd(), "../../public/downloads", filename)
     ];
     let resolvedPath2 = null;
     for (const p4 of candidatePaths) {
-      if (p4 && import_fs4.default.existsSync(p4)) {
+      if (p4 && import_fs5.default.existsSync(p4)) {
         resolvedPath2 = p4;
         break;
       }
@@ -146971,7 +148495,7 @@ Date: ${file2.createdAt ? file2.createdAt instanceof Date ? file2.createdAt.toIS
     res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(file2.sanitizedName)}"`);
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "public, max-age=3600");
-    const fileStream = import_fs4.default.createReadStream(resolvedPath2);
+    const fileStream = import_fs5.default.createReadStream(resolvedPath2);
     fileStream.pipe(res);
   } catch (error64) {
     console.error("Error downloading public file:", error64);
@@ -146988,30 +148512,55 @@ fileRouter.get("/admin/all", requireRole(["SUPER_ADMIN", "ADMIN"]), async (req, 
       },
       orderBy: { createdAt: "desc" }
     });
+    const dbFileIds = new Set(files.map((f5) => f5.id));
+    const fallbackFiles = devFallbackStore.getUploadedFiles().filter((f5) => !dbFileIds.has(f5.id));
+    const mappedDbFiles = files.map((f5) => ({
+      id: f5.id,
+      title: f5.originalName,
+      fileName: f5.sanitizedName,
+      category: f5.fileCategory,
+      mimeType: f5.mimeType,
+      sizeBytes: f5.sizeBytes,
+      isPrivate: f5.isPrivate,
+      allowDownload: f5.allowDownload,
+      downloadCount: f5.downloadCount,
+      price: Number(f5.price) || 0,
+      isPaid: Number(f5.price) > 0,
+      courseId: f5.courseId,
+      courseTitle: f5.course?.title || null,
+      courseCode: f5.course?.code || null,
+      uploaderName: f5.uploader?.name || "Administrator",
+      createdAt: f5.createdAt.toISOString(),
+      imageUrl: f5.imageUrl || null,
+      itemType: f5.itemType || (["STUDY_KIT", "PRODUCT", "WORKBOOK"].includes(f5.fileCategory) ? "PRODUCT" : "DOCUMENT"),
+      badge: f5.badge || null,
+      description: f5.description || ""
+    }));
+    const mappedFallbackFiles = fallbackFiles.map((f5) => ({
+      id: f5.id,
+      title: f5.originalName,
+      fileName: f5.sanitizedName,
+      category: f5.fileCategory,
+      mimeType: f5.mimeType,
+      sizeBytes: f5.sizeBytes,
+      isPrivate: f5.isPrivate,
+      allowDownload: f5.allowDownload,
+      downloadCount: f5.downloadCount,
+      price: Number(f5.price) || 0,
+      isPaid: Number(f5.price) > 0,
+      courseId: f5.courseId || null,
+      courseTitle: null,
+      courseCode: null,
+      uploaderName: "Administrator",
+      createdAt: f5.createdAt,
+      imageUrl: f5.imageUrl || null,
+      itemType: f5.itemType || (["STUDY_KIT", "PRODUCT", "WORKBOOK"].includes(f5.fileCategory) ? "PRODUCT" : "DOCUMENT"),
+      badge: f5.badge || null,
+      description: f5.description || ""
+    }));
     res.json({
       success: true,
-      data: files.map((f5) => ({
-        id: f5.id,
-        title: f5.originalName,
-        fileName: f5.sanitizedName,
-        category: f5.fileCategory,
-        mimeType: f5.mimeType,
-        sizeBytes: f5.sizeBytes,
-        isPrivate: f5.isPrivate,
-        allowDownload: f5.allowDownload,
-        downloadCount: f5.downloadCount,
-        price: Number(f5.price) || 0,
-        isPaid: Number(f5.price) > 0,
-        courseId: f5.courseId,
-        courseTitle: f5.course?.title || null,
-        courseCode: f5.course?.code || null,
-        uploaderName: f5.uploader?.name || "Administrator",
-        createdAt: f5.createdAt.toISOString(),
-        imageUrl: f5.imageUrl || null,
-        itemType: f5.itemType || (["STUDY_KIT", "PRODUCT", "WORKBOOK"].includes(f5.fileCategory) ? "PRODUCT" : "DOCUMENT"),
-        badge: f5.badge || null,
-        description: f5.description || ""
-      }))
+      data: [...mappedDbFiles, ...mappedFallbackFiles]
     });
   } catch {
     console.warn("Database query unavailable for admin files, returning fallback list from store");
@@ -147102,6 +148651,24 @@ fileRouter.post(
             price: priceNum
           }
         });
+        devFallbackStore.addUploadedFile({
+          id: record2.id,
+          storageKey: fileData.storageKey,
+          originalName: displayTitle,
+          sanitizedName: fileData.sanitizedFilename,
+          mimeType: fileData.detectedMime,
+          sizeBytes: req.file.buffer.length,
+          fileCategory,
+          storagePath: fileData.relativeStoragePath,
+          uploaderId: req.user?.id || "admin",
+          courseId: courseId && courseId !== "NONE" ? courseId : null,
+          isPrivate,
+          allowDownload: true,
+          downloadCount: 0,
+          price: priceNum,
+          description
+        });
+        updateCatalogItem(record2.id, { price: priceNum, title: displayTitle });
       } catch (dbErr) {
         console.warn("Prisma create unavailable, saving uploaded resource in dev fallback store:", dbErr);
         record2 = devFallbackStore.addUploadedFile({
@@ -147191,6 +148758,23 @@ ${content}
           price: priceNum
         }
       });
+      devFallbackStore.addUploadedFile({
+        id: record2.id,
+        storageKey: uploadRes.storageKey,
+        originalName: noteTitle,
+        sanitizedName,
+        mimeType: "text/plain",
+        sizeBytes: buffer.length,
+        fileCategory,
+        storagePath: uploadRes.storageKey,
+        uploaderId: req.user?.id || "admin",
+        courseId: courseId && courseId !== "NONE" ? courseId : null,
+        isPrivate,
+        allowDownload: true,
+        downloadCount: 0,
+        price: priceNum
+      });
+      updateCatalogItem(record2.id, { price: priceNum, title: noteTitle });
     } catch (dbErr) {
       console.warn("Prisma create unavailable, saving note to fallback store:", dbErr);
       record2 = devFallbackStore.addUploadedFile({
@@ -147251,23 +148835,60 @@ fileRouter.patch("/admin/:id", requireRole(["SUPER_ADMIN", "ADMIN"]), async (req
             course: { select: { id: true, title: true, code: true } }
           }
         });
+      } else {
+        const adminUser = await prisma.user.findFirst({
+          where: { role: { in: ["SUPER_ADMIN", "ADMIN"] } }
+        });
+        const uploaderId = req.user && req.user.id || adminUser?.id;
+        if (uploaderId) {
+          const fallback2 = devFallbackStore.getUploadedFiles().find((f5) => f5.id === id);
+          const baseTitle = title ? title.trim() : fallback2?.originalName || id;
+          const baseName = fallback2?.sanitizedName || `${baseTitle.replace(/[^a-zA-Z0-9._-]/g, "_")}.pdf`;
+          updated = await prisma.uploadedFile.create({
+            data: {
+              id,
+              storageKey: fallback2?.storageKey || `file-${id}`,
+              originalName: baseTitle,
+              sanitizedName: baseName,
+              mimeType: fallback2?.mimeType || "application/pdf",
+              sizeBytes: fallback2?.sizeBytes || 31481,
+              fileCategory: category || fallback2?.fileCategory || "WORKSHEET",
+              storagePath: fallback2?.storagePath || `resources/${id}.pdf`,
+              uploaderId,
+              courseId: courseId && courseId !== "NONE" ? courseId : fallback2?.courseId || null,
+              isPrivate: isPublic !== void 0 ? !(isPublic === true || isPublic === "true") : fallback2 ? fallback2.isPrivate : false,
+              allowDownload: allowDownload !== void 0 ? allowDownload === true || allowDownload === "true" : fallback2 ? fallback2.allowDownload : true,
+              price: price !== void 0 ? Math.max(0, parseFloat(price) || 0) : fallback2?.price ? Number(fallback2.price) : 0
+            },
+            include: {
+              course: { select: { id: true, title: true, code: true } }
+            }
+          });
+        }
       }
     } catch (dbErr) {
-      console.warn("Prisma update unavailable, updating fallback store:", dbErr);
+      console.warn("Prisma update/create unavailable, updating fallback store:", dbErr);
+    }
+    const updateFallback = {};
+    if (title !== void 0) updateFallback.originalName = title.trim();
+    if (category !== void 0) updateFallback.fileCategory = category;
+    if (courseId !== void 0) updateFallback.courseId = courseId && courseId !== "NONE" ? courseId : null;
+    if (isPublic !== void 0) updateFallback.isPrivate = !(isPublic === true || isPublic === "true");
+    if (allowDownload !== void 0) updateFallback.allowDownload = allowDownload === true || allowDownload === "true";
+    if (price !== void 0) updateFallback.price = Math.max(0, parseFloat(price) || 0);
+    if (description !== void 0) updateFallback.description = description;
+    if (imageUrl !== void 0) updateFallback.imageUrl = imageUrl;
+    if (itemType !== void 0) updateFallback.itemType = itemType;
+    if (badge !== void 0) updateFallback.badge = badge;
+    const fallbackUpdated = devFallbackStore.updateUploadedFile(id, updateFallback);
+    if (price !== void 0 || title !== void 0) {
+      updateCatalogItem(id, {
+        price: price !== void 0 ? Math.max(0, parseFloat(price) || 0) : void 0,
+        title: title ? title.trim() : void 0
+      });
     }
     if (!updated) {
-      const updateFallback = {};
-      if (title !== void 0) updateFallback.originalName = title.trim();
-      if (category !== void 0) updateFallback.fileCategory = category;
-      if (courseId !== void 0) updateFallback.courseId = courseId && courseId !== "NONE" ? courseId : null;
-      if (isPublic !== void 0) updateFallback.isPrivate = !(isPublic === true || isPublic === "true");
-      if (allowDownload !== void 0) updateFallback.allowDownload = allowDownload === true || allowDownload === "true";
-      if (price !== void 0) updateFallback.price = Math.max(0, parseFloat(price) || 0);
-      if (description !== void 0) updateFallback.description = description;
-      if (imageUrl !== void 0) updateFallback.imageUrl = imageUrl;
-      if (itemType !== void 0) updateFallback.itemType = itemType;
-      if (badge !== void 0) updateFallback.badge = badge;
-      updated = devFallbackStore.updateUploadedFile(id, updateFallback);
+      updated = fallbackUpdated;
     }
     if (!updated) {
       res.status(404).json({ success: false, message: "Resource not found" });
@@ -147516,8 +149137,8 @@ fileRouter.get("/:id/download", async (req, res) => {
         return;
       }
     }
-    const absolutePath = import_path4.default.resolve(UPLOAD_STORAGE_DIR, file2.storagePath);
-    if (!verifyPathSafety(absolutePath) || !import_fs4.default.existsSync(absolutePath)) {
+    const absolutePath = import_path5.default.resolve(UPLOAD_STORAGE_DIR, file2.storagePath);
+    if (!verifyPathSafety(absolutePath) || !import_fs5.default.existsSync(absolutePath)) {
       res.status(404).json({ success: false, message: "File not found in storage" });
       return;
     }
@@ -147526,7 +149147,7 @@ fileRouter.get("/:id/download", async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Content-Security-Policy", "default-src 'none'");
     res.setHeader("Cache-Control", "private, no-transform");
-    const fileStream = import_fs4.default.createReadStream(absolutePath);
+    const fileStream = import_fs5.default.createReadStream(absolutePath);
     fileStream.pipe(res);
   } catch (error64) {
     console.error("Error serving download:", error64);
@@ -147568,12 +149189,12 @@ fileRouter.get("/:id/stream", async (req, res) => {
         return;
       }
     }
-    const absolutePath = import_path4.default.resolve(UPLOAD_STORAGE_DIR, file2.storagePath);
-    if (!verifyPathSafety(absolutePath) || !import_fs4.default.existsSync(absolutePath)) {
+    const absolutePath = import_path5.default.resolve(UPLOAD_STORAGE_DIR, file2.storagePath);
+    if (!verifyPathSafety(absolutePath) || !import_fs5.default.existsSync(absolutePath)) {
       res.status(404).json({ success: false, message: "Media file missing" });
       return;
     }
-    const stat = import_fs4.default.statSync(absolutePath);
+    const stat = import_fs5.default.statSync(absolutePath);
     const fileSize = stat.size;
     const range2 = req.headers.range;
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -147583,7 +149204,7 @@ fileRouter.get("/:id/stream", async (req, res) => {
       const start = parseInt(parts[0], 10);
       const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
       const chunksize = end - start + 1;
-      const fileStream = import_fs4.default.createReadStream(absolutePath, { start, end });
+      const fileStream = import_fs5.default.createReadStream(absolutePath, { start, end });
       res.writeHead(206, {
         "Content-Range": `bytes ${start}-${end}/${fileSize}`,
         "Accept-Ranges": "bytes",
@@ -147597,7 +149218,7 @@ fileRouter.get("/:id/stream", async (req, res) => {
         "Content-Type": file2.mimeType,
         "Content-Disposition": `inline; filename="${encodeURIComponent(file2.sanitizedName)}"`
       });
-      import_fs4.default.createReadStream(absolutePath).pipe(res);
+      import_fs5.default.createReadStream(absolutePath).pipe(res);
     }
   } catch (error64) {
     console.error("Error streaming media:", error64);
@@ -147657,9 +149278,9 @@ fileRouter.delete("/:id", async (req, res) => {
 });
 
 // backend/src/routes/liveClass.routes.ts
-var import_express7 = __toESM(require_express2());
+var import_express8 = __toESM(require_express2());
 var import_client74 = __toESM(require_default2());
-var liveClassRouter = (0, import_express7.Router)();
+var liveClassRouter = (0, import_express8.Router)();
 function validateMeetingUrl(platform2, urlStr) {
   if (!urlStr || typeof urlStr !== "string") {
     return { valid: false, error: "Meeting URL is required" };
@@ -148427,9 +150048,9 @@ liveClassRouter.post("/:id/join", authenticateToken, handleJoinClass);
 liveClassRouter.get("/:id/join", authenticateToken, handleJoinClass);
 
 // backend/src/routes/parent.routes.ts
-var import_express8 = __toESM(require_express2());
+var import_express9 = __toESM(require_express2());
 var import_client75 = __toESM(require_default2());
-var parentRouter = (0, import_express8.Router)();
+var parentRouter = (0, import_express9.Router)();
 async function verifyParentChildAccess(req, childStudentId) {
   if (!req.user) {
     return { allowed: false, reason: "Authentication required" };
@@ -149372,9 +150993,9 @@ parentRouter.patch("/notifications/read-all", authenticateToken, requireRole(["P
 });
 
 // backend/src/routes/attendance.routes.ts
-var import_express9 = __toESM(require_express2());
+var import_express10 = __toESM(require_express2());
 var import_client76 = __toESM(require_default2());
-var attendanceRouter = (0, import_express9.Router)();
+var attendanceRouter = (0, import_express10.Router)();
 attendanceRouter.get("/monthly", authenticateToken, async (req, res) => {
   try {
     const { month, studentId } = req.query;
@@ -150218,9 +151839,9 @@ attendanceRouter.get("/audit-logs", authenticateToken, requireRole(["SUPER_ADMIN
 });
 
 // backend/src/routes/assignment.routes.ts
-var import_express10 = __toESM(require_express2());
+var import_express11 = __toESM(require_express2());
 var import_client77 = __toESM(require_default2());
-var assignmentRouter = (0, import_express10.Router)();
+var assignmentRouter = (0, import_express11.Router)();
 assignmentRouter.use(authenticateToken);
 assignmentRouter.get("/", async (req, res) => {
   try {
@@ -151156,7 +152777,7 @@ assignmentRouter.post("/submissions/:submissionId/grade", requireRole(["SUPER_AD
 });
 
 // backend/src/routes/notification.routes.ts
-var import_express11 = __toESM(require_express2());
+var import_express12 = __toESM(require_express2());
 var import_client78 = __toESM(require_default2());
 
 // backend/src/services/notification.service.ts
@@ -151244,7 +152865,7 @@ var NotificationService = class {
 var notificationService = new NotificationService();
 
 // backend/src/routes/notification.routes.ts
-var notificationRouter = (0, import_express11.Router)();
+var notificationRouter = (0, import_express12.Router)();
 notificationRouter.use(authenticateToken);
 notificationRouter.get("/", async (req, res) => {
   try {
@@ -151431,9 +153052,9 @@ notificationRouter.post("/test", async (req, res) => {
 });
 
 // backend/src/routes/analytics.routes.ts
-var import_express12 = __toESM(require_express2());
+var import_express13 = __toESM(require_express2());
 var import_client79 = __toESM(require_default2());
-var analyticsRouter = (0, import_express12.Router)();
+var analyticsRouter = (0, import_express13.Router)();
 analyticsRouter.use(authenticateToken);
 analyticsRouter.use(requireRole(["SUPER_ADMIN"]));
 async function withRetry(fn, retries = 2, delayMs = 300) {
@@ -151772,8 +153393,8 @@ analyticsRouter.get("/dashboard", async (req, res) => {
 });
 
 // backend/src/routes/audit.routes.ts
-var import_express13 = __toESM(require_express2());
-var auditRouter = (0, import_express13.Router)();
+var import_express14 = __toESM(require_express2());
+var auditRouter = (0, import_express14.Router)();
 auditRouter.use(authenticateToken);
 auditRouter.use(requireRole(["SUPER_ADMIN"]));
 auditRouter.get("/", async (req, res) => {
@@ -151988,11 +153609,11 @@ auditRouter.get("/:id", async (req, res) => {
 });
 
 // backend/src/routes/paymentWebhook.routes.ts
-var import_express14 = __toESM(require_express2());
-var import_crypto5 = __toESM(require("crypto"));
+var import_express15 = __toESM(require_express2());
+var import_crypto7 = __toESM(require("crypto"));
 var import_client80 = __toESM(require_default2());
 init_devFallbackStore();
-var paymentWebhookRouter = (0, import_express14.Router)();
+var paymentWebhookRouter = (0, import_express15.Router)();
 function getWebhookSecret() {
   const secret = process.env.PAYMENT_WEBHOOK_SECRET;
   if (!secret || typeof secret !== "string") {
@@ -152004,7 +153625,7 @@ function getWebhookSecret() {
   }
   return trimmed;
 }
-function isLiveGatewayProviderConfigured() {
+function isLiveGatewayProviderConfigured2() {
   return Boolean(
     process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_KEY_ID.trim() !== "" && process.env.RAZORPAY_KEY_SECRET.trim() !== ""
   );
@@ -152018,7 +153639,7 @@ function verifyWebhookSignature(payload, signature, secret) {
     if (!/^[0-9a-fA-F]{64}$/.test(cleanSig)) {
       return false;
     }
-    const hmac = import_crypto5.default.createHmac("sha256", secret);
+    const hmac = import_crypto7.default.createHmac("sha256", secret);
     if (Buffer.isBuffer(payload)) {
       hmac.update(payload);
     } else {
@@ -152030,7 +153651,7 @@ function verifyWebhookSignature(payload, signature, secret) {
     if (expectedBuffer.length !== signatureBuffer.length) {
       return false;
     }
-    return import_crypto5.default.timingSafeEqual(expectedBuffer, signatureBuffer);
+    return import_crypto7.default.timingSafeEqual(expectedBuffer, signatureBuffer);
   } catch {
     return false;
   }
@@ -152144,7 +153765,7 @@ paymentWebhookRouter.post(
       });
       return;
     }
-    if (!isLiveGatewayProviderConfigured()) {
+    if (!isLiveGatewayProviderConfigured2()) {
       await AuditService.record({
         action: "PAYMENT_WEBHOOK_PROVIDER_NOT_INTEGRATED",
         entityType: "PAYMENT",
@@ -152254,1484 +153875,6 @@ paymentWebhookRouter.post(
     } catch (err) {
       console.error("Error processing payment webhook:", err);
       res.status(500).json({ success: false, message: "Internal error processing webhook event." });
-    }
-  }
-);
-
-// backend/src/routes/payment.routes.ts
-var import_express15 = __toESM(require_express2());
-var import_fs5 = __toESM(require("fs"));
-var import_path5 = __toESM(require("path"));
-var import_crypto7 = __toESM(require("crypto"));
-var import_jsonwebtoken5 = __toESM(require_jsonwebtoken());
-var import_multer2 = __toESM(require_multer());
-init_devFallbackStore();
-
-// backend/src/services/payu.service.ts
-var import_crypto6 = __toESM(require("crypto"));
-var PayUService = class {
-  /**
-   * Generate a PayU Request Hash (SHA-512).
-   * Exact PayU Sequence:
-   * key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||SALT
-   */
-  static generateHash(payload, salt) {
-    const parts = [
-      payload.key,
-      payload.txnid,
-      payload.amount,
-      payload.productinfo,
-      payload.firstname,
-      payload.email,
-      payload.udf1 ?? "",
-      payload.udf2 ?? "",
-      payload.udf3 ?? "",
-      payload.udf4 ?? "",
-      payload.udf5 ?? "",
-      "",
-      "",
-      "",
-      "",
-      ""
-      // udf6 to udf10 placeholders (PayU expects 11 pipes after email)
-    ];
-    const dataToHash = parts.join("|") + "|" + salt;
-    return import_crypto6.default.createHash("sha512").update(dataToHash).digest("hex");
-  }
-  /**
-   * Validate PayU Response (Reverse) Hash.
-   * Standard sequence:
-   * SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key
-   * If additionalCharges is present:
-   * additionalCharges|SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key
-   */
-  static verifyResponseHash(response, salt) {
-    if (!salt || typeof salt !== "string" || salt.trim() === "") return false;
-    if (!response || !response.hash || typeof response.hash !== "string") return false;
-    const parts = [
-      salt,
-      response.status,
-      "",
-      "",
-      "",
-      "",
-      "",
-      // udf10 to udf6
-      response.udf5 ?? "",
-      response.udf4 ?? "",
-      response.udf3 ?? "",
-      response.udf2 ?? "",
-      response.udf1 ?? "",
-      response.email ?? "",
-      response.firstname ?? "",
-      response.productinfo ?? "",
-      response.amount,
-      response.txnid,
-      response.key
-    ];
-    let dataToHash = parts.join("|");
-    if (response.additionalCharges) {
-      dataToHash = `${response.additionalCharges}|${dataToHash}`;
-    }
-    const calculatedHash = import_crypto6.default.createHash("sha512").update(dataToHash).digest("hex").toLowerCase();
-    const providedHash = response.hash.toLowerCase();
-    if (calculatedHash.length !== providedHash.length) return false;
-    try {
-      return import_crypto6.default.timingSafeEqual(Buffer.from(calculatedHash, "utf8"), Buffer.from(providedHash, "utf8"));
-    } catch {
-      return false;
-    }
-  }
-};
-function isPayUGatewayConfigured() {
-  return Boolean(
-    process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT && process.env.PAYU_MERCHANT_KEY.trim() !== "" && process.env.PAYU_MERCHANT_SALT.trim() !== ""
-  );
-}
-
-// backend/src/routes/payment.routes.ts
-var paymentRouter = (0, import_express15.Router)();
-var RECEIPTS_STORAGE_DIR = import_path5.default.resolve(UPLOAD_STORAGE_DIR, "receipts");
-try {
-  if (!import_fs5.default.existsSync(RECEIPTS_STORAGE_DIR)) {
-    import_fs5.default.mkdirSync(RECEIPTS_STORAGE_DIR, { recursive: true });
-  }
-} catch {
-}
-var upload = (0, import_multer2.default)({
-  storage: import_multer2.default.memoryStorage(),
-  limits: {
-    fileSize: 5 * 1024 * 1024,
-    // 5 MB max
-    files: 1
-  }
-});
-var ACADEMY_PAYMENT_CONFIG = {
-  academyName: "Vijis Kids Academy",
-  registrationMessage: "Thank you for your interest in joining our course!\n\nTo register, please provide your participant details and complete the applicable payment.",
-  upi: {
-    mobile: "7094736395",
-    upiId: "srsraju1997@oksbi",
-    payeeName: "Vijis Kids Academy",
-    appsSupported: ["Google Pay", "PhonePe", "Paytm", "BHIM", "Any UPI App"]
-  },
-  bankTransfer: {
-    accountName: "Sivambiga Raju",
-    accountNumber: "38716292422",
-    bankName: "State Bank of India (SBI)",
-    ifscCode: "SBIN0071004",
-    branch: "SBI Main Branch",
-    accountType: "Savings Account"
-  },
-  whatsappContact: "918220853392",
-  whatsappDisplayNumber: "8220853392",
-  contactNote: "For payment verification screenshots and support, reach out to our WhatsApp coordinator at +91 82208 53392.",
-  catalog: {
-    courses: [
-      { id: "LEVEL_1", code: "VKA-L1", title: "Basic Phonics (Level 1 Foundation)", amount: 1e3, feeLabel: "From \u20B91,000 / mo", type: "COURSE" },
-      { id: "LEVEL_2", code: "VKA-L2", title: "Advanced Phonics (Level 2 Fluency)", amount: 1e3, feeLabel: "From \u20B91,000 / mo", type: "COURSE" },
-      { id: "GRAMMAR", code: "VKA-GRM", title: "Advanced Grammar", amount: 1e3, feeLabel: "From \u20B91,000 / mo", type: "COURSE" },
-      { id: "TAMIL_PHONICS", code: "VKA-TAM", title: "Tamil Phonics for Kids", amount: 4e3, feeLabel: "\u20B94,000 / mo", type: "COURSE" },
-      { id: "ADULT_PHONICS", code: "VKA-MST-PHO", title: "Phonics Teacher Training Masterclass (10 Days)", amount: 5500, feeLabel: "\u20B95,500 One-time", type: "WORKSHOP" },
-      { id: "ADULT_GRAMMAR", code: "VKA-MST-GRM", title: "Grammar for Adults Certification (8 Days)", amount: 5500, feeLabel: "\u20B95,500 One-time", type: "WORKSHOP" }
-    ],
-    notes: [
-      { id: "res-jolly-phonics-decodable-stories-99", title: "Jolly Phonics: Decodable Story Lines for Kids (Groups 1 - 7 Sounds)", amount: 99, feeLabel: "\u20B999 One-time", type: "NOTE" },
-      { id: "res-uploaded-study-note-doc", title: "Phonics Study Notes & Learning Exercises", amount: 99, feeLabel: "\u20B999 One-time", type: "NOTE" },
-      { id: "res-jolly-phonics-long-vowel-sounds", title: "Jolly Phonics: Different Spellings for Long Vowel Sounds & Diphthongs", amount: 0, feeLabel: "FREE", type: "NOTE" }
-    ],
-    products: []
-  }
-};
-function isLiveGatewayProviderConfigured2() {
-  return Boolean(
-    process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_KEY_ID.trim() !== "" && process.env.RAZORPAY_KEY_SECRET.trim() !== ""
-  );
-}
-function resolveItemFee(itemId, _itemType, cartItemsOrAmount, customTitle) {
-  const allItems = [
-    ...ACADEMY_PAYMENT_CONFIG.catalog.courses,
-    ...ACADEMY_PAYMENT_CONFIG.catalog.notes,
-    ...ACADEMY_PAYMENT_CONFIG.catalog.products || []
-  ];
-  const found = allItems.find((i5) => i5.id === itemId);
-  if (found) {
-    return { title: found.title, amount: found.amount, valid: true };
-  }
-  const uploaded = devFallbackStore.getUploadedFiles().find((f5) => f5.id === itemId);
-  if (uploaded) {
-    return { title: uploaded.originalName, amount: Number(uploaded.price) || 0, valid: true };
-  }
-  if (itemId === "cart-order" && Array.isArray(cartItemsOrAmount) && cartItemsOrAmount.length > 0) {
-    let total = 0;
-    const titles = [];
-    for (const item of cartItemsOrAmount) {
-      if (!item || !item.id) return { title: "Invalid Cart Item", amount: 0, valid: false };
-      const catalogItem = allItems.find((i5) => i5.id === item.id) || devFallbackStore.getUploadedFiles().find((f5) => f5.id === item.id);
-      if (!catalogItem) {
-        return { title: "Unrecognized Item in Cart", amount: 0, valid: false };
-      }
-      const itemPrice = "amount" in catalogItem ? catalogItem.amount : Number(catalogItem.price) || 0;
-      const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
-      total += itemPrice * qty;
-      const itemName = "originalName" in catalogItem ? catalogItem.originalName : catalogItem.title;
-      titles.push(`${itemName} x${qty}`);
-    }
-    return {
-      title: customTitle || titles.join(", ").slice(0, 80) || "Cart Order",
-      amount: total,
-      valid: total > 0
-    };
-  }
-  return { title: "Unrecognized Item", amount: 0, valid: false };
-}
-async function resolveItemFeeAsync(itemId, itemType, cartItemsOrAmount, customTitle) {
-  const sync = resolveItemFee(itemId, itemType, cartItemsOrAmount, customTitle);
-  if (sync.valid) {
-    return { ...sync, currency: "INR" };
-  }
-  if (isDbConnected()) {
-    try {
-      if (itemType === "COURSE") {
-        const course = await prisma.course.findFirst({
-          where: { OR: [{ id: itemId }, { code: itemId }, { slug: itemId }] },
-          select: { title: true, fee: true, currency: true }
-        });
-        if (course) {
-          return { title: course.title, amount: Number(course.fee), valid: true, currency: course.currency || "INR" };
-        }
-      }
-      const file2 = await prisma.uploadedFile.findUnique({
-        where: { id: itemId },
-        select: { originalName: true, price: true }
-      });
-      if (file2) {
-        return { title: file2.originalName, amount: Number(file2.price) || 0, valid: true, currency: "INR" };
-      }
-    } catch {
-    }
-  }
-  if (itemId === "res-uploaded-study-note-doc") {
-    return { title: "Phonics Study Notes & Learning Exercises", amount: 99, valid: true, currency: "INR" };
-  }
-  if ((itemId.startsWith("res-") || itemType === "DOCUMENT" || itemType === "NOTE") && customTitle) {
-    const fallbackPrice = typeof cartItemsOrAmount === "number" && cartItemsOrAmount > 0 ? cartItemsOrAmount : 99;
-    return { title: customTitle, amount: fallbackPrice, valid: true, currency: "INR" };
-  }
-  return { ...sync, currency: "INR" };
-}
-paymentRouter.get("/config", (_req, res) => {
-  res.json({
-    success: true,
-    data: {
-      ...ACADEMY_PAYMENT_CONFIG,
-      gateway: {
-        payu: {
-          enabled: isPayUGatewayConfigured(),
-          env: process.env.PAYU_ENV || "production"
-        }
-      }
-    }
-  });
-});
-paymentRouter.post("/proof-upload", upload.single("file"), async (req, res) => {
-  try {
-    const file2 = req.file;
-    if (!file2) {
-      res.status(400).json({ success: false, message: "No screenshot file provided in upload request." });
-      return;
-    }
-    const detected = detectMimeAndCategory(file2.buffer, file2.originalname);
-    if (!detected.isValid || detected.category !== "IMAGE" && detected.category !== "PDF") {
-      res.status(400).json({
-        success: false,
-        message: "Invalid file format. Only verified screenshots (PNG, JPEG, WebP, PDF) up to 5MB are accepted."
-      });
-      return;
-    }
-    const safeBase = sanitizeFilename(file2.originalname);
-    const uniqueName = `proof_${Date.now()}_${import_crypto7.default.randomBytes(8).toString("hex")}_${safeBase}`;
-    const uploadResult = await StorageService.uploadReceipt(
-      file2.buffer,
-      uniqueName,
-      detected.detectedMime || "application/octet-stream"
-    );
-    const proofUrl = `/api/payments/proof/${uniqueName}`;
-    res.status(200).json({
-      success: true,
-      message: "Payment proof screenshot uploaded successfully.",
-      data: {
-        fileName: uniqueName,
-        originalName: file2.originalname,
-        sizeBytes: file2.size,
-        mimeType: detected.detectedMime,
-        proofUrl,
-        storageProvider: uploadResult.storageProvider
-      }
-    });
-  } catch (err) {
-    console.error("Error uploading payment proof:", err);
-    res.status(503).json({
-      success: false,
-      code: "RECEIPT_STORAGE_FAILED",
-      message: "Failed to securely store payment proof screenshot. Please try again or share receipt via WhatsApp."
-    });
-  }
-});
-paymentRouter.get("/proof/:filename", authenticateToken, async (req, res) => {
-  try {
-    const rawParam = req.params.filename;
-    const filename = sanitizeFilename(Array.isArray(rawParam) ? rawParam[0] : rawParam || "");
-    if (!filename || filename.length < 3) {
-      res.status(400).json({ success: false, message: "Invalid receipt filename parameter." });
-      return;
-    }
-    const receiptsDir = StorageService.getReceiptsDir();
-    const targetPath = import_path5.default.resolve(receiptsDir, filename);
-    if (!verifyPathSafety(targetPath, receiptsDir)) {
-      res.status(403).json({ success: false, message: "Access denied: Invalid path" });
-      return;
-    }
-    const user = req.user;
-    const isAdmin = user && (user.role === "ADMIN" || user.role === "SUPER_ADMIN");
-    if (!isAdmin) {
-      let isOwner = false;
-      if (isDbConnected()) {
-        try {
-          const dbPayment = await prisma.payment.findFirst({
-            where: {
-              OR: [
-                { invoiceNumber: { contains: filename } },
-                { transactionReference: { contains: filename } },
-                { notes: { contains: filename } }
-              ]
-            },
-            include: { user: true }
-          });
-          if (dbPayment && (dbPayment.userId === user?.id || dbPayment.user?.email.toLowerCase() === user?.email.toLowerCase())) {
-            isOwner = true;
-          }
-        } catch {
-        }
-      }
-      if (!isOwner) {
-        const fallbackSubmissions = devFallbackStore.getPaymentSubmissions();
-        const matched = fallbackSubmissions.find(
-          (sub) => sub.screenshotUrl?.includes(filename) || sub.referenceNumber === filename
-        );
-        if (matched) {
-          if (matched.email && user?.email && matched.email.toLowerCase() === user.email.toLowerCase()) {
-            isOwner = true;
-          }
-        }
-      }
-      if (!isOwner) {
-        res.status(403).json({
-          success: false,
-          code: "UNAUTHORIZED_RECEIPT_ACCESS",
-          message: "Access denied: You do not have permission to view this payment receipt."
-        });
-        return;
-      }
-    }
-    try {
-      const { stream, contentLength, contentType } = await StorageService.getReceiptStream(filename);
-      res.setHeader("Content-Type", contentType || "application/octet-stream");
-      if (contentLength) {
-        res.setHeader("Content-Length", contentLength);
-      }
-      res.setHeader("Cache-Control", "private, no-store, max-age=0");
-      res.setHeader("X-Content-Type-Options", "nosniff");
-      stream.pipe(res);
-    } catch {
-      res.status(404).json({
-        success: false,
-        code: "RECEIPT_NOT_FOUND",
-        message: "Payment proof screenshot not found."
-      });
-    }
-  } catch (err) {
-    console.error("Error serving payment proof file:", err);
-    res.status(500).json({ success: false, message: "Error serving payment proof file." });
-  }
-});
-paymentRouter.post("/razorpay/create-order", async (req, res) => {
-});
-paymentRouter.post("/payu/create-order", async (req, res) => {
-  try {
-    const {
-      itemId,
-      itemType,
-      itemTitle: customTitle,
-      amount: customAmount,
-      cartItems,
-      participantName,
-      email: email3,
-      phone,
-      address,
-      city,
-      pincode
-    } = req.body;
-    if (!itemId || !itemType) {
-      res.status(400).json({ success: false, code: "INVALID_REQUEST", message: "Missing itemId or itemType" });
-      return;
-    }
-    if (!isPayUGatewayConfigured()) {
-      res.status(501).json({
-        success: false,
-        code: "GATEWAY_NOT_CONFIGURED",
-        message: "PayU merchant integration is not active. Please use manual UPI or Bank Transfer."
-      });
-      return;
-    }
-    const feeResult = await resolveItemFeeAsync(itemId, itemType, cartItems || customAmount, customTitle);
-    if (!feeResult.valid || feeResult.amount <= 0) {
-      res.status(400).json({ success: false, code: "INVALID_ITEM", message: "Requested item does not exist or has invalid price" });
-      return;
-    }
-    const itemTitle = feeResult.title;
-    const verifiedAmount = feeResult.amount;
-    const txnId = `payu_${Date.now().toString(36)}_${import_crypto7.default.randomBytes(4).toString("hex")}`;
-    const amountStr = verifiedAmount.toFixed(2);
-    const productInfo = itemTitle.replace(/[^a-zA-Z0-9\s_-]/g, "").trim().slice(0, 80) || "Phonics Course";
-    const cleanName = (participantName || "Student").trim().slice(0, 50);
-    const cleanEmail = (email3 || "student@vijiskids.com").trim().slice(0, 80);
-    const cleanPhone = (phone || "").trim().replace(/[^0-9]/g, "").slice(0, 15);
-    const udf1 = String(itemId);
-    const udf2 = String(itemType);
-    const udf3 = cleanPhone;
-    const udf4 = address ? String(address).slice(0, 100) : "";
-    const udf5 = city ? `${city} ${pincode || ""}`.trim().slice(0, 50) : "";
-    const hash3 = PayUService.generateHash(
-      {
-        key: process.env.PAYU_MERCHANT_KEY,
-        txnid: txnId,
-        amount: amountStr,
-        productinfo: productInfo,
-        firstname: cleanName,
-        email: cleanEmail,
-        udf1,
-        udf2,
-        udf3,
-        udf4,
-        udf5
-      },
-      process.env.PAYU_MERCHANT_SALT
-    );
-    const backendOrigin = `${req.protocol}://${req.get("host")}`;
-    const callbackUrl = process.env.PAYU_CALLBACK_URL || `${backendOrigin}/api/payments/payu/response`;
-    if (isDbConnected()) {
-      try {
-        let user = cleanEmail ? await prisma.user.findUnique({ where: { email: cleanEmail.toLowerCase() } }) : null;
-        if (!user && cleanEmail) {
-          user = await prisma.user.create({
-            data: {
-              email: cleanEmail.toLowerCase(),
-              name: cleanName,
-              passwordHash: "$2a$10$UnactivatedPlaceholderAccount2026Key",
-              role: "STUDENT",
-              phone: cleanPhone || null
-            }
-          });
-        }
-        if (user) {
-          await prisma.payment.create({
-            data: {
-              userId: user.id,
-              amount: verifiedAmount,
-              currency: "INR",
-              provider: "UPI",
-              transactionReference: txnId,
-              status: "PENDING",
-              invoiceNumber: txnId,
-              notes: JSON.stringify({ provider: "PAYU", itemId, itemType, itemTitle, participantName: cleanName, phone: cleanPhone, address, city, pincode, cartItems })
-            }
-          });
-        }
-      } catch (dbErr) {
-        console.warn("DB recording pending PayU payment warning:", dbErr);
-      }
-    }
-    devFallbackStore.addPaymentSubmission({
-      referenceNumber: txnId,
-      participantName: cleanName,
-      email: cleanEmail,
-      phone: cleanPhone,
-      address,
-      city,
-      pincode,
-      itemType,
-      itemId,
-      itemTitle,
-      amount: verifiedAmount,
-      paymentMethod: "ONLINE_GATEWAY",
-      utrNumber: txnId,
-      status: "PENDING_VERIFICATION",
-      notes: JSON.stringify({ cartItems, itemTitle })
-    });
-    const payuUrl = process.env.PAYU_ENV === "production" ? "https://secure.payu.in/_payment" : "https://sandboxsecure.payu.in/_payment";
-    res.json({
-      success: true,
-      data: {
-        actionUrl: payuUrl,
-        params: {
-          key: process.env.PAYU_MERCHANT_KEY,
-          txnid: txnId,
-          amount: amountStr,
-          productinfo: productInfo,
-          firstname: cleanName,
-          email: cleanEmail,
-          phone: cleanPhone,
-          surl: callbackUrl,
-          furl: callbackUrl,
-          hash: hash3,
-          udf1,
-          udf2,
-          udf3,
-          udf4,
-          udf5
-        }
-      }
-    });
-  } catch (err) {
-    console.error("Error creating PayU order:", err);
-    res.status(500).json({ success: false, message: "Failed to create PayU order." });
-  }
-});
-paymentRouter.post(["/payu/response", "/payu/verify"], async (req, res) => {
-  try {
-    const {
-      key,
-      txnid,
-      amount,
-      productinfo,
-      firstname,
-      email: email3,
-      phone,
-      status,
-      hash: hash3,
-      udf1,
-      udf2,
-      udf3,
-      udf4,
-      udf5,
-      additionalCharges,
-      error_Message,
-      mihpayid,
-      bank_ref_num
-    } = req.body;
-    const frontendUrl = (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}` || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3030")).replace(/\/+$/, "");
-    if (key !== process.env.PAYU_MERCHANT_KEY) {
-      console.error("PayU key mismatch in callback");
-      res.redirect(302, `${frontendUrl}/checkout?status=failed&msg=${encodeURIComponent("Merchant authentication failed")}`);
-      return;
-    }
-    const isValid = PayUService.verifyResponseHash(
-      {
-        key,
-        txnid,
-        amount,
-        productinfo,
-        firstname,
-        email: email3,
-        status,
-        udf1,
-        udf2,
-        udf3,
-        udf4,
-        udf5,
-        additionalCharges,
-        hash: hash3
-      },
-      process.env.PAYU_MERCHANT_SALT
-    );
-    if (!isValid) {
-      await AuditService.record({
-        action: "PAYU_HASH_MISMATCH",
-        entityType: "PAYMENT",
-        entityId: txnid || "unknown",
-        metadata: { txnid },
-        req
-      });
-      console.error("PayU hash verification failed for transaction:", txnid);
-      res.redirect(302, `${frontendUrl}/checkout?status=failed&reason=HASH_TAMPERED&txnid=${encodeURIComponent(txnid || "")}&msg=${encodeURIComponent("Security hash mismatch")}`);
-      return;
-    }
-    if (!txnid || typeof txnid !== "string") {
-      res.redirect(302, `${frontendUrl}/checkout?status=failed&msg=${encodeURIComponent("Missing transaction reference")}`);
-      return;
-    }
-    const sub = devFallbackStore.getPaymentSubmissions().find((s2) => s2.referenceNumber === txnid);
-    let dbPayment = null;
-    if (isDbConnected()) {
-      try {
-        dbPayment = await prisma.payment.findFirst({
-          where: { transactionReference: txnid }
-        });
-      } catch (err) {
-        console.warn("DB lookup for PayU callback warning:", err);
-      }
-    }
-    if (!sub && !dbPayment) {
-      await AuditService.record({
-        action: "PAYU_TRANSACTION_NOT_FOUND",
-        entityType: "PAYMENT",
-        entityId: txnid,
-        metadata: { txnid, amount, status },
-        req
-      });
-      console.error("Unrecognized transaction reference in PayU callback:", txnid);
-      res.redirect(302, `${frontendUrl}/checkout?status=failed&reason=TRANSACTION_NOT_FOUND&txnid=${encodeURIComponent(txnid)}&msg=${encodeURIComponent("Transaction reference not found")}`);
-      return;
-    }
-    const expectedAmount = sub ? sub.amount : Number(dbPayment?.amount);
-    const expectedItemId = sub ? sub.itemId : JSON.parse(dbPayment?.notes || "{}").itemId || null;
-    const expectedItemType = sub ? sub.itemType : JSON.parse(dbPayment?.notes || "{}").itemType || null;
-    const currentStatus = sub ? sub.status : dbPayment?.status === "COMPLETED" ? "VERIFIED" : "PENDING_VERIFICATION";
-    if (currentStatus === "VERIFIED" || dbPayment?.status === "COMPLETED") {
-      await AuditService.record({
-        action: "PAYU_DUPLICATE_CALLBACK_IGNORED",
-        entityType: "PAYMENT",
-        entityId: txnid,
-        metadata: { txnid, status, previousStatus: currentStatus },
-        req
-      });
-      const existingToken = sub?.downloadToken;
-      const successParams2 = new URLSearchParams({
-        status: "success",
-        ref: txnid,
-        amount: amount || (expectedAmount ? expectedAmount.toFixed(2) : ""),
-        name: firstname || sub?.participantName || "",
-        item: expectedItemId || udf1 || "",
-        itemType: expectedItemType || udf2 || "",
-        email: email3 || sub?.email || "",
-        payuId: mihpayid || "",
-        duplicate: "1"
-      });
-      if (existingToken) {
-        successParams2.set("token", existingToken);
-        successParams2.set("fileId", expectedItemId || udf1 || "");
-      }
-      res.redirect(302, `${frontendUrl}/checkout?${successParams2.toString()}`);
-      return;
-    }
-    const callbackAmount = parseFloat(amount);
-    if (isNaN(callbackAmount) || Math.abs(callbackAmount - expectedAmount) > 0.01) {
-      await AuditService.record({
-        action: "PAYU_AMOUNT_MISMATCH",
-        entityType: "PAYMENT",
-        entityId: txnid,
-        metadata: { txnid, receivedAmount: callbackAmount, expectedAmount },
-        req
-      });
-      console.error(`PayU callback amount mismatch for ${txnid}: received ${callbackAmount}, expected ${expectedAmount}`);
-      if (sub) {
-        sub.status = "REJECTED";
-        sub.rejectionReason = `Amount mismatch: expected \u20B9${expectedAmount.toFixed(2)}, received \u20B9${callbackAmount.toFixed(2)}`;
-      }
-      if (isDbConnected()) {
-        try {
-          await prisma.payment.updateMany({
-            where: { transactionReference: txnid },
-            data: { status: "FAILED" }
-          });
-        } catch {
-        }
-      }
-      res.redirect(302, `${frontendUrl}/checkout?status=failed&reason=AMOUNT_MISMATCH&txnid=${encodeURIComponent(txnid)}&msg=${encodeURIComponent("Payment amount mismatch")}`);
-      return;
-    }
-    if (expectedItemId && udf1 && expectedItemId !== udf1) {
-      await AuditService.record({
-        action: "PAYU_ITEM_MISMATCH",
-        entityType: "PAYMENT",
-        entityId: txnid,
-        metadata: { txnid, expectedItemId, receivedItemId: udf1 },
-        req
-      });
-      console.error(`PayU callback item mismatch for ${txnid}: expected ${expectedItemId}, received ${udf1}`);
-      if (sub) {
-        sub.status = "REJECTED";
-        sub.rejectionReason = "Item association mismatch in payment callback";
-      }
-      res.redirect(302, `${frontendUrl}/checkout?status=failed&reason=ITEM_MISMATCH&txnid=${encodeURIComponent(txnid)}&msg=${encodeURIComponent("Item mismatch in payment callback")}`);
-      return;
-    }
-    const isSuccess = status === "success";
-    if (!isSuccess) {
-      if (sub) {
-        sub.status = "REJECTED";
-        sub.rejectionReason = error_Message || `Payment was not completed (status: ${status})`;
-        sub.verifiedAt = (/* @__PURE__ */ new Date()).toISOString();
-      }
-      if (isDbConnected()) {
-        try {
-          await prisma.payment.updateMany({
-            where: { transactionReference: txnid },
-            data: {
-              status: "FAILED",
-              notes: JSON.stringify({
-                mihpayid,
-                bank_ref_num,
-                error_Message,
-                status,
-                failedAt: (/* @__PURE__ */ new Date()).toISOString()
-              })
-            }
-          });
-        } catch {
-        }
-      }
-      await AuditService.record({
-        action: "PAYU_PAYMENT_FAILED",
-        entityType: "PAYMENT",
-        entityId: txnid,
-        metadata: { txnid, status, error_Message },
-        req
-      });
-      const failMsg = error_Message || "Payment was cancelled or unsuccessful.";
-      res.redirect(302, `${frontendUrl}/checkout?status=failed&ref=${encodeURIComponent(txnid)}&msg=${encodeURIComponent(failMsg)}`);
-      return;
-    }
-    let downloadToken = null;
-    let downloadFileId = null;
-    const itemId = udf1 || expectedItemId;
-    const itemType = udf2 || expectedItemType;
-    if (itemId) {
-      let resolvedFileId = itemId;
-      if (itemId === "cart-order" || !itemId.startsWith("res-")) {
-        try {
-          const notesStr = sub?.notes || "";
-          if (notesStr) {
-            const parsed = JSON.parse(notesStr);
-            const items = parsed.cartItems || [];
-            const digital = items.find((i5) => typeof i5.id === "string" && i5.id.startsWith("res-") || i5.type === "NOTE");
-            if (digital && digital.id) {
-              resolvedFileId = digital.id;
-            }
-          }
-        } catch {
-        }
-        if (resolvedFileId === "cart-order") {
-          resolvedFileId = "res-jolly-phonics-decodable-stories-99";
-        }
-      }
-      const isDigital = itemType === "NOTE" || resolvedFileId.startsWith("res-") || ACADEMY_PAYMENT_CONFIG.catalog.notes.some((n3) => n3.id === resolvedFileId);
-      if (isDigital) {
-        downloadFileId = resolvedFileId;
-        const jwtSecret = getJwtSecret();
-        downloadToken = import_jsonwebtoken5.default.sign(
-          {
-            fileId: downloadFileId,
-            buyerEmail: email3 || sub?.email || "buyer@vijiskids.com",
-            type: "FILE_PURCHASE",
-            referenceNumber: txnid
-          },
-          jwtSecret,
-          { expiresIn: "30d" }
-        );
-      }
-    }
-    if (sub) {
-      sub.status = "VERIFIED";
-      sub.verifiedBy = "PAYU_GATEWAY";
-      sub.verifiedAt = (/* @__PURE__ */ new Date()).toISOString();
-      sub.utrNumber = bank_ref_num || mihpayid || txnid;
-      if (downloadToken) {
-        sub.downloadToken = downloadToken;
-      }
-    }
-    if (isDbConnected()) {
-      try {
-        let existingNotesObj = {};
-        try {
-          existingNotesObj = dbPayment?.notes ? JSON.parse(dbPayment.notes) : {};
-        } catch {
-        }
-        await prisma.payment.updateMany({
-          where: { transactionReference: txnid },
-          data: {
-            status: "COMPLETED",
-            paymentDate: /* @__PURE__ */ new Date(),
-            notes: JSON.stringify({
-              ...existingNotesObj,
-              itemId: itemId || existingNotesObj.itemId,
-              itemType: itemType || existingNotesObj.itemType,
-              mihpayid,
-              bank_ref_num,
-              status,
-              verifiedAt: (/* @__PURE__ */ new Date()).toISOString(),
-              verifiedBy: "PAYU_GATEWAY",
-              downloadToken
-            })
-          }
-        });
-      } catch (dbErr) {
-        console.error("Failed to update DB payment record:", dbErr);
-      }
-    }
-    await AuditService.record({
-      action: "PAYU_PAYMENT_SUCCESS",
-      entityType: "PAYMENT",
-      entityId: txnid,
-      metadata: { txnid, amount, status, mihpayid, downloadFileId },
-      req
-    });
-    const successParams = new URLSearchParams({
-      status: "success",
-      ref: txnid,
-      amount: amount || "",
-      name: firstname || sub?.participantName || "",
-      item: downloadFileId || itemId || "",
-      itemType: itemType || "",
-      email: email3 || sub?.email || "",
-      payuId: mihpayid || ""
-    });
-    if (downloadToken && downloadFileId) {
-      successParams.set("token", downloadToken);
-      successParams.set("fileId", downloadFileId);
-      successParams.set("autoDownload", "1");
-    }
-    res.redirect(302, `${frontendUrl}/checkout?${successParams.toString()}`);
-  } catch (err) {
-    console.error("Error handling PayU callback:", err);
-    const frontendUrl = (process.env.FRONTEND_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3030")).replace(/\/+$/, "");
-    res.redirect(302, `${frontendUrl}/checkout?status=failed&msg=${encodeURIComponent("Internal server error during payment callback")}`);
-  }
-});
-paymentRouter.post("/razorpay/verify-payment", async (req, res) => {
-  try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, itemId, itemType } = req.body;
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-      res.status(400).json({
-        success: false,
-        code: "MISSING_PAYMENT_DETAILS",
-        message: "Missing razorpay_order_id, razorpay_payment_id, or razorpay_signature"
-      });
-      return;
-    }
-    if (!isLiveGatewayProviderConfigured2()) {
-      res.status(501).json({
-        success: false,
-        code: "GATEWAY_NOT_CONFIGURED",
-        message: "Razorpay merchant integration is not active."
-      });
-      return;
-    }
-    const secret = process.env.RAZORPAY_KEY_SECRET;
-    const bodyToSign = `${razorpay_order_id}|${razorpay_payment_id}`;
-    const expectedSignature = import_crypto7.default.createHmac("sha256", secret).update(bodyToSign).digest("hex");
-    const expectedBuffer = Buffer.from(expectedSignature, "utf8");
-    const signatureBuffer = Buffer.from(String(razorpay_signature).trim(), "utf8");
-    if (expectedBuffer.length !== signatureBuffer.length || !import_crypto7.default.timingSafeEqual(expectedBuffer, signatureBuffer)) {
-      await AuditService.record({
-        action: "RAZORPAY_SIGNATURE_VERIFICATION_FAILED",
-        entityType: "PAYMENT",
-        entityId: razorpay_order_id,
-        metadata: { orderId: razorpay_order_id, paymentId: razorpay_payment_id },
-        req
-      });
-      res.status(400).json({
-        success: false,
-        code: "INVALID_PAYMENT_SIGNATURE",
-        message: "Payment verification failed: Invalid cryptographic signature"
-      });
-      return;
-    }
-    let payment = null;
-    if (isDbConnected()) {
-      payment = await prisma.payment.findFirst({
-        where: {
-          OR: [
-            { invoiceNumber: razorpay_order_id },
-            { transactionReference: razorpay_order_id }
-          ]
-        },
-        include: { user: true }
-      });
-      if (!payment) {
-        res.status(404).json({
-          success: false,
-          code: "ORDER_NOT_FOUND",
-          message: "Payment order not found in database."
-        });
-        return;
-      }
-      if (payment.status === "COMPLETED") {
-        res.json({
-          success: true,
-          code: "ALREADY_VERIFIED",
-          message: "Payment was already verified.",
-          status: "COMPLETED"
-        });
-        return;
-      }
-      await prisma.payment.update({
-        where: { id: payment.id },
-        data: {
-          status: "COMPLETED",
-          paymentDate: /* @__PURE__ */ new Date(),
-          transactionReference: razorpay_payment_id
-        }
-      });
-    }
-    let downloadToken = null;
-    let downloadUrl = null;
-    if (itemType === "NOTE" && itemId) {
-      const jwtSecret = getJwtSecret();
-      downloadToken = import_jsonwebtoken5.default.sign(
-        {
-          fileId: itemId,
-          buyerEmail: payment?.user?.email || "buyer@vijiskids.com",
-          type: "FILE_PURCHASE",
-          referenceNumber: razorpay_order_id
-        },
-        jwtSecret,
-        { expiresIn: "30d" }
-      );
-      downloadUrl = `/api/files/public/${itemId}/download?token=${downloadToken}`;
-    }
-    await AuditService.record({
-      action: "RAZORPAY_PAYMENT_VERIFIED",
-      entityType: "PAYMENT",
-      entityId: payment?.id || razorpay_order_id,
-      metadata: { orderId: razorpay_order_id, paymentId: razorpay_payment_id, itemType, itemId },
-      req
-    });
-    res.json({
-      success: true,
-      verified: true,
-      status: "VERIFIED",
-      message: "Payment verified successfully.",
-      data: {
-        orderId: razorpay_order_id,
-        paymentId: razorpay_payment_id,
-        downloadToken,
-        downloadUrl
-      }
-    });
-  } catch (err) {
-    console.error("Error verifying Razorpay payment:", err);
-    res.status(500).json({ success: false, message: "Failed to verify payment." });
-  }
-});
-paymentRouter.post("/registration", async (req, res) => {
-  try {
-    const {
-      participantName,
-      email: email3,
-      phone,
-      address,
-      addressNumber,
-      city,
-      pincode,
-      itemType,
-      itemId,
-      itemTitle: customTitle,
-      amount: customAmount,
-      cartItems,
-      paymentMethod,
-      utrNumber,
-      screenshotUrl,
-      notes
-    } = req.body;
-    if (!participantName || typeof participantName !== "string" || participantName.trim().length < 2) {
-      res.status(400).json({ success: false, message: "Please provide the participant's full name (minimum 2 characters)." });
-      return;
-    }
-    if (!phone || typeof phone !== "string" || !/^\+?[0-9\s-]{8,15}$/.test(phone.trim())) {
-      res.status(400).json({ success: false, message: "Please provide a valid contact/WhatsApp phone number." });
-      return;
-    }
-    if (!itemType || !["COURSE", "WORKSHOP", "NOTE", "PRODUCT", "DOCUMENT"].includes(itemType)) {
-      res.status(400).json({ success: false, message: "Please select a valid item type (COURSE, WORKSHOP, NOTE, PRODUCT, or DOCUMENT)." });
-      return;
-    }
-    if (!itemId || typeof itemId !== "string") {
-      res.status(400).json({ success: false, message: "Please specify the selected course, workshop, notes, or product item." });
-      return;
-    }
-    if (paymentMethod === "ONLINE_GATEWAY") {
-      res.status(400).json({
-        success: false,
-        code: "PAYMENT_METHOD_UNAVAILABLE",
-        message: "The online payment gateway is currently unavailable. Please complete your registration via official UPI or Bank Transfer."
-      });
-      return;
-    }
-    if (!paymentMethod || !["MANUAL_UPI", "MANUAL_BANK"].includes(paymentMethod)) {
-      res.status(400).json({
-        success: false,
-        code: "INVALID_PAYMENT_METHOD",
-        message: "Please choose a valid payment method (MANUAL_UPI or MANUAL_BANK)."
-      });
-      return;
-    }
-    const feeResult = resolveItemFee(itemId, itemType, cartItems, customTitle);
-    if (!feeResult.valid) {
-      res.status(400).json({ success: false, code: "INVALID_ITEM", message: "Requested item does not exist or has invalid price" });
-      return;
-    }
-    const itemTitle = feeResult.title;
-    const verifiedAmount = feeResult.amount;
-    const isFree = verifiedAmount === 0;
-    const cleanUtr = utrNumber ? String(utrNumber).trim() : "";
-    if (!isFree) {
-      if (!cleanUtr || cleanUtr.length < 4) {
-        res.status(400).json({
-          success: false,
-          message: "Please provide the transaction reference or UTR number from your payment app / bank transfer."
-        });
-        return;
-      }
-      const existingSubmissions = devFallbackStore.getPaymentSubmissions();
-      const duplicate = existingSubmissions.find(
-        (p4) => p4.utrNumber && p4.utrNumber.toUpperCase() === cleanUtr.toUpperCase() && p4.status !== "REJECTED"
-      );
-      if (duplicate) {
-        res.status(409).json({
-          success: false,
-          code: "DUPLICATE_PAYMENT_SUBMISSION",
-          message: `The payment reference/UTR "${cleanUtr}" has already been submitted under tracking reference ${duplicate.referenceNumber}.`,
-          referenceNumber: duplicate.referenceNumber
-        });
-        return;
-      }
-    }
-    const referenceNumber = `VKA-${Date.now().toString(36).toUpperCase()}-${Math.floor(1e3 + Math.random() * 9e3)}`;
-    const jwtSecret = getJwtSecret();
-    const initialStatus = isFree ? "VERIFIED" : "PENDING_VERIFICATION";
-    let downloadToken = null;
-    let downloadUrl = null;
-    if (isFree && (itemType === "NOTE" || itemType === "DOCUMENT")) {
-      downloadToken = import_jsonwebtoken5.default.sign(
-        {
-          fileId: itemId,
-          buyerEmail: email3 || "guest@vijiskids.com",
-          type: "FILE_PURCHASE",
-          referenceNumber
-        },
-        jwtSecret,
-        { expiresIn: "30d" }
-      );
-      downloadUrl = `/api/files/public/${itemId}/download?token=${downloadToken}`;
-    }
-    const fullAddress = address || addressNumber || null;
-    const newSubmission = devFallbackStore.addPaymentSubmission({
-      referenceNumber,
-      participantName: participantName.trim(),
-      email: email3 ? email3.trim() : null,
-      phone: phone.trim(),
-      address: fullAddress,
-      addressNumber: addressNumber ? String(addressNumber).trim() : null,
-      city: city ? String(city).trim() : null,
-      pincode: pincode ? String(pincode).trim() : null,
-      itemType: itemType === "DOCUMENT" ? "NOTE" : itemType,
-      itemId,
-      itemTitle,
-      amount: verifiedAmount,
-      paymentMethod,
-      utrNumber: isFree ? cleanUtr || "FREE_RESOURCE" : cleanUtr,
-      screenshotUrl: screenshotUrl || null,
-      status: initialStatus,
-      downloadToken,
-      notes: notes || (fullAddress ? `Customer Location: ${fullAddress}, City: ${city || ""}, Pincode: ${pincode || ""}` : null),
-      verifiedBy: isFree ? "Free Item Auto-Unlock" : null,
-      verifiedAt: isFree ? (/* @__PURE__ */ new Date()).toISOString() : null
-    });
-    if (isDbConnected()) {
-      try {
-        let user = email3 ? await prisma.user.findUnique({ where: { email: email3 } }) : null;
-        if (!user && email3) {
-          user = await prisma.user.create({
-            data: {
-              email: email3.trim(),
-              name: participantName.trim(),
-              passwordHash: "$2a$10$UnactivatedPlaceholderAccount2026Key",
-              role: "STUDENT",
-              phone: phone.trim()
-            }
-          });
-        }
-        if (user) {
-          await prisma.payment.create({
-            data: {
-              userId: user.id,
-              amount: verifiedAmount,
-              currency: "INR",
-              provider: paymentMethod === "MANUAL_BANK" ? "BANK_TRANSFER" : "MANUAL",
-              transactionReference: cleanUtr || referenceNumber,
-              status: initialStatus === "VERIFIED" ? "COMPLETED" : "PENDING",
-              paymentDate: initialStatus === "VERIFIED" ? /* @__PURE__ */ new Date() : null,
-              invoiceNumber: referenceNumber,
-              notes: JSON.stringify({
-                participantName,
-                itemType,
-                itemId,
-                itemTitle,
-                address: fullAddress,
-                city,
-                pincode,
-                phone,
-                screenshotUrl,
-                status: initialStatus
-              })
-            }
-          });
-        }
-      } catch (dbErr) {
-        console.warn("Could not record submission to live database, preserved in fallback store:", dbErr);
-      }
-    }
-    await logAudit({
-      action: isFree ? "RESOURCE_UNLOCKED_FREE" : "PAYMENT_SUBMITTED_MANUAL",
-      entityType: itemType === "NOTE" ? "UploadedFile" : "CourseRegistration",
-      entityId: itemId,
-      details: {
-        referenceNumber,
-        participantName,
-        phone,
-        email: email3,
-        itemType,
-        itemTitle,
-        amount: verifiedAmount,
-        paymentMethod,
-        utrNumber: cleanUtr || null,
-        status: initialStatus
-      },
-      req
-    });
-    const waText = encodeURIComponent(
-      `Hello Vijis Kids Academy!
-
-I have registered for ${itemTitle}.
-Name: ${participantName}
-Phone: ${phone}
-Fee: \u20B9${verifiedAmount}
-Payment Mode: ${paymentMethod.replace("_", " ")}
-UTR/Ref: ${cleanUtr || referenceNumber}
-Tracking ID: ${referenceNumber}
-
-Kindly verify my registration.`
-    );
-    const whatsappLink = `https://wa.me/${ACADEMY_PAYMENT_CONFIG.whatsappContact}?text=${waText}`;
-    const confirmationMessage = initialStatus === "VERIFIED" ? "Thank you for choosing Vijis Kids Academy!\n\nYour payment has been verified and your registration is confirmed. The relevant workshop or course details will be shared with you.\n\nWe look forward to welcoming you!" : "Your payment details have been submitted and are awaiting verification. Your registration will be confirmed after the payment is verified.";
-    res.status(201).json({
-      success: true,
-      status: initialStatus,
-      message: confirmationMessage,
-      data: {
-        id: newSubmission.id,
-        referenceNumber,
-        participantName: newSubmission.participantName,
-        itemTitle,
-        itemType,
-        amount: verifiedAmount,
-        paymentMethod,
-        utrNumber: newSubmission.utrNumber,
-        status: initialStatus,
-        downloadToken,
-        downloadUrl,
-        whatsappLink,
-        academyWhatsApp: ACADEMY_PAYMENT_CONFIG.whatsappDisplayNumber
-      }
-    });
-  } catch (error64) {
-    console.error("Error processing registration and payment:", error64);
-    res.status(500).json({ success: false, message: "An unexpected internal error occurred while processing registration." });
-  }
-});
-paymentRouter.get("/status/:reference", async (req, res) => {
-  try {
-    const rawRef = req.params.reference;
-    if (!rawRef) {
-      res.status(400).json({ success: false, message: "Reference number is required." });
-      return;
-    }
-    const cleanRef = rawRef.trim();
-    let sub = null;
-    if (isDbConnected()) {
-      try {
-        const dbPayment = await prisma.payment.findFirst({
-          where: {
-            OR: [
-              { invoiceNumber: cleanRef },
-              { transactionReference: cleanRef }
-            ]
-          },
-          include: { user: true }
-        });
-        if (dbPayment) {
-          let parsedNotes = {};
-          try {
-            parsedNotes = dbPayment.notes ? JSON.parse(dbPayment.notes) : {};
-          } catch {
-          }
-          const subStatus = dbPayment.status === "COMPLETED" ? "VERIFIED" : dbPayment.status === "FAILED" ? "REJECTED" : "PENDING_VERIFICATION";
-          const fallbackSub = devFallbackStore.getPaymentSubmissionByRef(cleanRef);
-          sub = {
-            id: dbPayment.id,
-            referenceNumber: dbPayment.invoiceNumber || cleanRef,
-            participantName: parsedNotes.participantName || fallbackSub?.participantName || dbPayment.user?.name || "Participant",
-            email: dbPayment.user?.email || fallbackSub?.email || null,
-            phone: dbPayment.user?.phone || fallbackSub?.phone || "",
-            itemType: parsedNotes.itemType || fallbackSub?.itemType || "COURSE",
-            itemId: parsedNotes.itemId || fallbackSub?.itemId || "",
-            itemTitle: parsedNotes.itemTitle || fallbackSub?.itemTitle || "Course Registration",
-            amount: Number(dbPayment.amount),
-            paymentMethod: parsedNotes.provider === "PAYU" || fallbackSub?.paymentMethod === "ONLINE_GATEWAY" || cleanRef.startsWith("payu_") ? "ONLINE_GATEWAY" : dbPayment.provider === "BANK_TRANSFER" ? "MANUAL_BANK" : "MANUAL_UPI",
-            utrNumber: dbPayment.transactionReference || fallbackSub?.utrNumber || "",
-            status: subStatus,
-            screenshotUrl: parsedNotes.screenshotUrl || fallbackSub?.screenshotUrl || null,
-            downloadToken: parsedNotes.downloadToken || fallbackSub?.downloadToken || null,
-            rejectionReason: parsedNotes.rejectionReason || fallbackSub?.rejectionReason || null,
-            verifiedAt: dbPayment.paymentDate ? dbPayment.paymentDate.toISOString() : fallbackSub?.verifiedAt || null,
-            verifiedBy: parsedNotes.verifiedBy || fallbackSub?.verifiedBy || (subStatus === "VERIFIED" && cleanRef.startsWith("payu_") ? "PAYU_GATEWAY" : null)
-          };
-        }
-      } catch (dbErr) {
-        console.warn("Database lookup for payment status failed, checking fallback store:", dbErr);
-      }
-    }
-    if (!sub) {
-      sub = devFallbackStore.getPaymentSubmissionByRef(cleanRef);
-    }
-    if (!sub) {
-      res.status(404).json({
-        success: false,
-        message: "No registration or payment record found with this reference number."
-      });
-      return;
-    }
-    let downloadToken = sub.downloadToken || null;
-    let downloadUrl = null;
-    if (sub.status === "VERIFIED" && (sub.itemType === "NOTE" || sub.itemId?.startsWith("res-"))) {
-      const isUnverifiedGateway = sub.paymentMethod === "ONLINE_GATEWAY" && (!sub.verifiedBy || sub.verifiedBy.includes("Auto-Verified"));
-      if (isUnverifiedGateway) {
-        res.status(403).json({
-          success: false,
-          code: "PAYMENT_VERIFICATION_REQUIRED",
-          message: "Payment verification is required before download access can be granted. Please contact academy support with your payment receipt."
-        });
-        return;
-      }
-      const jwtSecret = getJwtSecret();
-      if (!downloadToken) {
-        downloadToken = import_jsonwebtoken5.default.sign(
-          {
-            fileId: sub.itemId,
-            buyerEmail: sub.email || "guest@vijiskids.com",
-            type: "FILE_PURCHASE",
-            referenceNumber: sub.referenceNumber
-          },
-          jwtSecret,
-          { expiresIn: "30d" }
-        );
-      }
-      downloadUrl = `/api/files/public/${sub.itemId}/download?token=${downloadToken}`;
-    }
-    const message = sub.status === "VERIFIED" ? "Thank you for choosing Vijis Kids Academy!\n\nYour payment has been verified and your registration is confirmed. The relevant workshop or course details will be shared with you.\n\nWe look forward to welcoming you!" : sub.status === "PENDING_VERIFICATION" ? "Your payment details have been submitted and are awaiting verification. Your registration will be confirmed after the payment is verified." : `Your payment verification was not approved. ${sub.rejectionReason || "Please verify transaction details with your bank or WhatsApp support."}`;
-    res.json({
-      success: true,
-      status: sub.status,
-      message,
-      data: {
-        referenceNumber: sub.referenceNumber,
-        participantName: sub.participantName,
-        itemType: sub.itemType,
-        itemTitle: sub.itemTitle,
-        itemId: sub.itemId,
-        amount: sub.amount,
-        paymentMethod: sub.paymentMethod,
-        utrNumber: sub.utrNumber,
-        status: sub.status,
-        rejectionReason: sub.rejectionReason || null,
-        verifiedAt: sub.verifiedAt || null,
-        downloadToken,
-        downloadUrl
-      }
-    });
-  } catch {
-    res.status(500).json({ success: false, message: "Could not retrieve payment status." });
-  }
-});
-paymentRouter.get(
-  ["/admin/list", "/admin", "/list", "/"],
-  authenticateToken,
-  requireRole(["ADMIN", "SUPER_ADMIN"]),
-  async (req, res) => {
-    try {
-      const statusFilter = req.query.status || "ALL";
-      let submissions = [];
-      if (isDbConnected()) {
-        try {
-          const dbPayments = await prisma.payment.findMany({
-            orderBy: { createdAt: "desc" },
-            include: { user: true }
-          });
-          submissions = dbPayments.map((p4) => {
-            let parsedNotes = {};
-            try {
-              parsedNotes = p4.notes ? JSON.parse(p4.notes) : {};
-            } catch {
-            }
-            const status = p4.status === "COMPLETED" ? "VERIFIED" : p4.status === "FAILED" ? "REJECTED" : "PENDING_VERIFICATION";
-            return {
-              id: p4.id,
-              referenceNumber: p4.invoiceNumber || p4.id,
-              participantName: parsedNotes.participantName || p4.user?.name || "Participant",
-              email: p4.user?.email || null,
-              phone: p4.user?.phone || "",
-              itemType: parsedNotes.itemType || "COURSE",
-              itemId: parsedNotes.itemId || "",
-              itemTitle: parsedNotes.itemTitle || "Course Registration",
-              amount: Number(p4.amount),
-              paymentMethod: p4.provider === "BANK_TRANSFER" ? "MANUAL_BANK" : "MANUAL_UPI",
-              utrNumber: p4.transactionReference || "",
-              screenshotUrl: parsedNotes.screenshotUrl || null,
-              status,
-              createdAt: p4.createdAt.toISOString(),
-              updatedAt: p4.updatedAt.toISOString(),
-              verifiedAt: p4.paymentDate ? p4.paymentDate.toISOString() : null,
-              notes: p4.notes
-            };
-          });
-        } catch (dbErr) {
-          console.warn("Database lookup for payment submissions failed, falling back to in-memory store:", dbErr);
-        }
-      }
-      const fallbackList = devFallbackStore.getPaymentSubmissions("ALL");
-      const seenRefs = new Set(submissions.map((s2) => s2.referenceNumber));
-      for (const f5 of fallbackList) {
-        if (!seenRefs.has(f5.referenceNumber)) {
-          submissions.push(f5);
-        }
-      }
-      if (statusFilter && statusFilter !== "ALL") {
-        submissions = submissions.filter((s2) => s2.status === statusFilter);
-      }
-      res.json({
-        success: true,
-        count: submissions.length,
-        data: submissions
-      });
-    } catch {
-      res.status(500).json({ success: false, message: "Failed to retrieve payment submissions." });
-    }
-  }
-);
-paymentRouter.patch(
-  ["/admin/:id/verify", "/:id/verify"],
-  authenticateToken,
-  requireRole(["ADMIN", "SUPER_ADMIN"]),
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const { status, reason } = req.body;
-      if (!status || !["VERIFIED", "REJECTED"].includes(status)) {
-        res.status(400).json({
-          success: false,
-          message: 'Invalid status. Status must be either "VERIFIED" or "REJECTED".'
-        });
-        return;
-      }
-      const adminUser = req.user;
-      const verifyingAdminName = adminUser?.name || "Authorized Administrator";
-      let updated = devFallbackStore.verifyPaymentSubmission(
-        id,
-        status,
-        verifyingAdminName,
-        reason
-      );
-      let downloadToken = null;
-      if (status === "VERIFIED" && updated?.itemType === "NOTE") {
-        const jwtSecret = getJwtSecret();
-        downloadToken = updated.downloadToken || import_jsonwebtoken5.default.sign(
-          {
-            fileId: updated.itemId,
-            buyerEmail: updated.email || "guest@vijiskids.com",
-            type: "FILE_PURCHASE",
-            referenceNumber: updated.referenceNumber
-          },
-          jwtSecret,
-          { expiresIn: "30d" }
-        );
-        updated.downloadToken = downloadToken;
-      } else if (status === "REJECTED" && updated) {
-        updated.downloadToken = null;
-        downloadToken = null;
-      }
-      if (isDbConnected()) {
-        try {
-          const targetRef = updated?.referenceNumber;
-          const targetUtr = updated?.utrNumber;
-          const orConditions = [
-            { id },
-            { invoiceNumber: id },
-            { transactionReference: id }
-          ];
-          if (targetRef) orConditions.push({ invoiceNumber: targetRef });
-          if (targetUtr) orConditions.push({ transactionReference: targetUtr });
-          const dbPayment = await prisma.payment.findFirst({
-            where: {
-              OR: orConditions
-            },
-            include: { user: true }
-          });
-          if (dbPayment) {
-            let parsedNotes = {};
-            try {
-              parsedNotes = dbPayment.notes ? JSON.parse(dbPayment.notes) : {};
-            } catch {
-            }
-            parsedNotes.rejectionReason = reason || null;
-            parsedNotes.verifiedBy = verifyingAdminName;
-            if (downloadToken) {
-              parsedNotes.downloadToken = downloadToken;
-            } else if (status === "REJECTED") {
-              parsedNotes.downloadToken = null;
-            }
-            const updatedDbPayment = await prisma.payment.update({
-              where: { id: dbPayment.id },
-              data: {
-                status: status === "VERIFIED" ? "COMPLETED" : "FAILED",
-                paymentDate: status === "VERIFIED" ? /* @__PURE__ */ new Date() : null,
-                notes: JSON.stringify(parsedNotes)
-              }
-            });
-            if (!updated) {
-              if (status === "VERIFIED" && parsedNotes.itemType === "NOTE" && !downloadToken) {
-                const jwtSecret = getJwtSecret();
-                downloadToken = import_jsonwebtoken5.default.sign(
-                  {
-                    fileId: parsedNotes.itemId,
-                    buyerEmail: dbPayment.user?.email || "guest@vijiskids.com",
-                    type: "FILE_PURCHASE",
-                    referenceNumber: updatedDbPayment.invoiceNumber || updatedDbPayment.id
-                  },
-                  jwtSecret,
-                  { expiresIn: "30d" }
-                );
-              }
-              updated = {
-                id: updatedDbPayment.id,
-                referenceNumber: updatedDbPayment.invoiceNumber || updatedDbPayment.id,
-                participantName: parsedNotes.participantName || dbPayment.user?.name || "Participant",
-                email: dbPayment.user?.email || null,
-                phone: dbPayment.user?.phone || "",
-                itemType: parsedNotes.itemType || "COURSE",
-                itemId: parsedNotes.itemId || "",
-                itemTitle: parsedNotes.itemTitle || "Course Registration",
-                amount: Number(updatedDbPayment.amount),
-                paymentMethod: updatedDbPayment.provider === "BANK_TRANSFER" ? "MANUAL_BANK" : "MANUAL_UPI",
-                utrNumber: updatedDbPayment.transactionReference || "",
-                screenshotUrl: parsedNotes.screenshotUrl || null,
-                status,
-                downloadToken,
-                rejectionReason: reason || null,
-                verifiedBy: verifyingAdminName,
-                verifiedAt: status === "VERIFIED" ? (/* @__PURE__ */ new Date()).toISOString() : null,
-                createdAt: updatedDbPayment.createdAt.toISOString(),
-                updatedAt: updatedDbPayment.updatedAt.toISOString()
-              };
-            }
-          }
-        } catch (dbErr) {
-          console.warn("Database error updating payment status, updated fallback store:", dbErr);
-        }
-      }
-      if (!updated) {
-        res.status(404).json({ success: false, message: "Payment record not found." });
-        return;
-      }
-      await AuditService.record({
-        action: status === "VERIFIED" ? "MANUAL_PAYMENT_VERIFIED" : "MANUAL_PAYMENT_REJECTED",
-        entityType: "PAYMENT_SUBMISSION",
-        entityId: updated.id,
-        actorUserId: adminUser?.id,
-        metadata: {
-          referenceNumber: updated.referenceNumber,
-          participantName: updated.participantName,
-          amount: updated.amount,
-          utrNumber: updated.utrNumber,
-          decision: status,
-          reason: reason || null,
-          verifiedBy: verifyingAdminName
-        },
-        req
-      });
-      res.json({
-        success: true,
-        message: status === "VERIFIED" ? `Payment of \u20B9${updated.amount} for ${updated.participantName} has been verified and registration confirmed.` : `Payment submission ${updated.referenceNumber} has been rejected.`,
-        data: {
-          ...updated,
-          downloadToken,
-          downloadUrl: downloadToken ? `/api/files/public/${updated.itemId}/download?token=${downloadToken}` : null
-        }
-      });
-    } catch (err) {
-      console.error("Error verifying payment:", err);
-      res.status(500).json({ success: false, message: "Failed to verify payment record." });
     }
   }
 );
