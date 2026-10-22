@@ -93,6 +93,23 @@ export const HomeResourcesSection: React.FC = () => {
     loadResources();
   }, [loadResources]);
 
+  // Synchronize immediately if admin updates document prices or resources in another tab/view
+  useEffect(() => {
+    const handleUpdate = () => {
+      setResources(ResourceService.getLocalResources());
+      loadResources();
+    };
+
+    window.addEventListener('vka_resources_updated', handleUpdate);
+    window.addEventListener('resourcesUpdated', handleUpdate);
+    window.addEventListener('storage', handleUpdate);
+    return () => {
+      window.removeEventListener('vka_resources_updated', handleUpdate);
+      window.removeEventListener('resourcesUpdated', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
+  }, [loadResources]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     loadResources();
@@ -195,7 +212,7 @@ export const HomeResourcesSection: React.FC = () => {
 
     const upiPayee = 'srsraju1997@oksbi';
     const payeeName = 'Vijis Kids Academy';
-    const amount = Number(item.price) || 99;
+    const amount = Number(item.price) >= 0 ? Number(item.price) : 99;
     const cleanNote = encodeURIComponent(`VKA Phonics - ${item.title.slice(0, 24)}`);
     const returnUrl = encodeURIComponent(`${window.location.origin}${window.location.pathname}#notes`);
     const upiUri = `upi://pay?pa=${upiPayee}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=${cleanNote}&url=${returnUrl}`;
@@ -1085,7 +1102,7 @@ export const HomeResourcesSection: React.FC = () => {
                   <div className="mt-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-200 text-xs space-y-2">
                     <div className="flex items-center justify-between pb-1.5 border-b border-amber-200/60">
                       <span className="font-extrabold text-brand-navy">19-Page Decodable Stories Booklet:</span>
-                      <span className="text-[10px] bg-amber-100 text-amber-900 font-black px-2 py-0.5 rounded-full">₹99 ONLY</span>
+                      <span className="text-[10px] bg-amber-100 text-amber-900 font-black px-2 py-0.5 rounded-full">₹{previewItem.price} ONLY</span>
                     </div>
                     <div className="space-y-1 text-slate-700 font-medium text-[11px]">
                       <div>• <strong>Group 1 Sounds (s, a, t, i, p, n):</strong> 5 Stories (The Napping Cat, Pip, Ants sit, etc.)</div>

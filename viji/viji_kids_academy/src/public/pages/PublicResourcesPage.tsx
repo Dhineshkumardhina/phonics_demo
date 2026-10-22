@@ -55,6 +55,21 @@ export const PublicResourcesPage: React.FC = () => {
     loadResources();
   }, [loadResources]);
 
+  useEffect(() => {
+    const handleUpdate = () => {
+      loadResources();
+    };
+
+    window.addEventListener('vka_resources_updated', handleUpdate);
+    window.addEventListener('resourcesUpdated', handleUpdate);
+    window.addEventListener('storage', handleUpdate);
+    return () => {
+      window.removeEventListener('vka_resources_updated', handleUpdate);
+      window.removeEventListener('resourcesUpdated', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
+  }, [loadResources]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     loadResources();

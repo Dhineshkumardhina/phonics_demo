@@ -61,73 +61,71 @@ fileRouter.get('/public', async (req: Request, res: Response): Promise<void> => 
       orderBy: { createdAt: 'desc' },
     });
 
-    if (files.length === 0) {
-      let fallbackFiles = devFallbackStore.getUploadedFiles().filter((f) => !f.isPrivate);
-      if (category && category !== 'ALL') {
-        fallbackFiles = fallbackFiles.filter((f) => f.fileCategory === category);
-      }
-      if (courseId && courseId !== 'ALL') {
-        fallbackFiles = fallbackFiles.filter((f) => f.courseId === courseId);
-      }
-      if (search) {
-        const q = search.toLowerCase();
-        fallbackFiles = fallbackFiles.filter(
-          (f) =>
-            f.originalName.toLowerCase().includes(q) ||
-            f.sanitizedName.toLowerCase().includes(q) ||
-            f.fileCategory.toLowerCase().includes(q)
-        );
-      }
-      res.json({
-        success: true,
-        data: fallbackFiles.map((f) => ({
-          id: f.id,
-          title: f.originalName,
-          fileName: f.sanitizedName,
-          category: f.fileCategory,
-          mimeType: f.mimeType,
-          sizeBytes: f.sizeBytes,
-          downloadCount: f.downloadCount,
-          price: Number(f.price) || 0,
-          isPaid: Number(f.price) > 0,
-          courseId: f.courseId || null,
-          courseTitle: null,
-          courseCode: null,
-          courseLevel: null,
-          allowDownload: f.allowDownload,
-          createdAt: f.createdAt,
-          imageUrl: f.imageUrl || null,
-          itemType: f.itemType || (['STUDY_KIT', 'PRODUCT', 'WORKBOOK'].includes(f.fileCategory) ? 'PRODUCT' : 'DOCUMENT'),
-          badge: f.badge || null,
-          description: f.description || '',
-        })),
-      });
-      return;
+    const dbFileIds = new Set(files.map((f) => f.id));
+    let fallbackFiles = devFallbackStore.getUploadedFiles().filter((f) => !f.isPrivate && !dbFileIds.has(f.id));
+    if (category && category !== 'ALL') {
+      fallbackFiles = fallbackFiles.filter((f) => f.fileCategory === category);
     }
+    if (courseId && courseId !== 'ALL') {
+      fallbackFiles = fallbackFiles.filter((f) => f.courseId === courseId);
+    }
+    if (search) {
+      const q = search.toLowerCase();
+      fallbackFiles = fallbackFiles.filter(
+        (f) =>
+          f.originalName.toLowerCase().includes(q) ||
+          f.sanitizedName.toLowerCase().includes(q) ||
+          f.fileCategory.toLowerCase().includes(q)
+      );
+    }
+
+    const mappedDbFiles = files.map((f) => ({
+      id: f.id,
+      title: f.originalName,
+      fileName: f.sanitizedName,
+      category: f.fileCategory,
+      mimeType: f.mimeType,
+      sizeBytes: f.sizeBytes,
+      downloadCount: f.downloadCount,
+      price: Number(f.price) || 0,
+      isPaid: Number(f.price) > 0,
+      courseId: f.courseId,
+      courseTitle: f.course?.title || null,
+      courseCode: f.course?.code || null,
+      courseLevel: f.course?.level || null,
+      allowDownload: f.allowDownload,
+      createdAt: f.createdAt.toISOString(),
+      imageUrl: (f as any).imageUrl || null,
+      itemType: (f as any).itemType || (['STUDY_KIT', 'PRODUCT', 'WORKBOOK'].includes(f.fileCategory) ? 'PRODUCT' : 'DOCUMENT'),
+      badge: (f as any).badge || null,
+      description: (f as any).description || '',
+    }));
+
+    const mappedFallbackFiles = fallbackFiles.map((f) => ({
+      id: f.id,
+      title: f.originalName,
+      fileName: f.sanitizedName,
+      category: f.fileCategory,
+      mimeType: f.mimeType,
+      sizeBytes: f.sizeBytes,
+      downloadCount: f.downloadCount,
+      price: Number(f.price) || 0,
+      isPaid: Number(f.price) > 0,
+      courseId: f.courseId || null,
+      courseTitle: null,
+      courseCode: null,
+      courseLevel: null,
+      allowDownload: f.allowDownload,
+      createdAt: f.createdAt,
+      imageUrl: f.imageUrl || null,
+      itemType: f.itemType || (['STUDY_KIT', 'PRODUCT', 'WORKBOOK'].includes(f.fileCategory) ? 'PRODUCT' : 'DOCUMENT'),
+      badge: f.badge || null,
+      description: f.description || '',
+    }));
 
     res.json({
       success: true,
-      data: files.map((f) => ({
-        id: f.id,
-        title: f.originalName,
-        fileName: f.sanitizedName,
-        category: f.fileCategory,
-        mimeType: f.mimeType,
-        sizeBytes: f.sizeBytes,
-        downloadCount: f.downloadCount,
-        price: Number(f.price) || 0,
-        isPaid: Number(f.price) > 0,
-        courseId: f.courseId,
-        courseTitle: f.course?.title || null,
-        courseCode: f.course?.code || null,
-        courseLevel: f.course?.level || null,
-        allowDownload: f.allowDownload,
-        createdAt: f.createdAt.toISOString(),
-        imageUrl: (f as any).imageUrl || null,
-        itemType: (f as any).itemType || (['STUDY_KIT', 'PRODUCT', 'WORKBOOK'].includes(f.fileCategory) ? 'PRODUCT' : 'DOCUMENT'),
-        badge: (f as any).badge || null,
-        description: (f as any).description || '',
-      })),
+      data: [...mappedDbFiles, ...mappedFallbackFiles],
     });
   } catch {
     console.warn('Database query unavailable for public files, returning fallback list from store');
@@ -693,30 +691,58 @@ fileRouter.get('/admin/all', requireRole(['SUPER_ADMIN', 'ADMIN']), async (req: 
       orderBy: { createdAt: 'desc' },
     });
 
+    const dbFileIds = new Set(files.map((f) => f.id));
+    const fallbackFiles = devFallbackStore.getUploadedFiles().filter((f) => !dbFileIds.has(f.id));
+
+    const mappedDbFiles = files.map((f) => ({
+      id: f.id,
+      title: f.originalName,
+      fileName: f.sanitizedName,
+      category: f.fileCategory,
+      mimeType: f.mimeType,
+      sizeBytes: f.sizeBytes,
+      isPrivate: f.isPrivate,
+      allowDownload: f.allowDownload,
+      downloadCount: f.downloadCount,
+      price: Number(f.price) || 0,
+      isPaid: Number(f.price) > 0,
+      courseId: f.courseId,
+      courseTitle: f.course?.title || null,
+      courseCode: f.course?.code || null,
+      uploaderName: f.uploader?.name || 'Administrator',
+      createdAt: f.createdAt.toISOString(),
+      imageUrl: (f as any).imageUrl || null,
+      itemType: (f as any).itemType || (['STUDY_KIT', 'PRODUCT', 'WORKBOOK'].includes(f.fileCategory) ? 'PRODUCT' : 'DOCUMENT'),
+      badge: (f as any).badge || null,
+      description: (f as any).description || '',
+    }));
+
+    const mappedFallbackFiles = fallbackFiles.map((f) => ({
+      id: f.id,
+      title: f.originalName,
+      fileName: f.sanitizedName,
+      category: f.fileCategory,
+      mimeType: f.mimeType,
+      sizeBytes: f.sizeBytes,
+      isPrivate: f.isPrivate,
+      allowDownload: f.allowDownload,
+      downloadCount: f.downloadCount,
+      price: Number(f.price) || 0,
+      isPaid: Number(f.price) > 0,
+      courseId: f.courseId || null,
+      courseTitle: null,
+      courseCode: null,
+      uploaderName: 'Administrator',
+      createdAt: f.createdAt,
+      imageUrl: f.imageUrl || null,
+      itemType: f.itemType || (['STUDY_KIT', 'PRODUCT', 'WORKBOOK'].includes(f.fileCategory) ? 'PRODUCT' : 'DOCUMENT'),
+      badge: f.badge || null,
+      description: f.description || '',
+    }));
+
     res.json({
       success: true,
-      data: files.map((f) => ({
-        id: f.id,
-        title: f.originalName,
-        fileName: f.sanitizedName,
-        category: f.fileCategory,
-        mimeType: f.mimeType,
-        sizeBytes: f.sizeBytes,
-        isPrivate: f.isPrivate,
-        allowDownload: f.allowDownload,
-        downloadCount: f.downloadCount,
-        price: Number(f.price) || 0,
-        isPaid: Number(f.price) > 0,
-        courseId: f.courseId,
-        courseTitle: f.course?.title || null,
-        courseCode: f.course?.code || null,
-        uploaderName: f.uploader?.name || 'Administrator',
-        createdAt: f.createdAt.toISOString(),
-        imageUrl: (f as any).imageUrl || null,
-        itemType: (f as any).itemType || (['STUDY_KIT', 'PRODUCT', 'WORKBOOK'].includes(f.fileCategory) ? 'PRODUCT' : 'DOCUMENT'),
-        badge: (f as any).badge || null,
-        description: (f as any).description || '',
-      })),
+      data: [...mappedDbFiles, ...mappedFallbackFiles],
     });
   } catch {
     console.warn('Database query unavailable for admin files, returning fallback list from store');
@@ -1007,9 +1033,40 @@ fileRouter.patch('/admin/:id', requireRole(['SUPER_ADMIN', 'ADMIN']), async (req
             course: { select: { id: true, title: true, code: true } },
           },
         });
+      } else {
+        const adminUser = await prisma.user.findFirst({
+          where: { role: { in: ['SUPER_ADMIN', 'ADMIN'] } },
+        });
+        const uploaderId = (req.user && req.user.id) || adminUser?.id;
+        if (uploaderId) {
+          const fallback = devFallbackStore.getUploadedFiles().find((f) => f.id === id);
+          const baseTitle = title ? title.trim() : (fallback?.originalName || id);
+          const baseName = fallback?.sanitizedName || `${baseTitle.replace(/[^a-zA-Z0-9._-]/g, '_')}.pdf`;
+
+          updated = await prisma.uploadedFile.create({
+            data: {
+              id,
+              storageKey: fallback?.storageKey || `file-${id}`,
+              originalName: baseTitle,
+              sanitizedName: baseName,
+              mimeType: fallback?.mimeType || 'application/pdf',
+              sizeBytes: fallback?.sizeBytes || 31481,
+              fileCategory: category || fallback?.fileCategory || 'WORKSHEET',
+              storagePath: fallback?.storagePath || `resources/${id}.pdf`,
+              uploaderId,
+              courseId: courseId && courseId !== 'NONE' ? courseId : (fallback?.courseId || null),
+              isPrivate: isPublic !== undefined ? !(isPublic === true || isPublic === 'true') : (fallback ? fallback.isPrivate : false),
+              allowDownload: allowDownload !== undefined ? (allowDownload === true || allowDownload === 'true') : (fallback ? fallback.allowDownload : true),
+              price: price !== undefined ? Math.max(0, parseFloat(price) || 0) : (fallback?.price ? Number(fallback.price) : 0),
+            },
+            include: {
+              course: { select: { id: true, title: true, code: true } },
+            },
+          });
+        }
       }
     } catch (dbErr) {
-      console.warn('Prisma update unavailable, updating fallback store:', dbErr);
+      console.warn('Prisma update/create unavailable, updating fallback store:', dbErr);
     }
 
     const updateFallback: any = {};

@@ -216,6 +216,11 @@ export const ResourceService = {
     try {
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
       sessionStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(list));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('vka_resources_updated', { detail: list }));
+        window.dispatchEvent(new Event('resourcesUpdated'));
+        window.dispatchEvent(new Event('storage'));
+      }
     } catch {}
   },
 
@@ -229,7 +234,7 @@ export const ResourceService = {
       if (params?.search) query.append('search', params.search);
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2000);
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
 
       const res = await fetch(`/api/files/public?${query.toString()}`, { signal: controller.signal });
       clearTimeout(timeoutId);
@@ -309,7 +314,7 @@ export const ResourceService = {
     let list: PublicResourceItem[] = [];
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2000);
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
 
       const res = await fetch('/api/files/admin/all', {
         signal: controller.signal,
