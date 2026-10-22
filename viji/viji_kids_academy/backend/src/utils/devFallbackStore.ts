@@ -1088,6 +1088,14 @@ class DevFallbackStore {
     return item;
   }
 
+  deleteAuditLog(id: string) {
+    this.auditLogs = this.auditLogs.filter((l) => l.id !== id);
+  }
+
+  clearAuditLogs() {
+    this.auditLogs = [];
+  }
+
   // Demo Requests
   getDemoRequests() {
     return [...this.demoRequests];

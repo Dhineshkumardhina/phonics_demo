@@ -1,14 +1,14 @@
 import { Router, Response } from 'express';
-import { prisma } from '../db';
+import { prisma, isDbConnected } from '../db';
 import { authenticateToken, requireRole } from '../middleware/auth';
 import { SecurityContextRequest } from '../middleware/rbac';
 import { Prisma } from '@prisma/client';
 
 export const auditRouter = Router();
 
-// Apply authentication and strict SUPER_ADMIN role requirement
+// Apply authentication and administrator role requirement
 auditRouter.use(authenticateToken);
-auditRouter.use(requireRole(['SUPER_ADMIN']));
+auditRouter.use(requireRole(['SUPER_ADMIN', 'ADMIN']));
 
 /**
  * GET /api/admin/audit-logs
@@ -266,5 +266,58 @@ auditRouter.get('/:id', async (req: SecurityContextRequest, res: Response): Prom
   } catch (error) {
     console.error('Error fetching audit log entry:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch audit log entry' });
+  }
+});
+
+/**
+ * DELETE /api/admin/audit-logs
+ * Clear all audit logs
+ */
+auditRouter.delete('/', async (req: SecurityContextRequest, res: Response): Promise<void> => {
+  try {
+    if (isDbConnected()) {
+      try {
+        await prisma.auditLog.deleteMany({});
+      } catch (err) {
+        console.warn('Prisma deleteMany audit logs unavailable:', err);
+      }
+    }
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    devFallbackStore.clearAuditLogs();
+
+    res.json({
+      success: true,
+      message: 'All audit logs deleted successfully',
+    });
+  } catch (error: any) {
+    console.error('Error clearing audit logs:', error);
+    res.status(500).json({ success: false, message: error.message || 'Failed to clear audit logs' });
+  }
+});
+
+/**
+ * DELETE /api/admin/audit-logs/:id
+ * Delete a single audit log entry
+ */
+auditRouter.delete('/:id', async (req: SecurityContextRequest, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    if (isDbConnected()) {
+      try {
+        await prisma.auditLog.delete({ where: { id } });
+      } catch (err) {
+        console.warn('Prisma delete single audit log unavailable:', err);
+      }
+    }
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    devFallbackStore.deleteAuditLog(id);
+
+    res.json({
+      success: true,
+      message: 'Audit log deleted successfully',
+    });
+  } catch (error: any) {
+    console.error('Error deleting audit log:', error);
+    res.status(500).json({ success: false, message: error.message || 'Failed to delete audit log' });
   }
 });

@@ -90,4 +90,20 @@ export class AuditService {
     }
     return res.data.data;
   }
+
+  /**
+   * Delete single audit log entry
+   */
+  static async deleteAuditLog(id: string): Promise<boolean> {
+    const res = await apiClient.delete<{ success: boolean; message: string }>(`/admin/audit-logs/${id}`);
+    return res.data.success;
+  }
+
+  /**
+   * Delete / clear all audit logs
+   */
+  static async clearAllAuditLogs(): Promise<boolean> {
+    const res = await apiClient.delete<{ success: boolean; message: string }>('/admin/audit-logs');
+    return res.data.success;
+  }
 }

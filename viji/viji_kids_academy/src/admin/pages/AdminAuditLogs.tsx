@@ -5,7 +5,7 @@ import {
   Shield, Search, Filter, RefreshCw, AlertCircle, 
   Calendar, CheckCircle2, AlertTriangle, Eye, X, 
   Clock, User, Laptop, Database, Lock, ChevronLeft, ChevronRight,
-  ShieldAlert, ShieldCheck
+  ShieldAlert, ShieldCheck, Trash2
 } from 'lucide-react';
 import { useAuth } from '../../app/providers';
 import { AuditService } from '../../services/auditService';
@@ -117,10 +117,43 @@ export const AdminAuditLogs: React.FC = () => {
     setPage(1);
   };
 
-  // SUPER_ADMIN role guard on frontend (backend also strictly requires SUPER_ADMIN)
-  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+  const handleDeleteLog = async (id: string, actionName?: string) => {
+    if (!window.confirm(`Are you sure you want to delete this audit log entry (${actionName || id})?`)) {
+      return;
+    }
+    try {
+      await AuditService.deleteAuditLog(id);
+      setLogs((prev) => prev.filter((l) => l.id !== id));
+      setTotalCount((prev) => Math.max(0, prev - 1));
+      fetchStats();
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete audit log');
+    }
+  };
 
-  if (!isSuperAdmin) {
+  const handleClearAll = async () => {
+    if (!window.confirm('Are you sure you want to permanently delete ALL audit logs? This cannot be undone.')) {
+      return;
+    }
+    try {
+      setLoading(true);
+      await AuditService.clearAllAuditLogs();
+      setLogs([]);
+      setTotalCount(0);
+      setTotalPages(1);
+      fetchStats();
+      alert('All audit logs have been successfully deleted.');
+    } catch (err: any) {
+      alert(err.message || 'Failed to clear audit logs');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ADMIN or SUPER_ADMIN role guard
+  const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
+
+  if (!isAdmin) {
     return (
       <div className="p-8 max-w-2xl mx-auto text-center space-y-4">
         <div className="w-16 h-16 bg-red-50 text-red-600 rounded-3xl flex items-center justify-center mx-auto shadow-inner">
@@ -128,7 +161,7 @@ export const AdminAuditLogs: React.FC = () => {
         </div>
         <h2 className="text-2xl font-black text-slate-900">Restricted Security Area</h2>
         <p className="text-sm text-slate-500 leading-relaxed">
-          The global audit log system and security trails are restricted to authorized Super Administrators only. Teachers, parents, and students do not have permission to view audit logs.
+          The audit log system and trails are restricted to authorized Administrators only.
         </p>
       </div>
     );
@@ -173,27 +206,27 @@ export const AdminAuditLogs: React.FC = () => {
               <Shield className="w-6 h-6 text-brand-navy" />
               Security Audit Logs
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5" /> Immutable Audit Ledger
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
-              SUPER_ADMIN Only
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200 flex items-center gap-1">
-              <Lock className="w-3 h-3" /> Secret Scrubbing Active
-            </span>
           </div>
           <p className="text-sm text-slate-500 font-medium">
-            Non-repudiable audit trails of authentication, administrative role changes, course management, live classes, payments, and grading. Passwords, tokens, and payment secrets are automatically redacted.
+            Audit trails of authentication, administrative role changes, course management, live classes, payments, and system operations.
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <Button
+            onClick={handleClearAll}
+            disabled={loading || logs.length === 0}
+            variant="outline"
+            className="text-xs font-bold text-rose-600 border-rose-200 hover:bg-rose-50 rounded-xl gap-1.5 cursor-pointer shadow-xs"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            Clear All Logs
+          </Button>
+          <Button
             onClick={handleRefresh}
             disabled={loading || refreshing}
             variant="outline"
-            className="text-xs font-bold text-slate-700 border-slate-300 hover:bg-slate-50 rounded-xl gap-1.5"
+            className="text-xs font-bold text-slate-700 border-slate-300 hover:bg-slate-50 rounded-xl gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             {refreshing ? 'Refreshing...' : 'Refresh Logs'}
@@ -549,18 +582,31 @@ export const AdminAuditLogs: React.FC = () => {
                         )}
                       </td>
 
-                      {/* View Action */}
+                      {/* Actions: View & Delete */}
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setInspectedLog(log);
-                          }}
-                          className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-bold text-brand-blue bg-blue-50/80 hover:bg-brand-navy hover:text-white border border-blue-200 rounded-xl transition-all cursor-pointer shadow-2xs"
-                        >
-                          <Eye className="w-3.5 h-3.5" /> View
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setInspectedLog(log);
+                            }}
+                            className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-bold text-brand-blue bg-blue-50/80 hover:bg-brand-navy hover:text-white border border-blue-200 rounded-xl transition-all cursor-pointer shadow-2xs"
+                          >
+                            <Eye className="w-3.5 h-3.5" /> View
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteLog(log.id, log.action);
+                            }}
+                            className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 rounded-xl transition-all cursor-pointer shadow-2xs"
+                            title="Delete this log"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -707,10 +753,22 @@ export const AdminAuditLogs: React.FC = () => {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-between items-center">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const logId = inspectedLog.id;
+                  const logAction = inspectedLog.action;
+                  setInspectedLog(null);
+                  handleDeleteLog(logId, logAction);
+                }}
+                className="text-xs font-bold text-rose-600 border-rose-200 hover:bg-rose-50 rounded-xl gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Delete Entry
+              </Button>
               <Button
                 onClick={() => setInspectedLog(null)}
-                className="bg-brand-navy text-white hover:bg-brand-navy/90 text-xs font-bold rounded-xl px-5"
+                className="bg-brand-navy text-white hover:bg-brand-navy/90 text-xs font-bold rounded-xl px-5 cursor-pointer"
               >
                 Close Record
               </Button>

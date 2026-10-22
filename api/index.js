@@ -47212,6 +47212,12 @@ var init_devFallbackStore = __esm({
         this.auditLogs.unshift(item);
         return item;
       }
+      deleteAuditLog(id) {
+        this.auditLogs = this.auditLogs.filter((l3) => l3.id !== id);
+      }
+      clearAuditLogs() {
+        this.auditLogs = [];
+      }
       // Demo Requests
       getDemoRequests() {
         return [...this.demoRequests];
@@ -154416,7 +154422,7 @@ analyticsRouter.get("/dashboard", async (req, res) => {
 var import_express14 = __toESM(require_express2());
 var auditRouter = (0, import_express14.Router)();
 auditRouter.use(authenticateToken);
-auditRouter.use(requireRole(["SUPER_ADMIN"]));
+auditRouter.use(requireRole(["SUPER_ADMIN", "ADMIN"]));
 auditRouter.get("/", async (req, res) => {
   try {
     const {
@@ -154625,6 +154631,47 @@ auditRouter.get("/:id", async (req, res) => {
   } catch (error64) {
     console.error("Error fetching audit log entry:", error64);
     res.status(500).json({ success: false, message: "Failed to fetch audit log entry" });
+  }
+});
+auditRouter.delete("/", async (req, res) => {
+  try {
+    if (isDbConnected()) {
+      try {
+        await prisma.auditLog.deleteMany({});
+      } catch (err) {
+        console.warn("Prisma deleteMany audit logs unavailable:", err);
+      }
+    }
+    const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
+    devFallbackStore2.clearAuditLogs();
+    res.json({
+      success: true,
+      message: "All audit logs deleted successfully"
+    });
+  } catch (error64) {
+    console.error("Error clearing audit logs:", error64);
+    res.status(500).json({ success: false, message: error64.message || "Failed to clear audit logs" });
+  }
+});
+auditRouter.delete("/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    if (isDbConnected()) {
+      try {
+        await prisma.auditLog.delete({ where: { id } });
+      } catch (err) {
+        console.warn("Prisma delete single audit log unavailable:", err);
+      }
+    }
+    const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
+    devFallbackStore2.deleteAuditLog(id);
+    res.json({
+      success: true,
+      message: "Audit log deleted successfully"
+    });
+  } catch (error64) {
+    console.error("Error deleting audit log:", error64);
+    res.status(500).json({ success: false, message: error64.message || "Failed to delete audit log" });
   }
 });
 
