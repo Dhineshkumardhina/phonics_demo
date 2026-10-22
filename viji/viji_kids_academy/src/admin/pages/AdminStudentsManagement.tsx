@@ -28,6 +28,9 @@ interface StudentItem {
 
 export const AdminStudentsManagement: React.FC = () => {
   const [students, setStudents] = useState<StudentItem[]>([]);
+  const [teachersList, setTeachersList] = useState<Array<{ id: string; name: string; specialization?: string }>>([
+    { id: 'teacher-viji-01', name: 'Viji', specialization: 'Lead Phonics Specialist' }
+  ]);
   const [searchTerm, setSearchTerm] = useState('');
   const [levelFilter, setLevelFilter] = useState('ALL');
   const [feeFilter, setFeeFilter] = useState('ALL');
@@ -44,12 +47,13 @@ export const AdminStudentsManagement: React.FC = () => {
   const [age, setAge] = useState('');
   const [phone, setPhone] = useState('');
   const [level, setLevel] = useState<'LEVEL_1' | 'LEVEL_2'>('LEVEL_1');
-  const [teacher, setTeacher] = useState('');
+  const [teacher, setTeacher] = useState('Viji');
   const [enrollFeeStatus, setEnrollFeeStatus] = useState<StudentItem['feeStatus']>('PAID');
   const [enrollSubmitting, setEnrollSubmitting] = useState(false);
   const [enrollError, setEnrollError] = useState<string | null>(null);
 
   const STUDENTS_FEE_OVERRIDES_KEY = 'vka_students_fee_overrides';
+  const STUDENTS_TEACHER_OVERRIDES_KEY = 'vka_students_teacher_overrides';
 
   const getFeeOverrides = (): Record<string, StudentItem['feeStatus']> => {
     try {
@@ -65,6 +69,23 @@ export const AdminStudentsManagement: React.FC = () => {
       const overrides = getFeeOverrides();
       overrides[studentId] = status;
       localStorage.setItem(STUDENTS_FEE_OVERRIDES_KEY, JSON.stringify(overrides));
+    } catch {}
+  };
+
+  const getTeacherOverrides = (): Record<string, string> => {
+    try {
+      const raw = localStorage.getItem(STUDENTS_TEACHER_OVERRIDES_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  };
+
+  const saveTeacherOverride = (studentId: string, teacherName: string) => {
+    try {
+      const overrides = getTeacherOverrides();
+      overrides[studentId] = teacherName;
+      localStorage.setItem(STUDENTS_TEACHER_OVERRIDES_KEY, JSON.stringify(overrides));
     } catch {}
   };
 
@@ -88,6 +109,27 @@ export const AdminStudentsManagement: React.FC = () => {
   } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const fetchTeachers = async () => {
+    try {
+      const token = getMemoryToken();
+      const res = await fetch('/api/teachers', {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+          setTeachersList(json.data);
+          setTeacher(prev => prev || json.data[0].name);
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching teachers:', err);
+    }
+  };
+
   const fetchStudents = async () => {
     try {
       setLoading(true);
@@ -101,10 +143,12 @@ export const AdminStudentsManagement: React.FC = () => {
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
-          const overrides = getFeeOverrides();
+          const feeOverrides = getFeeOverrides();
+          const teacherOverrides = getTeacherOverrides();
           const merged = json.data.map((s: StudentItem) => ({
             ...s,
-            feeStatus: overrides[s.id] || overrides[s.studentId] || s.feeStatus || 'PAID',
+            feeStatus: feeOverrides[s.id] || feeOverrides[s.studentId] || s.feeStatus || 'PAID',
+            teacherAssigned: teacherOverrides[s.id] || teacherOverrides[s.studentId] || s.teacherAssigned || 'Viji',
           }));
           setStudents(merged);
           setNewStudentId(`VKA-2026-00${json.data.length + 1}`);
@@ -119,6 +163,7 @@ export const AdminStudentsManagement: React.FC = () => {
 
   useEffect(() => {
     fetchStudents();
+    fetchTeachers();
   }, []);
 
   const openEnrollModal = () => {
@@ -130,10 +175,32 @@ export const AdminStudentsManagement: React.FC = () => {
     setAge('');
     setPhone('');
     setLevel('LEVEL_1');
-    setTeacher('');
+    setTeacher(teachersList.length > 0 ? teachersList[0].name : 'Viji');
     setEnrollFeeStatus('PAID');
     setEnrollError(null);
     setIsEnrollModalOpen(true);
+  };
+
+  const handleTeacherChange = async (id: string, nextTeacher: string) => {
+    setStudents(prev => prev.map(s => s.id === id ? { ...s, teacherAssigned: nextTeacher } : s));
+    saveTeacherOverride(id, nextTeacher);
+
+    setToastMessage(`✓ Assigned tutor updated to ${nextTeacher}`);
+    setTimeout(() => setToastMessage(null), 3000);
+
+    try {
+      const token = getMemoryToken();
+      await fetch(`/api/students/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ teacherAssigned: nextTeacher })
+      });
+    } catch (err) {
+      console.error('Error updating assigned teacher:', err);
+    }
   };
 
   const handleEnrollStudent = async (e: React.FormEvent) => {
@@ -174,6 +241,10 @@ export const AdminStudentsManagement: React.FC = () => {
 
       if (json.data?.id) {
         saveFeeOverride(json.data.id, enrollFeeStatus);
+        saveTeacherOverride(json.data.id, teacher || 'Viji');
+      }
+      if (json.data?.studentId || newStudentId) {
+        saveTeacherOverride(json.data?.studentId || newStudentId, teacher || 'Viji');
       }
 
       setIsEnrollModalOpen(false);
@@ -342,13 +413,13 @@ export const AdminStudentsManagement: React.FC = () => {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold text-slate-900">Student Directory &amp; Account Oversight</h1>
           <p className="text-sm text-slate-500">
             Super Admin access: Manage student credentials and exclusive 1-to-1 linked parent logins.
           </p>
         </div>
-        <Button onClick={openEnrollModal} className="bg-brand-navy text-white hover:bg-brand-navy/90 text-sm font-bold gap-2 rounded-xl">
+        <Button onClick={openEnrollModal} className="bg-brand-navy text-white hover:bg-brand-navy/90 text-sm font-bold gap-2 rounded-xl shrink-0">
           <Plus className="w-4 h-4 text-brand-yellow" /> Enroll New Student
         </Button>
       </div>
@@ -488,7 +559,26 @@ export const AdminStudentsManagement: React.FC = () => {
 
                       {/* Tutor */}
                       <td className="p-4">
-                        <span className="font-bold text-slate-700">{student.teacherAssigned}</span>
+                        <select
+                          value={student.teacherAssigned || 'Viji'}
+                          onChange={(e) => handleTeacherChange(student.id, e.target.value)}
+                          className="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-800 cursor-pointer hover:border-slate-300 focus:ring-2 focus:ring-brand-navy outline-none shadow-xs"
+                          title="Assign tutor/teacher to this student"
+                        >
+                          {teachersList.map(t => (
+                            <option key={t.id || t.name} value={t.name}>
+                              {t.name}
+                            </option>
+                          ))}
+                          {!teachersList.some(t => t.name === 'Viji') && (
+                            <option value="Viji">Viji</option>
+                          )}
+                          {student.teacherAssigned && 
+                           student.teacherAssigned !== 'Viji' && 
+                           !teachersList.some(t => t.name === student.teacherAssigned) && (
+                            <option value={student.teacherAssigned}>{student.teacherAssigned}</option>
+                          )}
+                        </select>
                       </td>
 
                       {/* Fee Status Dropdown */}
@@ -679,14 +769,21 @@ export const AdminStudentsManagement: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 mb-1 block">Tutor Assigned</label>
-                  <input
-                    type="text"
+                  <label className="font-bold text-slate-700 mb-1 block">Tutor / Teacher Assigned</label>
+                  <select
                     value={teacher}
                     onChange={e => setTeacher(e.target.value)}
-                    placeholder="Assigned tutor name"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
-                  />
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
+                  >
+                    {teachersList.map(t => (
+                      <option key={t.id || t.name} value={t.name}>
+                        {t.name} {t.specialization ? `(${t.specialization})` : ''}
+                      </option>
+                    ))}
+                    {!teachersList.some(t => t.name === 'Viji') && (
+                      <option value="Viji">Viji (Lead Phonics Specialist)</option>
+                    )}
+                  </select>
                 </div>
               </div>
 

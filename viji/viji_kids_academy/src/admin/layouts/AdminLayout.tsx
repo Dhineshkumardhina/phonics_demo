@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { 
-  LayoutDashboard, Users, BookOpen, GraduationCap, 
+  LayoutDashboard, Users, BookOpen, 
   Calendar, CreditCard, Video, Bell, 
   ShieldCheck, Settings, Menu, X, LogOut,
   FolderOpen, UserCheck, UserPlus, Clock
@@ -40,7 +40,6 @@ const navigationGroups: NavigationGroup[] = [
       { name: 'Phonics Management', href: '/admin/phonics?tab=COURSES', icon: BookOpen },
       { name: 'Class Timings & Slots', href: '/admin/phonics?tab=TIMINGS', icon: Clock },
       { name: 'Documents & Notes Hub', href: '/admin/resources', icon: FolderOpen },
-      { name: 'Masterclass Training', href: '/admin/phonics-masterclass', icon: GraduationCap },
       { name: 'Classes & Live Sessions', href: '/admin/classes', icon: Video },
     ],
   },

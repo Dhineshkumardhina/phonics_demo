@@ -607,7 +607,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
     <div className="space-y-6">
       {/* Top Header Banner */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-brand-yellow/20 text-brand-navy rounded-full text-xs font-bold mb-2">
             <BookOpen className="w-3.5 h-3.5 text-brand-orange" />
             Academy Content &amp; Leads Hub
@@ -618,11 +618,12 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {!hideCourses && (
             <Button 
               onClick={() => setShowCourseModal(true)}
-              className="bg-brand-navy hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5"
+              variant="secondary"
+              className="bg-brand-navy hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5 px-4 py-2"
             >
               <Plus className="w-4 h-4 text-brand-yellow" /> Add Course
             </Button>
@@ -948,20 +949,21 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
       {/* TAB 3: COURSES MANAGEMENT */}
       {activeTab === 'COURSES' && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-2xl border border-slate-100 shadow-xs">
-            <div>
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-2xl border border-slate-100 shadow-xs flex-wrap">
+            <div className="min-w-0 flex-1">
               <h3 className="text-base font-bold text-slate-800">Active Course Curriculum</h3>
               <p className="text-xs text-slate-500">Configure offerings, fees, topics, and target audience (Kids or Adults).</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <Button
                 onClick={() => {
                   handleAudienceChange('KIDS');
                   setShowCourseModal(true);
                 }}
-                className="bg-brand-navy hover:bg-slate-800 text-brand-yellow font-bold text-xs rounded-xl shadow-sm flex items-center gap-1.5"
+                variant="secondary"
+                className="bg-brand-navy hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-1.5 px-4 py-2"
               >
-                <Plus className="w-4 h-4" /> Add Course
+                <Plus className="w-4 h-4 text-brand-yellow" /> Add Course
               </Button>
             </div>
           </div>
@@ -1588,7 +1590,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
                 <Button variant="outline" onClick={() => setShowCourseModal(false)} className="rounded-xl">
                   Cancel
                 </Button>
-                <Button type="submit" disabled={actionLoading} className="bg-brand-navy text-brand-yellow font-black rounded-xl">
+                <Button type="submit" disabled={actionLoading} variant="secondary" className="bg-brand-navy hover:bg-slate-800 text-white font-bold rounded-xl px-4 py-2">
                   {actionLoading ? 'Creating Course...' : 'Save & Publish Course'}
                 </Button>
               </div>
@@ -2111,7 +2113,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
                 <Button variant="outline" onClick={() => setEditingResource(null)} className="rounded-xl">
                   Cancel
                 </Button>
-                <Button type="submit" disabled={actionLoading} className="bg-brand-navy text-brand-yellow font-black rounded-xl">
+                <Button type="submit" disabled={actionLoading} variant="secondary" className="bg-brand-navy hover:bg-slate-800 text-white font-bold rounded-xl px-4 py-2">
                   {actionLoading ? 'Saving Changes...' : 'Save & Update Resource'}
                 </Button>
               </div>

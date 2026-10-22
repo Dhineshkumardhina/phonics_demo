@@ -66,9 +66,9 @@ export function validateProductionConfig(): void {
   }
 }
 
-export const ACCESS_TOKEN_EXPIRY = '15m'; // Short-lived access token
+export const ACCESS_TOKEN_EXPIRY = '24h'; // Smooth active session lifetime
 export const ACCESS_TOKEN_COOKIE_NAME = 'accessToken';
-export const ACCESS_TOKEN_COOKIE_MAX_AGE = 15 * 60 * 1000; // 15 mins in ms
+export const ACCESS_TOKEN_COOKIE_MAX_AGE = 24 * 60 * 60 * 1000; // 24 hours in ms
 export const REFRESH_TOKEN_EXPIRY_DAYS = 7;
 export const REFRESH_COOKIE_NAME = 'refreshToken';
 
@@ -173,6 +173,27 @@ export function authenticateToken(req: AuthenticatedRequest, res: Response, next
     next();
   } catch (err: any) {
     if (err.name === 'TokenExpiredError') {
+      // For authentic server tokens that just expired, verify signature and renew access token seamlessly
+      try {
+        const decoded = jwt.verify(token, getJwtSecret(), { ignoreExpiration: true }) as AuthUser;
+        if (decoded && decoded.id && decoded.role) {
+          const freshToken = signAccessToken({
+            id: decoded.id,
+            email: decoded.email,
+            role: decoded.role,
+            name: decoded.name,
+            studentId: decoded.studentId
+          });
+          res.setHeader('X-New-Access-Token', freshToken);
+          res.cookie(ACCESS_TOKEN_COOKIE_NAME, freshToken, ACCESS_COOKIE_OPTIONS);
+          req.user = decoded;
+          next();
+          return;
+        }
+      } catch {
+        // If signature validation fails, continue to 401
+      }
+
       res.status(401).json({ 
         success: false, 
         authenticated: false, 

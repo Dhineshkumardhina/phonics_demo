@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -28,7 +27,6 @@ import { PaymentService } from '../../services/paymentService';
 
 
 export const HomeResourcesSection: React.FC = () => {
-  const navigate = useNavigate();
   const [resources, setResources] = useState<PublicResourceItem[]>(() => ResourceService.getLocalResources());
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');

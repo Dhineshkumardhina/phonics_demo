@@ -278,7 +278,18 @@ class DevFallbackStore {
   }
 
   private seedInitialData() {
-    this.teachers = [];
+    this.teachers = [
+      {
+        id: 'teacher-viji-01',
+        name: 'Viji',
+        email: 'viji@vijikidsacademy.com',
+        phone: '8220853392',
+        specialization: 'Level 1 & 2 Phonics Specialist',
+        activeStudents: 12,
+        status: 'ACTIVE',
+        createdAt: new Date().toISOString()
+      }
+    ];
     this.classes = [];
     this.fees = [];
     this.notices = [];
@@ -449,11 +460,11 @@ class DevFallbackStore {
   getStudents() {
     return [...this.students];
   }
-  addStudent(student: Omit<FallbackStudent, 'id' | 'createdAt'>) {
+  addStudent(student: Omit<FallbackStudent, 'id' | 'createdAt'> & { id?: string; createdAt?: string }) {
     const item: FallbackStudent = {
       ...student,
-      id: `student-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      createdAt: new Date().toISOString(),
+      id: student.id || `student-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      createdAt: student.createdAt || new Date().toISOString(),
     };
     this.students.unshift(item);
 

@@ -167,7 +167,7 @@ export const AdminAuditLogs: React.FC = () => {
       
       {/* Top Banner */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
               <Shield className="w-6 h-6 text-brand-navy" />
@@ -188,7 +188,7 @@ export const AdminAuditLogs: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 w-full lg:w-auto">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             onClick={handleRefresh}
             disabled={loading || refreshing}

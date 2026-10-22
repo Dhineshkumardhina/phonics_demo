@@ -10,6 +10,14 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import app from '../backend/src/app';
 import { getJwtSecret } from '../backend/src/middleware/auth';
+import { isPlaceholderUrl, setDbConnected } from '../backend/src/db';
+
+// On Vercel, per-request PrismaClient is created by the middleware in app.ts.
+// We mark the DB as connected here (unless DATABASE_URL is missing/placeholder)
+// so isDbConnected() returns true and auth routes use the real DB.
+if (process.env.VERCEL && !isPlaceholderUrl(process.env.DATABASE_URL)) {
+  setDbConnected(true);
+}
 
 export default function handler(req: IncomingMessage & { url?: string }, res: ServerResponse) {
   // Production Configuration Guard: Return clear 500 JSON if required secrets are missing

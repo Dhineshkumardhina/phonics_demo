@@ -792,6 +792,15 @@ export class PhonicsService {
     return null;
   }
 
+  static async refreshAllData(): Promise<void> {
+    await Promise.allSettled([
+      this.fetchDemoRequests(),
+      this.fetchAdmissionRequests(),
+      this.fetchMasterclassRegistrations(),
+      this.fetchCourses()
+    ]);
+  }
+
   // --- SYNC GETTERS (FAST CACHE RETURN) ---
 
   static getDemoRequests(): DemoRequest[] {

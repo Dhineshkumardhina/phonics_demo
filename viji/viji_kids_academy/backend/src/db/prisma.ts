@@ -4,9 +4,15 @@ import { neonConfig } from '@neondatabase/serverless';
 import { PrismaNeon } from '@prisma/adapter-neon';
 import ws from 'ws';
 
-// In Node.js environments (local dev/tests), provide ws polyfill for Neon serverless
-if (typeof WebSocket === 'undefined') {
-  neonConfig.webSocketConstructor = ws;
+// Always set ws for Neon — Node.js 21+ has a global WebSocket but Neon needs
+// the node:ws implementation specifically for reliable serverless WS connections.
+neonConfig.webSocketConstructor = ws;
+
+// In Vercel serverless, enable connection caching across requests in the same
+// Lambda invocation and use secure WebSocket (wss://).
+if (process.env.VERCEL) {
+  neonConfig.fetchConnectionCache = true;
+  neonConfig.useSecureWebSocket = true;
 }
 
 export const prismaStorage = new AsyncLocalStorage<PrismaClient>();

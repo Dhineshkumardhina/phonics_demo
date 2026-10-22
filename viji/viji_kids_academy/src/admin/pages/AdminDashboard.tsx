@@ -693,7 +693,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* Academy Management Shortcuts (Clean, Professional White Cards) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="border border-slate-200/90 shadow-xs hover:border-slate-300 transition-all rounded-2xl p-6 bg-white">
           <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center mb-3">
             <BookOpen className="w-5 h-5 text-brand-navy" />
@@ -705,21 +705,6 @@ export const AdminDashboard: React.FC = () => {
           <Link to="/admin/phonics">
             <Button className="w-full rounded-xl bg-brand-navy hover:bg-slate-800 text-white font-bold text-xs py-2.5">
               Open Phonics Management &rarr;
-            </Button>
-          </Link>
-        </Card>
-
-        <Card className="border border-slate-200/90 shadow-xs hover:border-slate-300 transition-all rounded-2xl p-6 bg-white">
-          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center mb-3">
-            <GraduationCap className="w-5 h-5 text-brand-navy" />
-          </div>
-          <h3 className="text-base font-bold text-slate-900">Tutor &amp; Parent Masterclass</h3>
-          <p className="text-xs text-slate-500 mt-1 mb-4 leading-relaxed">
-            Oversee the 10-day comprehensive training curriculum, syllabus, and attendee registrations.
-          </p>
-          <Link to="/admin/phonics-masterclass">
-            <Button variant="outline" className="w-full rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50 font-bold text-xs py-2.5">
-              Open Masterclass Portal &rarr;
             </Button>
           </Link>
         </Card>

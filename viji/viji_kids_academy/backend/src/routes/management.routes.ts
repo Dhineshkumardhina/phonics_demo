@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../db';
 import { authenticateToken, requireRole, AuthenticatedRequest } from '../middleware/auth';
 import { verifyStudentAccess, verifyLiveClassAccess, resolveAuthContext } from '../middleware/rbac';
-import { Role, StudentStatus, TeacherStatus, LiveClassStatus, PaymentStatus } from '@prisma/client';
+import { Role, StudentStatus, TeacherStatus, LiveClassStatus, PaymentStatus, CourseLevel, EnrollmentStatus } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { AuditService } from '../services/audit.service';
 
@@ -43,7 +43,15 @@ managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPE
         },
         enrollments: {
           include: {
-            course: true
+            course: {
+              include: {
+                teacher: {
+                  include: {
+                    user: true
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -57,6 +65,8 @@ managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPE
 
     const data = students.map(s => {
       const fb = fallbackStudents.find(fs => fs.id === s.id || fs.studentId === s.studentIdNumber);
+      const enrolledTeacher = s.enrollments?.find(e => (e as any).course?.teacher?.user?.name)?.course?.teacher?.user?.name;
+      const assigned = enrolledTeacher || fb?.teacherAssigned || 'Viji';
       return {
         id: s.id,
         studentId: s.studentIdNumber,
@@ -71,7 +81,7 @@ managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPE
         age: s.age || '5 years',
         phone: s.user.phone || s.parent?.alternatePhone || '8220853392',
         level: s.gradeOrLevel || 'LEVEL_1',
-        teacherAssigned: 'Tutor',
+        teacherAssigned: assigned,
         feeStatus: fb?.feeStatus || 'PAID',
         joinedDate: s.createdAt.toISOString().split('T')[0],
         createdAt: s.createdAt.toISOString()
@@ -144,7 +154,9 @@ managementRouter.post('/students', authenticateToken, requireRole(['ADMIN', 'SUP
     const studentEmail = email ? email.toLowerCase().trim() : `student.${Date.now()}@vijiskids.com`;
     const plainPassword = password || 'Student@123';
     const passwordHash = await bcrypt.hash(plainPassword, 10);
-    const assignedTeacher = teacherAssigned || (req.user?.role === 'TEACHER' ? req.user.name : 'Tutor');
+    const assignedTeacher = teacherAssigned && teacherAssigned.trim()
+      ? teacherAssigned.trim()
+      : (req.user?.role === 'TEACHER' ? req.user.name : 'Viji');
 
     const newUser = await prisma.user.create({
       data: {
@@ -169,6 +181,63 @@ managementRouter.post('/students', authenticateToken, requireRole(['ADMIN', 'SUP
     });
 
     const createdStudent = newUser.student!;
+
+    // Auto-enroll in teacher's course or appropriate level course
+    try {
+      const teacherProfile = await prisma.teacher.findFirst({
+        where: {
+          OR: [
+            { id: assignedTeacher },
+            { user: { name: assignedTeacher } },
+            { user: { email: assignedTeacher } }
+          ]
+        },
+        include: { user: true, courses: true }
+      });
+
+      const courseLevel = level === 'LEVEL_2' ? CourseLevel.INTERMEDIATE : CourseLevel.BEGINNER;
+      const targetCourse = teacherProfile?.courses?.[0] || await prisma.course.findFirst({
+        where: {
+          OR: [
+            { level: courseLevel },
+            ...(teacherProfile ? [{ teacherId: teacherProfile.id }] : [])
+          ]
+        }
+      });
+
+      if (targetCourse) {
+        await prisma.enrollment.create({
+          data: {
+            studentId: createdStudent.id,
+            courseId: targetCourse.id,
+            status: EnrollmentStatus.ACTIVE
+          }
+        });
+      }
+    } catch (enrollErr) {
+      console.warn('Could not auto-enroll student in teacher course:', enrollErr);
+    }
+
+    // Record in fallback store so teacherAssigned & fee overrides are immediately available
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    devFallbackStore.addStudent({
+      id: createdStudent.id,
+      studentId: sid,
+      userId: newUser.id,
+      name: newUser.name,
+      email: newUser.email,
+      parentName: (parentName || 'Parent').trim(),
+      parentId: createdStudent.parentId,
+      parentEmail: null,
+      parentPhone: null,
+      parentUserId: null,
+      age: createdStudent.age || '5 years',
+      phone: newUser.phone || '8220853392',
+      level: createdStudent.gradeOrLevel || 'LEVEL_1',
+      teacherAssigned: assignedTeacher,
+      feeStatus: feeStatus || 'PAID',
+      joinedDate: createdStudent.createdAt.toISOString().split('T')[0]
+    });
 
     AuditService.record({
       action: 'STUDENT_CREATED',
@@ -440,7 +509,8 @@ managementRouter.patch('/students/:id', authenticateToken, requireRole(['ADMIN',
     devFallbackStore.updateStudent(id, {
       level: updated?.gradeOrLevel || undefined,
       phone: updated?.user.phone || undefined,
-      ...(feeStatus ? { feeStatus } : {})
+      ...(feeStatus ? { feeStatus } : {}),
+      ...(teacherAssigned ? { teacherAssigned } : {})
     });
 
     res.json({
@@ -453,7 +523,7 @@ managementRouter.patch('/students/:id', authenticateToken, requireRole(['ADMIN',
         age: updated!.age,
         phone: updated!.user.phone,
         level: updated!.gradeOrLevel,
-        teacherAssigned: teacherAssigned || 'Tutor',
+        teacherAssigned: teacherAssigned || 'Viji',
         feeStatus: feeStatus || 'PAID',
         joinedDate: updated!.createdAt.toISOString().split('T')[0]
       }
@@ -532,7 +602,13 @@ managementRouter.get('/teachers', authenticateToken, async (req: AuthenticatedRe
       createdAt: t.createdAt.toISOString()
     }));
 
-    res.json({ success: true, data });
+    if (data.length > 0) {
+      res.json({ success: true, data });
+      return;
+    }
+
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    res.json({ success: true, data: devFallbackStore.getTeachers() });
   } catch {
     console.warn('Database query unavailable for teachers, returning fallback teachers');
     const { devFallbackStore } = await import('../utils/devFallbackStore');

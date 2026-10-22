@@ -292,7 +292,7 @@ export const AdminParentsManagement: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-50 text-amber-900 border border-amber-200/60 rounded-full text-xs font-bold mb-2">
             <Users className="w-3.5 h-3.5 text-amber-600" />
             Family &amp; Guardian Directory
@@ -303,7 +303,7 @@ export const AdminParentsManagement: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           <Button
             variant="outline"
             onClick={fetchParentsAndStudents}

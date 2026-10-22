@@ -29,8 +29,32 @@ try {
   if (fs.existsSync(backendPrisma)) fs.cpSync(backendPrisma, repoRootPrisma, { recursive: true, force: true });
   if (fs.existsSync(backendDotPrisma)) fs.cpSync(backendDotPrisma, repoRootDotPrisma, { recursive: true, force: true });
   console.log('Synchronized Prisma client & engines to repo root node_modules.');
+
+  // Copy Prisma engine binaries to all locations searched by Vercel serverless runtime:
+  // 1. /var/task/backend/node_modules/.prisma/client
+  const repoRootBackendPrisma = path.resolve(__dirname, '../../../backend/node_modules/@prisma');
+  const repoRootBackendDotPrisma = path.resolve(__dirname, '../../../backend/node_modules/.prisma');
+  if (fs.existsSync(backendPrisma)) {
+    fs.mkdirSync(path.dirname(repoRootBackendPrisma), { recursive: true });
+    fs.cpSync(backendPrisma, repoRootBackendPrisma, { recursive: true, force: true });
+  }
+  if (fs.existsSync(backendDotPrisma)) {
+    fs.mkdirSync(path.dirname(repoRootBackendDotPrisma), { recursive: true });
+    fs.cpSync(backendDotPrisma, repoRootBackendDotPrisma, { recursive: true, force: true });
+  }
+
+  // 2. Directly in /var/task/ (repo root) and /var/task/api/
+  const apiDir = path.resolve(__dirname, '../../../api');
+  if (!fs.existsSync(apiDir)) fs.mkdirSync(apiDir, { recursive: true });
+  const rhelBinary = path.resolve(backendDotPrisma, 'client/libquery_engine-rhel-openssl-3.0.x.so.node');
+  if (fs.existsSync(rhelBinary)) {
+    fs.copyFileSync(rhelBinary, path.resolve(__dirname, '../../../libquery_engine-rhel-openssl-3.0.x.so.node'));
+    fs.copyFileSync(rhelBinary, path.resolve(apiDir, 'libquery_engine-rhel-openssl-3.0.x.so.node'));
+  }
+  console.log('Copied Prisma engine binaries to root, backend, and api locations.');
 } catch (err) {
   console.warn('Notice: Prisma generation warning or locked DLL by local server. Continuing frontend bundle...');
+  console.warn(err.message || err);
 }
 
 console.log('Bundling serverless API handler...');
@@ -42,8 +66,13 @@ try {
     fs.mkdirSync(apiDir, { recursive: true });
   }
 
+  // Bundle the serverless handler. Mark native .node binaries and Prisma engine
+  // packages as external — with PrismaNeon driverAdapters, no native query engine
+  // binary is needed for database operations. Target node20 to match Vercel runtime.
   execSync(
-    'npx esbuild api/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=../../api/index.js',
+    'npx esbuild api/index.ts --bundle --platform=node --target=node20 --format=cjs' +
+    ' --external:*.node --external:@prisma/engines' +
+    ' --outfile=../../api/index.js',
     {
       stdio: 'inherit',
       cwd: path.resolve(__dirname, '..'),
@@ -57,4 +86,3 @@ try {
 console.log('Building Vite frontend bundle...');
 execSync('npx vite build', { stdio: 'inherit' });
 console.log('Production build completed successfully.');
-

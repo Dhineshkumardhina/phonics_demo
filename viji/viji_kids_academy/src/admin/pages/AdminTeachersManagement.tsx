@@ -115,14 +115,14 @@ export const AdminTeachersManagement: React.FC = () => {
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="inline-flex items-center gap-1.5 bg-emerald-100/60 text-emerald-800 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-2">
             <UserCheck className="w-3 h-3" /> Teacher Management &amp; Logins
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">Tutors &amp; Teachers Directory</h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium">Create dedicated educator login accounts, manage specializations, and assign live classes.</p>
         </div>
-        <Button onClick={() => setIsModalOpen(true)} className="bg-brand-navy hover:bg-slate-800 text-white text-xs font-black gap-2 rounded-xl h-11 px-5 shadow-md">
+        <Button onClick={() => setIsModalOpen(true)} className="bg-brand-navy hover:bg-slate-800 text-white text-xs font-black gap-2 rounded-xl h-11 px-5 shadow-md shrink-0">
           <Plus className="w-4 h-4 text-brand-yellow" /> Create Teacher Login
         </Button>
       </div>

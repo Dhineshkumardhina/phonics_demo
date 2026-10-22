@@ -209,11 +209,11 @@ export const AdminMasterclassManagement: React.FC = () => {
       
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold text-slate-900">Phonics Masterclass Management</h1>
           <p className="text-sm text-slate-500">Manage registrations, 19 advanced topics, soft-copy materials, and pricing.</p>
         </div>
-        <Button onClick={exportCSV} variant="outline" className="text-xs font-bold gap-1.5">
+        <Button onClick={exportCSV} variant="outline" className="text-xs font-bold gap-1.5 shrink-0">
           <Download className="w-4 h-4" /> Export CSV
         </Button>
       </div>

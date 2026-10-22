@@ -478,14 +478,14 @@ export const AdminClassesManagement: React.FC = () => {
 
       {/* Clean Top Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-xl border border-slate-200">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold text-slate-900">Classes &amp; Live Sessions</h1>
           <p className="text-xs text-slate-500 mt-0.5">
             Manage interactive Zoom and Google Meet video classes for students.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 shrink-0">
           <Button
             onClick={() => loadData(true)}
             variant="outline"

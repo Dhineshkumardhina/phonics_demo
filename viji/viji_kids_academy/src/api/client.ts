@@ -71,7 +71,39 @@ if (typeof window !== 'undefined' && window.fetch) {
         }
         modifiedInit.headers = headers;
       }
-      return originalFetch(input, modifiedInit);
+      const response = await originalFetch(input, modifiedInit);
+
+      // Check if server renewed the access token
+      const renewedToken = response.headers?.get('X-New-Access-Token');
+      if (renewedToken) {
+        setMemoryToken(renewedToken);
+      }
+
+      // If 401 on non-auth endpoint, try to refresh session automatically and retry once
+      if (response.status === 401 && !url.includes('/auth/')) {
+        try {
+          const refreshRes = await originalFetch('/api/auth/refresh', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          if (refreshRes.ok) {
+            const refreshData = await refreshRes.json();
+            const newToken = refreshData.accessToken || refreshData.token;
+            if (newToken) {
+              setMemoryToken(newToken);
+              const retryHeaders = new Headers(modifiedInit.headers || (input instanceof Request ? input.headers : {}));
+              retryHeaders.set('Authorization', `Bearer ${newToken}`);
+              modifiedInit.headers = retryHeaders;
+              return originalFetch(input, modifiedInit);
+            }
+          }
+        } catch {
+          // Fall through to returning original 401 response
+        }
+      }
+
+      return response;
     }
 
     return originalFetch(input, init);

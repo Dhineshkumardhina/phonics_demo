@@ -14,7 +14,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
-import { prisma, createPrismaClient, prismaStorage, isDbConnected } from './db';
+import { prisma, createPrismaClient, prismaStorage, isDbConnected, isPlaceholderUrl } from './db';
 import { getCorsOptions } from './config/cors';
 import { configureSecurityHeaders, permissionsPolicyMiddleware } from './middleware/securityHeaders';
 import { globalApiLimiter } from './middleware/rateLimiter';
@@ -298,12 +298,14 @@ app.get('/health/db', async (_req, res) => {
 // Legacy /api/health check
 app.get('/api/health', async (_req, res) => {
   let dbStatus = 'offline-fallback';
+  let dbError: string | null = null;
   if (isDbConnected()) {
     try {
       await prisma.$queryRaw`SELECT 1`;
       dbStatus = 'connected';
-    } catch {
+    } catch (err: any) {
       dbStatus = 'error';
+      dbError = err?.message || String(err);
     }
   }
 
@@ -311,6 +313,8 @@ app.get('/api/health', async (_req, res) => {
     status: 'healthy',
     timestamp: new Date().toISOString(),
     database: dbStatus,
+    dbError,
+    dbUrlConfigured: !isPlaceholderUrl(process.env.DATABASE_URL),
     mode: isDbConnected() ? 'live-database' : 'dev-fallback',
     environment: process.env.NODE_ENV || 'development',
     version: '1.0.0',

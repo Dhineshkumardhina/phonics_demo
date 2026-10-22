@@ -221,7 +221,7 @@ export const AdminFeesManagement: React.FC = () => {
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 bg-brand-yellow/30 text-brand-navy font-bold text-xs rounded-full uppercase tracking-wider border border-amber-300">
               Admin Financial Operations
@@ -235,7 +235,7 @@ export const AdminFeesManagement: React.FC = () => {
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-200">
+        <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-200 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('VERIFICATION')}

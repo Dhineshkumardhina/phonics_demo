@@ -47,7 +47,7 @@ export const CheckoutPage: React.FC = () => {
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [address, setAddress] = useState(initialAddressParam);
   const [city, setCity] = useState(initialCityParam);
-  const [pincode, setPincode] = useState(initialPincodeParam);
+  const [pincode] = useState(initialPincodeParam);
   const [paymentMethod, setPaymentMethod] = useState<'ONLINE_GATEWAY' | 'MANUAL_UPI' | 'MANUAL_BANK'>(
     searchParams.get('method') === 'MANUAL_UPI'
       ? 'MANUAL_UPI'

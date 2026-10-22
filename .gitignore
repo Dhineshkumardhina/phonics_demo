@@ -52,3 +52,5 @@ scratch/
 
 .vercel
 .env*
+
+*.node
