@@ -25,6 +25,11 @@ import {
   ChevronRight,
   Copy,
   BookOpen,
+  Trash2,
+  Pencil,
+  Send,
+  Bell,
+  X,
 } from 'lucide-react';
 import { getWhatsAppLink } from '../../services/phonicsService';
 import { getMemoryToken } from '../../api/client';
@@ -2544,57 +2549,415 @@ export const TeacherAttendance: React.FC = () => {
 };
 
 // ==========================================
-// 5. TEACHER NOTICES
+// 5. TEACHER NOTICES & ANNOUNCEMENTS
 // ==========================================
 export const TeacherNotices: React.FC = () => {
   const [notices, setNotices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const token = getMemoryToken();
-    fetch('/api/notices', {
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    })
-      .then((res) => res.json())
-      .then((json) => {
+  // New Notice Form State
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [targetAudience, setTargetAudience] = useState<'STUDENTS' | 'ALL'>('STUDENTS');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Edit Modal State
+  const [editingNotice, setEditingNotice] = useState<any | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editContent, setEditContent] = useState('');
+  const [editAudience, setEditAudience] = useState<'STUDENTS' | 'ALL'>('STUDENTS');
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  // Toast / Alert State
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const fetchNotices = async () => {
+    try {
+      setLoading(true);
+      const token = getMemoryToken();
+      const res = await fetch('/api/notices', {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      if (res.ok) {
+        const json = await res.json();
         if (json.success && Array.isArray(json.data)) setNotices(json.data);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      }
+    } catch (err) {
+      console.error('Error fetching teacher notices:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotices();
   }, []);
 
+  const handleCreateNotice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !content.trim()) return;
+
+    try {
+      setIsSubmitting(true);
+      const token = getMemoryToken();
+      const res = await fetch('/api/notices', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          title: title.trim(),
+          content: content.trim(),
+          targetAudience,
+        }),
+      });
+
+      const json = await res.json();
+      if (res.ok && json.success && json.data) {
+        setNotices((prev) => [json.data, ...prev]);
+        setTitle('');
+        setContent('');
+        setToastMessage('✓ Announcement published to students!');
+        setTimeout(() => setToastMessage(null), 3000);
+      } else {
+        alert(json.message || 'Failed to post notice');
+      }
+    } catch (err) {
+      console.error('Error creating notice:', err);
+      alert('Network error while posting notice');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleOpenEdit = (notice: any) => {
+    setEditingNotice(notice);
+    setEditTitle(notice.title || '');
+    setEditContent(notice.content || notice.message || '');
+    setEditAudience(notice.targetAudience === 'ALL' ? 'ALL' : 'STUDENTS');
+  };
+
+  const handleUpdateNotice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingNotice || !editTitle.trim() || !editContent.trim()) return;
+
+    try {
+      setIsUpdating(true);
+      const token = getMemoryToken();
+      const res = await fetch(`/api/notices/${editingNotice.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          title: editTitle.trim(),
+          content: editContent.trim(),
+          targetAudience: editAudience,
+        }),
+      });
+
+      const json = await res.json();
+      if (res.ok && json.success && json.data) {
+        setNotices((prev) =>
+          prev.map((n) => (n.id === editingNotice.id ? { ...n, ...json.data } : n))
+        );
+        setEditingNotice(null);
+        setToastMessage('✓ Notice updated successfully!');
+        setTimeout(() => setToastMessage(null), 3000);
+      } else {
+        alert(json.message || 'Failed to update notice');
+      }
+    } catch (err) {
+      console.error('Error updating notice:', err);
+      alert('Network error while updating notice');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteNotice = async (id: string, noticeTitle: string) => {
+    if (!window.confirm(`Are you sure you want to delete notice: "${noticeTitle}"?`)) return;
+
+    const prev = [...notices];
+    setNotices((current) => current.filter((n) => n.id !== id));
+
+    try {
+      const token = getMemoryToken();
+      const res = await fetch(`/api/notices/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      if (res.ok) {
+        setToastMessage('✓ Notice deleted successfully');
+        setTimeout(() => setToastMessage(null), 3000);
+      } else {
+        const err = await res.json().catch(() => null);
+        setNotices(prev);
+        alert(err?.message || 'Failed to delete notice from server');
+      }
+    } catch (err) {
+      console.error('Error deleting notice:', err);
+      setNotices(prev);
+      alert('Network error while deleting notice');
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Academy Staff Notices</h1>
-        <p className="text-sm text-slate-500 mt-1">Updates and teaching guidelines from Administration.</p>
+    <div className="space-y-6 max-w-6xl mx-auto">
+      {/* Toast Alert */}
+      {toastMessage && (
+        <div className="fixed top-5 right-5 z-50 p-4 rounded-xl shadow-lg border border-emerald-200 bg-emerald-50 text-emerald-900 flex items-center gap-2 animate-in slide-in-from-top-4">
+          <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
+          <span className="text-xs font-bold">{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <span className="text-[10px] font-black uppercase tracking-wider bg-brand-navy/10 text-brand-navy px-2.5 py-0.5 rounded-full">
+            Educator Communication Center
+          </span>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1">
+            Teacher Notice Board & Student Announcements
+          </h1>
+          <p className="text-xs text-slate-500 font-medium mt-0.5">
+            Publish reminders, sound blend practice notes, and schedule updates directly to your students.
+          </p>
+        </div>
       </div>
 
-      {loading ? (
-        <div className="p-8 text-center text-slate-500 text-xs">Loading academy notices...</div>
-      ) : notices.length === 0 ? (
-        <div className="p-8 text-center bg-white rounded-2xl border border-slate-100 text-slate-400 text-xs">
-          No active announcements from Administration at this time.
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: Create Notice Form (5 cols) */}
+        <div className="lg:col-span-5 space-y-4">
+          <Card className="border border-slate-200 shadow-xs bg-white">
+            <Card.Header className="border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-brand-navy text-brand-yellow flex items-center justify-center font-bold">
+                  <Send className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">Post Notice for Students</h3>
+                  <p className="text-[11px] text-slate-500">Visible on student learning dashboards</p>
+                </div>
+              </div>
+            </Card.Header>
+
+            <Card.Content className="pt-4">
+              <form onSubmit={handleCreateNotice} className="space-y-4 text-xs">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Announcement Title <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. Bring Phonics Group 2 Flashcards Tomorrow"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-brand-navy/20 font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Target Audience <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={targetAudience}
+                    onChange={(e) => setTargetAudience(e.target.value as 'STUDENTS' | 'ALL')}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-brand-navy/20 cursor-pointer"
+                  >
+                    <option value="STUDENTS">🎓 Students Only (Assigned Learners)</option>
+                    <option value="ALL">🌐 All Portals (Students, Parents & Staff)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Notice Content & Instructions <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    rows={4}
+                    required
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    placeholder="Write detailed practice tips, class guidelines, or homework expectations..."
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-brand-navy/20 leading-relaxed font-normal"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full bg-brand-navy hover:bg-brand-navy/90 text-white font-bold rounded-xl py-2.5 flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-all"
+                >
+                  <Send className="w-4 h-4 text-brand-yellow" />
+                  <span>{isSubmitting ? 'Publishing...' : 'Publish Announcement'}</span>
+                </Button>
+              </form>
+            </Card.Content>
+          </Card>
         </div>
-      ) : (
-        <div className="space-y-4">
-          {notices.map((n, idx) => (
-            <Card key={n.id || idx}>
-              <Card.Header className="flex justify-between items-center bg-slate-50 border-b border-slate-100 py-3">
-                <h3 className="font-bold text-slate-900 text-sm">{n.title}</h3>
-                <span className="text-[10px] text-slate-400 font-bold">
-                  {n.date || (n.createdAt ? new Date(n.createdAt).toLocaleDateString() : 'Recent')}
-                </span>
-              </Card.Header>
-              <Card.Content className="text-xs text-slate-600">
-                <p>{n.content || n.message}</p>
+
+        {/* Right: Notices Stream (7 cols) */}
+        <div className="lg:col-span-7 space-y-4">
+          {loading ? (
+            <Card>
+              <Card.Content className="p-8 text-center text-slate-400">
+                <div className="animate-spin rounded-full h-8 w-8 border-4 border-brand-yellow border-t-brand-navy mx-auto mb-3"></div>
+                <p className="text-xs font-bold text-slate-600">Loading notices...</p>
               </Card.Content>
             </Card>
-          ))}
+          ) : notices.length === 0 ? (
+            <Card>
+              <Card.Content className="p-8 text-center bg-white rounded-2xl border border-slate-100 text-slate-400 text-xs space-y-2">
+                <Bell className="w-10 h-10 text-slate-300 mx-auto" />
+                <p className="font-bold text-slate-700">No Active Notices</p>
+                <p className="text-slate-400">Use the form on the left to broadcast an announcement to your students.</p>
+              </Card.Content>
+            </Card>
+          ) : (
+            notices.map((n) => (
+              <Card key={n.id} className="border border-slate-200/90 hover:border-slate-300 transition-all bg-white shadow-xs">
+                <Card.Content className="p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                      {n.targetAudience === 'STUDENTS'
+                        ? 'Students'
+                        : n.targetAudience === 'ALL'
+                        ? 'All Portals'
+                        : n.targetAudience || 'Notice'}
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-mono font-medium">
+                      {n.date || (n.createdAt ? new Date(n.createdAt).toLocaleDateString() : 'Recent')}
+                    </span>
+                  </div>
+
+                  <h3 className="font-extrabold text-slate-900 text-base">{n.title}</h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line bg-slate-50/70 p-3 rounded-xl border border-slate-100">
+                    {n.content || n.message}
+                  </p>
+
+                  <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                    <button
+                      onClick={() => handleOpenEdit(n)}
+                      className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-brand-navy hover:text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                      title="Edit Notice"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+
+                    <button
+                      onClick={() => handleDeleteNotice(n.id, n.title)}
+                      className="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                      title="Delete Notice"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </Card.Content>
+              </Card>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* EDIT NOTICE MODAL */}
+      {editingNotice && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+            <div className="p-5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-brand-navy text-brand-yellow flex items-center justify-center font-bold">
+                  <Pencil className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-slate-900 text-base">Edit Announcement</h3>
+                  <p className="text-[11px] text-slate-500">Notice ID: {editingNotice.id}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setEditingNotice(null)}
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateNotice} className="p-5 space-y-4 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Title <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-brand-navy/20"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Target Audience <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={editAudience}
+                  onChange={(e) => setEditAudience(e.target.value as 'STUDENTS' | 'ALL')}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-brand-navy/20 cursor-pointer"
+                >
+                  <option value="STUDENTS">🎓 Students Only (Assigned Learners)</option>
+                  <option value="ALL">🌐 All Portals (Students, Parents & Staff)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Notice Details & Instructions <span className="text-rose-500">*</span>
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-brand-navy/20 leading-relaxed font-normal"
+                />
+              </div>
+
+              <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingNotice(null)}
+                  disabled={isUpdating}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <Button
+                  type="submit"
+                  disabled={isUpdating}
+                  className="bg-brand-navy hover:bg-brand-navy/90 text-white font-bold rounded-xl px-5 py-2 flex items-center gap-2 cursor-pointer"
+                >
+                  <Check className="w-4 h-4 text-brand-yellow" />
+                  <span>{isUpdating ? 'Saving...' : 'Save & Update'}</span>
+                </Button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

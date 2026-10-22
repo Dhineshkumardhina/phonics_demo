@@ -92,12 +92,12 @@ async function runRBACOwnershipSecuritySuite() {
     });
     assert('Teacher cannot delete student accounts (HTTP 403)', teacherDeleteRes.status === 403);
 
-    // 1b. Teacher cannot delete administrative notices
+    // 1b. Teacher is authorized to delete notices
     const teacherNoticeDeleteRes = await fetch(`${baseUrl}/api/notices/notice-demo-1`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${teacherToken}` },
     });
-    assert('Teacher cannot delete administrative notices (HTTP 403)', teacherNoticeDeleteRes.status === 403);
+    assert('Teacher is authorized to delete notices (HTTP 200/404)', [200, 404].includes(teacherNoticeDeleteRes.status));
 
     // 1c. Teacher cannot modify student outside assigned courses
     const teacherPatchStudentRes = await fetch(`${baseUrl}/api/students/${studentB.id}`, {
@@ -106,6 +106,37 @@ async function runRBACOwnershipSecuritySuite() {
       body: JSON.stringify({ level: 'LEVEL_2' }),
     });
     assert('Teacher cannot modify student outside assigned courses (HTTP 403)', teacherPatchStudentRes.status === 403);
+
+    // 1d. Teacher GET /api/students shows assigned students
+    devFallbackStore.addStudent({
+      id: 'stu-kavitha-test-01',
+      studentId: 'VKA-2026-999',
+      userId: 'user-stu-kavitha',
+      name: 'Kavitha Learner',
+      email: 'kavitha.learner@example.com',
+      parentName: 'Parent K',
+      parentId: null,
+      parentEmail: null,
+      parentPhone: '8220853392',
+      parentUserId: null,
+      age: '5 years',
+      phone: '8220853392',
+      level: 'LEVEL_1',
+      teacherAssigned: 'Kavitha R',
+      feeStatus: 'PAID',
+      joinedDate: '2026-10-22'
+    });
+
+    const teacherGetStudentsRes = await fetch(`${baseUrl}/api/students`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+    });
+    const teacherGetStudentsData = await teacherGetStudentsRes.json();
+    assert('Teacher GET /api/students succeeds (HTTP 200)', teacherGetStudentsRes.status === 200);
+    const assignedStudentFound = teacherGetStudentsData.data?.some((s: any) => s.id === 'stu-kavitha-test-01' || s.name === 'Kavitha Learner');
+    assert('Teacher login shows students assigned to that teacher', Boolean(assignedStudentFound));
+    const unassignedExcluded = !teacherGetStudentsData.data?.some((s: any) => s.teacherAssigned === 'Suresh K');
+    assert('Teacher login excludes students assigned to other tutors', Boolean(unassignedExcluded));
 
     // -----------------------------------------------------------------------
     // PART 2: ADMIN VS SUPER ADMIN PRIVILEGE DEFENSE

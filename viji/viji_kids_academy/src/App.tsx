@@ -44,6 +44,7 @@ const AdminParentsManagement = lazy(() => import('./admin/pages/AdminParentsMana
 
 // Teacher Portal
 const TeacherLayout = lazy(() => import('./teacher/layouts/TeacherLayout').then(m => ({ default: m.TeacherLayout })));
+const TeacherDashboard = lazy(() => import('./teacher/pages/TeacherDashboard').then(m => ({ default: m.TeacherDashboard })));
 
 // Parent Portal
 const ParentLayout = lazy(() => import('./parent/layouts/ParentLayout').then(m => ({ default: m.ParentLayout })));
@@ -297,7 +298,7 @@ function App() {
               </ProtectedRoute>
             }>
               <Route index element={<Navigate to="/teacher/dashboard" replace />} />
-              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="dashboard" element={<TeacherDashboard />} />
               <Route path="phonics" element={<AdminPhonicsManagement hideCourses={true} />} />
               <Route path="classes" element={<AdminClassesManagement />} />
               <Route path="resources" element={<AdminResourcesManagement />} />

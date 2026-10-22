@@ -513,9 +513,16 @@ class DevFallbackStore {
     return item;
   }
   updateStudent(id: string, partial: Partial<FallbackStudent>) {
-    const idx = this.students.findIndex((s) => s.id === id);
+    const idx = this.students.findIndex((s) => s.id === id || s.studentId === id || s.userId === id);
     if (idx !== -1) {
       this.students[idx] = { ...this.students[idx], ...partial };
+      if (partial.teacherAssigned) {
+        for (const record of this.monthlyAttendanceMap.values()) {
+          if (record.studentId === this.students[idx].id || record.studentId === this.students[idx].studentId) {
+            record.teacherAssigned = partial.teacherAssigned;
+          }
+        }
+      }
       return this.students[idx];
     }
     return null;
@@ -626,6 +633,9 @@ class DevFallbackStore {
       if (!record) {
         record = this.initMonthlyAttendanceForStudent(s.id, targetMonth);
       }
+      if (s.teacherAssigned) record.teacherAssigned = s.teacherAssigned;
+      if (s.name) record.studentName = s.name;
+      if (s.studentId) record.studentIdNumber = s.studentId;
       return record;
     });
   }
@@ -961,7 +971,7 @@ class DevFallbackStore {
       } else if (audUpper === 'STUDENT' || audUpper === 'STUDENTS') {
         list = list.filter((n) => n.targetAudience === 'ALL' || n.targetAudience === 'STUDENTS');
       } else if (audUpper === 'TEACHER' || audUpper === 'TEACHERS') {
-        list = list.filter((n) => n.targetAudience === 'ALL' || n.targetAudience === 'TEACHERS');
+        list = list.filter((n) => n.targetAudience === 'ALL' || n.targetAudience === 'TEACHERS' || n.targetAudience === 'STUDENTS');
       } else {
         list = list.filter((n) => n.targetAudience === 'ALL' || n.targetAudience === audience);
       }

@@ -4,7 +4,6 @@ import { Button } from '../../components/ui/Button';
 import {
   Trash2,
   Pencil,
-  Plus,
   Search,
   Filter,
   CheckCircle2,

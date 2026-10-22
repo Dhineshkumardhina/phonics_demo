@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { prisma } from '../db';
 import { authenticateToken, requireRole, AuthenticatedRequest } from '../middleware/auth';
 import { resolveAuthContext, verifyStudentAccess, SecurityContextRequest } from '../middleware/rbac';
+import { matchesTeacherName } from '../utils/teacherMatcher';
 import { AttendanceStatus } from '@prisma/client';
 
 export const attendanceRouter = Router();
@@ -69,13 +70,18 @@ attendanceRouter.get('/monthly', authenticateToken, async (req: SecurityContextR
       records = records.filter(r => allowedChildren.includes(r.studentId));
     }
 
-    // If Teacher called without studentId, filter records to students in teacher's courses
+    // If Teacher called without studentId, filter records to students assigned to this teacher
     if (role === 'TEACHER' && !studentId) {
+      const teacherName = (req.user?.name || '').trim();
       const teacherStudents = devFallbackStore.getStudents().filter(s =>
-        s.teacherAssigned === req.user?.name || (s.level && context.assignedCourseIds?.includes(s.level))
+        matchesTeacherName(s.teacherAssigned, teacherName) || (s.level && context.assignedCourseIds?.includes(s.level))
       );
-      const teacherStudentIds = teacherStudents.map(s => s.id);
-      records = records.filter(r => teacherStudentIds.includes(r.studentId));
+      const teacherStudentIdSet = new Set(teacherStudents.flatMap(s => [s.id, s.studentId, s.userId].filter(Boolean)));
+      records = records.filter(r =>
+        teacherStudentIdSet.has(r.studentId) ||
+        teacherStudentIdSet.has(r.studentIdNumber) ||
+        matchesTeacherName(r.teacherAssigned, teacherName)
+      );
     }
 
     const scheduleMeta = devFallbackStore.getMonthSessionMeta(currentMonth);

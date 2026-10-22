@@ -1087,14 +1087,7 @@ export class PhonicsService {
     }
   }
 
-  // Safe refresh function: syncs from API instead of wiping data!
-  static async refreshAllData(): Promise<void> {
-    await Promise.all([
-      this.fetchDemoRequests(),
-      this.fetchAdmissionRequests(),
-      this.fetchMasterclassRegistrations()
-    ]);
-  }
+
 
   // Deprecated wipe method: preserved for signature compatibility but made non-destructive
   static clearAllRequestsData(): void {

@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { prisma } from '../db';
 import { AuthenticatedRequest, UserRole } from './auth';
 import { serverCache } from '../utils/cache';
+import { matchesTeacherName } from '../utils/teacherMatcher';
 
 /**
  * Standard Granular System Permissions
@@ -319,8 +320,11 @@ export async function verifyStudentAccess(
     try {
       const { devFallbackStore } = await import('../utils/devFallbackStore');
       const student = devFallbackStore.getStudents().find(s => s.id === targetStudentId || s.studentId === targetStudentId);
-      if (student && (student.teacherAssigned === req.user.name || (student.level && context.assignedCourseIds?.includes(student.level)))) {
-        return { allowed: true };
+      if (student) {
+        const isMatch = matchesTeacherName(student.teacherAssigned, req.user.name);
+        if (isMatch || (student.level && context.assignedCourseIds?.includes(student.level))) {
+          return { allowed: true };
+        }
       }
     } catch {}
 

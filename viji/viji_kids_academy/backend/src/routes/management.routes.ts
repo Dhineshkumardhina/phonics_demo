@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../db';
 import { authenticateToken, requireRole, AuthenticatedRequest } from '../middleware/auth';
 import { verifyStudentAccess, verifyLiveClassAccess, resolveAuthContext } from '../middleware/rbac';
+import { matchesTeacherName } from '../utils/teacherMatcher';
 import { Role, StudentStatus, TeacherStatus, LiveClassStatus, PaymentStatus, CourseLevel, EnrollmentStatus } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { AuditService } from '../services/audit.service';
@@ -12,28 +13,10 @@ export const managementRouter = Router();
 // 1. STUDENTS MANAGEMENT
 // ==========================================
 
-// GET /api/students (Admin & Teachers Only - Teachers scoped to assigned courses)
+// GET /api/students (Admin & Teachers Only - Teachers scoped to their assigned students)
 managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    let studentWhere: any = {};
-
-    // Scope teachers to students enrolled in their assigned courses
-    if (req.user?.role === 'TEACHER') {
-      const context = await resolveAuthContext(req as any);
-      if (context.teacherProfileId) {
-        studentWhere = {
-          enrollments: {
-            some: {
-              status: 'ACTIVE',
-              course: { teacherId: context.teacherProfileId }
-            }
-          }
-        };
-      }
-    }
-
     const students = await prisma.student.findMany({
-      where: studentWhere,
       include: {
         user: true,
         parent: {
@@ -63,10 +46,11 @@ managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPE
     const { devFallbackStore } = await import('../utils/devFallbackStore');
     const fallbackStudents = devFallbackStore.getStudents();
 
-    const data = students.map(s => {
+    let data = students.map(s => {
       const fb = fallbackStudents.find(fs => fs.id === s.id || fs.studentId === s.studentIdNumber);
       const enrolledTeacher = s.enrollments?.find(e => (e as any).course?.teacher?.user?.name)?.course?.teacher?.user?.name;
-      const assigned = enrolledTeacher || fb?.teacherAssigned || 'Viji';
+      const assigned = fb?.teacherAssigned || enrolledTeacher || 'Viji';
+      const enrollmentTeacherId = s.enrollments?.find(e => (e as any).course?.teacherId)?.course?.teacherId;
       return {
         id: s.id,
         studentId: s.studentIdNumber,
@@ -82,6 +66,7 @@ managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPE
         phone: s.user.phone || s.parent?.alternatePhone || '8220853392',
         level: s.gradeOrLevel || 'LEVEL_1',
         teacherAssigned: assigned,
+        enrollmentTeacherId,
         feeStatus: fb?.feeStatus || 'PAID',
         joinedDate: s.createdAt.toISOString().split('T')[0],
         createdAt: s.createdAt.toISOString()
@@ -108,6 +93,7 @@ managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPE
           phone: fb.phone || '8220853392',
           level: fb.level || 'LEVEL_1',
           teacherAssigned: fb.teacherAssigned || 'Viji',
+          enrollmentTeacherId: undefined,
           feeStatus: fb.feeStatus || 'PAID',
           joinedDate: fb.joinedDate || new Date().toISOString().split('T')[0],
           createdAt: fb.createdAt || new Date().toISOString()
@@ -115,11 +101,33 @@ managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPE
       }
     }
 
+    // Teachers only see their assigned students or students in their courses
+    if (req.user?.role === 'TEACHER') {
+      const teacherName = (req.user?.name || '').trim();
+      const context = await resolveAuthContext(req as any).catch(() => ({} as any));
+      const teacherProfileId = context?.teacherProfileId;
+      const assignedCourseIds = context?.assignedCourseIds || [];
+
+      data = data.filter(s => {
+        const matchesTeacher = matchesTeacherName(s.teacherAssigned, teacherName);
+        const matchesCourse = Boolean(
+          (s.level && assignedCourseIds.includes(s.level)) ||
+          (teacherProfileId && (s as any).enrollmentTeacherId === teacherProfileId)
+        );
+        return matchesTeacher || matchesCourse;
+      });
+    }
+
     res.json({ success: true, data });
   } catch {
     console.warn('Database query unavailable for students, returning fallback students');
     const { devFallbackStore } = await import('../utils/devFallbackStore');
-    res.json({ success: true, data: devFallbackStore.getStudents() });
+    let fallbackData: any[] = devFallbackStore.getStudents();
+    if (req.user?.role === 'TEACHER') {
+      const teacherName = (req.user?.name || '').trim();
+      fallbackData = fallbackData.filter(s => matchesTeacherName(s.teacherAssigned, teacherName));
+    }
+    res.json({ success: true, data: fallbackData });
   }
 });
 
@@ -544,12 +552,41 @@ managementRouter.patch('/students/:id', authenticateToken, requireRole(['ADMIN',
     });
 
     const { devFallbackStore } = await import('../utils/devFallbackStore');
-    devFallbackStore.updateStudent(id, {
+    let fbUpdated = devFallbackStore.updateStudent(id, {
       level: updated?.gradeOrLevel || undefined,
       phone: updated?.user.phone || undefined,
       ...(feeStatus ? { feeStatus } : {}),
       ...(teacherAssigned ? { teacherAssigned } : {})
     });
+
+    if (!fbUpdated && updated) {
+      fbUpdated = devFallbackStore.updateStudent(updated.studentIdNumber, {
+        level: updated?.gradeOrLevel || undefined,
+        phone: updated?.user.phone || undefined,
+        ...(feeStatus ? { feeStatus } : {}),
+        ...(teacherAssigned ? { teacherAssigned } : {})
+      });
+      if (!fbUpdated) {
+        devFallbackStore.addStudent({
+          id: updated.id,
+          studentId: updated.studentIdNumber,
+          userId: updated.userId,
+          name: updated.user.name,
+          email: updated.user.email,
+          parentName: updated.parent?.user?.name || 'Parent',
+          parentId: updated.parentId,
+          parentEmail: updated.parent?.user?.email || null,
+          parentPhone: updated.parent?.user?.phone || updated.user.phone,
+          parentUserId: null,
+          age: updated.age || '5 years',
+          phone: updated.user.phone || '8220853392',
+          level: updated.gradeOrLevel || 'LEVEL_1',
+          teacherAssigned: teacherAssigned || 'Viji',
+          feeStatus: feeStatus || 'PAID',
+          joinedDate: updated.createdAt.toISOString().split('T')[0]
+        });
+      }
+    }
 
     res.json({
       success: true,
@@ -658,7 +695,7 @@ managementRouter.get('/teachers', authenticateToken, async (req: AuthenticatedRe
     prismaStudents.forEach(ps => {
       const fb = fallbackStudents.find(f => f.id === ps.id || f.studentId === ps.studentIdNumber);
       const enrolledTeacher = ps.enrollments?.find(e => (e as any).course?.teacher?.user?.name)?.course?.teacher?.user?.name;
-      const assigned = enrolledTeacher || fb?.teacherAssigned || 'Viji';
+      const assigned = fb?.teacherAssigned || enrolledTeacher || 'Viji';
       allStudentsMap.set(ps.id, {
         id: ps.id,
         name: ps.user.name,
@@ -686,16 +723,7 @@ managementRouter.get('/teachers', authenticateToken, async (req: AuthenticatedRe
     const allStudents = Array.from(allStudentsMap.values());
 
     const data = teachers.map(t => {
-      const teacherName = (t.user.name || '').trim().toLowerCase();
-      const assignedList = allStudents.filter(s => {
-        const studentTeacher = (s.teacherAssigned || '').trim().toLowerCase();
-        return (
-          studentTeacher === teacherName ||
-          studentTeacher.includes(teacherName) ||
-          teacherName.includes(studentTeacher) ||
-          (teacherName.includes('viji') && studentTeacher.includes('viji'))
-        );
-      });
+      const assignedList = allStudents.filter(s => matchesTeacherName(s.teacherAssigned, t.user.name));
 
       return {
         id: t.id,
@@ -1127,7 +1155,7 @@ managementRouter.get('/notices', authenticateToken, async (req: AuthenticatedReq
     } else if (req.user && req.user.role === Role.PARENT) {
       whereCondition = { targetAudience: { in: ['ALL', 'PARENTS', 'STUDENTS'] } };
     } else if (req.user && req.user.role === Role.TEACHER) {
-      whereCondition = { targetAudience: { in: ['ALL', 'TEACHERS'] } };
+      whereCondition = { targetAudience: { in: ['ALL', 'TEACHERS', 'STUDENTS'] } };
     }
 
     const notices = await prisma.notice.findMany({
@@ -1247,8 +1275,8 @@ managementRouter.put('/notices/:id', authenticateToken, requireRole(['ADMIN', 'S
   }
 });
 
-// DELETE /api/notices/:id (Admin & Super Admin Only)
-managementRouter.delete('/notices/:id', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+// DELETE /api/notices/:id (Admin, Super Admin & Teacher)
+managementRouter.delete('/notices/:id', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
     await prisma.notice.delete({ where: { id } });

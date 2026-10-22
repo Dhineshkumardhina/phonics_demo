@@ -28,6 +28,7 @@ export const TeacherDashboard: React.FC = () => {
       return true;
     }
   });
+  const [students, setStudents] = React.useState<any[]>([]);
 
   React.useEffect(() => {
     const token = getMemoryToken();
@@ -52,6 +53,21 @@ export const TeacherDashboard: React.FC = () => {
       .catch(() => {})
       .finally(() => setLoading(false));
 
+    fetch('/api/students', {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      }
+    })
+      .then(res => res.json())
+      .then(json => {
+        if (json.success && Array.isArray(json.data)) {
+          setStudents(json.data);
+        }
+      })
+      .catch(() => {});
+
     fetch('/api/notices', {
       headers: {
         'Content-Type': 'application/json',
@@ -72,7 +88,9 @@ export const TeacherDashboard: React.FC = () => {
       .catch(() => {});
   }, []);
 
-  const totalStudents = classes.reduce((sum, c) => sum + (c.studentCount || (c.enrollments ? c.enrollments.length : 0)), 0);
+  const totalStudents = students.length > 0
+    ? students.length
+    : classes.reduce((sum, c) => sum + (c.studentCount || (c.enrollments ? c.enrollments.length : 0)), 0);
 
   return (
     <div className="space-y-6">
@@ -211,7 +229,10 @@ export const TeacherDashboard: React.FC = () => {
         <div className="space-y-6">
           <Card>
             <Card.Header className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <Card.Title className="text-base">Academy Notices</Card.Title>
+              <Card.Title className="text-base">Academy & Student Notices</Card.Title>
+              <Link to="/teacher/notices" className="text-xs text-brand-blue font-bold hover:underline">
+                Manage Notices →
+              </Link>
             </Card.Header>
             <Card.Content className="pt-3">
               {notices.length > 0 ? (

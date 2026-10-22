@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -12,8 +12,7 @@ import {
   UserPlus,
   UserCheck,
   Trash2,
-  GraduationCap,
-  Users
+  GraduationCap
 } from 'lucide-react';
 import { getWhatsAppLink } from '../../services/phonicsService';
 import { getMemoryToken } from '../../api/client';

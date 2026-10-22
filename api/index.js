@@ -46719,9 +46719,16 @@ var init_devFallbackStore = __esm({
         return item;
       }
       updateStudent(id, partial2) {
-        const idx = this.students.findIndex((s2) => s2.id === id);
+        const idx = this.students.findIndex((s2) => s2.id === id || s2.studentId === id || s2.userId === id);
         if (idx !== -1) {
           this.students[idx] = { ...this.students[idx], ...partial2 };
+          if (partial2.teacherAssigned) {
+            for (const record2 of this.monthlyAttendanceMap.values()) {
+              if (record2.studentId === this.students[idx].id || record2.studentId === this.students[idx].studentId) {
+                record2.teacherAssigned = partial2.teacherAssigned;
+              }
+            }
+          }
           return this.students[idx];
         }
         return null;
@@ -46812,6 +46819,9 @@ var init_devFallbackStore = __esm({
           if (!record2) {
             record2 = this.initMonthlyAttendanceForStudent(s2.id, targetMonth);
           }
+          if (s2.teacherAssigned) record2.teacherAssigned = s2.teacherAssigned;
+          if (s2.name) record2.studentName = s2.name;
+          if (s2.studentId) record2.studentIdNumber = s2.studentId;
           return record2;
         });
       }
@@ -47098,7 +47108,7 @@ var init_devFallbackStore = __esm({
           } else if (audUpper === "STUDENT" || audUpper === "STUDENTS") {
             list2 = list2.filter((n3) => n3.targetAudience === "ALL" || n3.targetAudience === "STUDENTS");
           } else if (audUpper === "TEACHER" || audUpper === "TEACHERS") {
-            list2 = list2.filter((n3) => n3.targetAudience === "ALL" || n3.targetAudience === "TEACHERS");
+            list2 = list2.filter((n3) => n3.targetAudience === "ALL" || n3.targetAudience === "TEACHERS" || n3.targetAudience === "STUDENTS");
           } else {
             list2 = list2.filter((n3) => n3.targetAudience === "ALL" || n3.targetAudience === audience);
           }
@@ -141521,6 +141531,53 @@ phonicsRouter.delete("/registrations/:id", authenticateToken, requireRole(["ADMI
 // backend/src/routes/management.routes.ts
 var import_express3 = __toESM(require_express2());
 
+// backend/src/utils/teacherMatcher.ts
+function matchesTeacherName(studentTeacherRaw, currentTeacherNameRaw) {
+  if (!studentTeacherRaw || !currentTeacherNameRaw) return false;
+  const st = studentTeacherRaw.trim().toLowerCase();
+  const tn = currentTeacherNameRaw.trim().toLowerCase();
+  if (!st || !tn) return false;
+  if (st === tn) return true;
+  if (st.includes(tn) || tn.includes(st)) return true;
+  const stopWords = /* @__PURE__ */ new Set([
+    "mrs",
+    "mr",
+    "ms",
+    "miss",
+    "dr",
+    "tutor",
+    "teacher",
+    "lead",
+    "phonics",
+    "specialist",
+    "director",
+    "trainer",
+    "academy",
+    "vka",
+    "specialist)",
+    "(lead",
+    "(academy",
+    "lead)",
+    "&",
+    "and",
+    "the"
+  ]);
+  const stTokens = st.split(/[\s,()\-._/]+/).map((t) => t.trim()).filter((t) => t.length >= 3 && !stopWords.has(t));
+  const tnTokens = tn.split(/[\s,()\-._/]+/).map((t) => t.trim()).filter((t) => t.length >= 3 && !stopWords.has(t));
+  for (const t12 of stTokens) {
+    if (tnTokens.includes(t12) || tn.includes(t12)) return true;
+  }
+  for (const t22 of tnTokens) {
+    if (stTokens.includes(t22) || st.includes(t22)) return true;
+  }
+  const isVijiTeacher = tn.includes("viji") || tn.includes("director");
+  const isVijiStudent = st.includes("viji") || st.includes("lead phonics") || st === "tutor" || st.includes("director");
+  if (isVijiTeacher && isVijiStudent) {
+    return true;
+  }
+  return false;
+}
+
 // backend/src/middleware/rbac.ts
 var Permissions = {
   // SUPER_ADMIN Permissions
@@ -141759,8 +141816,11 @@ async function verifyStudentAccess(req, targetStudentId) {
     try {
       const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
       const student = devFallbackStore2.getStudents().find((s2) => s2.id === targetStudentId || s2.studentId === targetStudentId);
-      if (student && (student.teacherAssigned === req.user.name || student.level && context.assignedCourseIds?.includes(student.level))) {
-        return { allowed: true };
+      if (student) {
+        const isMatch = matchesTeacherName(student.teacherAssigned, req.user.name);
+        if (isMatch || student.level && context.assignedCourseIds?.includes(student.level)) {
+          return { allowed: true };
+        }
       }
     } catch {
     }
@@ -141857,22 +141917,7 @@ var import_client3 = __toESM(require_default2());
 var managementRouter = (0, import_express3.Router)();
 managementRouter.get("/students", authenticateToken, requireRole(["ADMIN", "SUPER_ADMIN", "TEACHER"]), async (req, res) => {
   try {
-    let studentWhere = {};
-    if (req.user?.role === "TEACHER") {
-      const context = await resolveAuthContext(req);
-      if (context.teacherProfileId) {
-        studentWhere = {
-          enrollments: {
-            some: {
-              status: "ACTIVE",
-              course: { teacherId: context.teacherProfileId }
-            }
-          }
-        };
-      }
-    }
     const students = await prisma.student.findMany({
-      where: studentWhere,
       include: {
         user: true,
         parent: {
@@ -141900,10 +141945,11 @@ managementRouter.get("/students", authenticateToken, requireRole(["ADMIN", "SUPE
     });
     const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
     const fallbackStudents = devFallbackStore2.getStudents();
-    const data = students.map((s2) => {
+    let data = students.map((s2) => {
       const fb = fallbackStudents.find((fs9) => fs9.id === s2.id || fs9.studentId === s2.studentIdNumber);
       const enrolledTeacher = s2.enrollments?.find((e5) => e5.course?.teacher?.user?.name)?.course?.teacher?.user?.name;
-      const assigned = enrolledTeacher || fb?.teacherAssigned || "Viji";
+      const assigned = fb?.teacherAssigned || enrolledTeacher || "Viji";
+      const enrollmentTeacherId = s2.enrollments?.find((e5) => e5.course?.teacherId)?.course?.teacherId;
       return {
         id: s2.id,
         studentId: s2.studentIdNumber,
@@ -141919,6 +141965,7 @@ managementRouter.get("/students", authenticateToken, requireRole(["ADMIN", "SUPE
         phone: s2.user.phone || s2.parent?.alternatePhone || "8220853392",
         level: s2.gradeOrLevel || "LEVEL_1",
         teacherAssigned: assigned,
+        enrollmentTeacherId,
         feeStatus: fb?.feeStatus || "PAID",
         joinedDate: s2.createdAt.toISOString().split("T")[0],
         createdAt: s2.createdAt.toISOString()
@@ -141943,17 +141990,36 @@ managementRouter.get("/students", authenticateToken, requireRole(["ADMIN", "SUPE
           phone: fb.phone || "8220853392",
           level: fb.level || "LEVEL_1",
           teacherAssigned: fb.teacherAssigned || "Viji",
+          enrollmentTeacherId: void 0,
           feeStatus: fb.feeStatus || "PAID",
           joinedDate: fb.joinedDate || (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
           createdAt: fb.createdAt || (/* @__PURE__ */ new Date()).toISOString()
         });
       }
     }
+    if (req.user?.role === "TEACHER") {
+      const teacherName = (req.user?.name || "").trim();
+      const context = await resolveAuthContext(req).catch(() => ({}));
+      const teacherProfileId = context?.teacherProfileId;
+      const assignedCourseIds = context?.assignedCourseIds || [];
+      data = data.filter((s2) => {
+        const matchesTeacher = matchesTeacherName(s2.teacherAssigned, teacherName);
+        const matchesCourse = Boolean(
+          s2.level && assignedCourseIds.includes(s2.level) || teacherProfileId && s2.enrollmentTeacherId === teacherProfileId
+        );
+        return matchesTeacher || matchesCourse;
+      });
+    }
     res.json({ success: true, data });
   } catch {
     console.warn("Database query unavailable for students, returning fallback students");
     const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
-    res.json({ success: true, data: devFallbackStore2.getStudents() });
+    let fallbackData = devFallbackStore2.getStudents();
+    if (req.user?.role === "TEACHER") {
+      const teacherName = (req.user?.name || "").trim();
+      fallbackData = fallbackData.filter((s2) => matchesTeacherName(s2.teacherAssigned, teacherName));
+    }
+    res.json({ success: true, data: fallbackData });
   }
 });
 managementRouter.get("/students/:id", authenticateToken, async (req, res) => {
@@ -142326,12 +142392,40 @@ managementRouter.patch("/students/:id", authenticateToken, requireRole(["ADMIN",
       include: { user: true, parent: { include: { user: true } } }
     });
     const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
-    devFallbackStore2.updateStudent(id, {
+    let fbUpdated = devFallbackStore2.updateStudent(id, {
       level: updated?.gradeOrLevel || void 0,
       phone: updated?.user.phone || void 0,
       ...feeStatus ? { feeStatus } : {},
       ...teacherAssigned ? { teacherAssigned } : {}
     });
+    if (!fbUpdated && updated) {
+      fbUpdated = devFallbackStore2.updateStudent(updated.studentIdNumber, {
+        level: updated?.gradeOrLevel || void 0,
+        phone: updated?.user.phone || void 0,
+        ...feeStatus ? { feeStatus } : {},
+        ...teacherAssigned ? { teacherAssigned } : {}
+      });
+      if (!fbUpdated) {
+        devFallbackStore2.addStudent({
+          id: updated.id,
+          studentId: updated.studentIdNumber,
+          userId: updated.userId,
+          name: updated.user.name,
+          email: updated.user.email,
+          parentName: updated.parent?.user?.name || "Parent",
+          parentId: updated.parentId,
+          parentEmail: updated.parent?.user?.email || null,
+          parentPhone: updated.parent?.user?.phone || updated.user.phone,
+          parentUserId: null,
+          age: updated.age || "5 years",
+          phone: updated.user.phone || "8220853392",
+          level: updated.gradeOrLevel || "LEVEL_1",
+          teacherAssigned: teacherAssigned || "Viji",
+          feeStatus: feeStatus || "PAID",
+          joinedDate: updated.createdAt.toISOString().split("T")[0]
+        });
+      }
+    }
     res.json({
       success: true,
       data: {
@@ -142419,7 +142513,7 @@ managementRouter.get("/teachers", authenticateToken, async (req, res) => {
     prismaStudents.forEach((ps) => {
       const fb = fallbackStudents.find((f5) => f5.id === ps.id || f5.studentId === ps.studentIdNumber);
       const enrolledTeacher = ps.enrollments?.find((e5) => e5.course?.teacher?.user?.name)?.course?.teacher?.user?.name;
-      const assigned = enrolledTeacher || fb?.teacherAssigned || "Viji";
+      const assigned = fb?.teacherAssigned || enrolledTeacher || "Viji";
       allStudentsMap.set(ps.id, {
         id: ps.id,
         name: ps.user.name,
@@ -142444,11 +142538,7 @@ managementRouter.get("/teachers", authenticateToken, async (req, res) => {
     });
     const allStudents = Array.from(allStudentsMap.values());
     const data = teachers.map((t) => {
-      const teacherName = (t.user.name || "").trim().toLowerCase();
-      const assignedList = allStudents.filter((s2) => {
-        const studentTeacher = (s2.teacherAssigned || "").trim().toLowerCase();
-        return studentTeacher === teacherName || studentTeacher.includes(teacherName) || teacherName.includes(studentTeacher) || teacherName.includes("viji") && studentTeacher.includes("viji");
-      });
+      const assignedList = allStudents.filter((s2) => matchesTeacherName(s2.teacherAssigned, t.user.name));
       return {
         id: t.id,
         name: t.user.name,
@@ -142810,7 +142900,7 @@ managementRouter.get("/notices", authenticateToken, async (req, res) => {
     } else if (req.user && req.user.role === import_client3.Role.PARENT) {
       whereCondition = { targetAudience: { in: ["ALL", "PARENTS", "STUDENTS"] } };
     } else if (req.user && req.user.role === import_client3.Role.TEACHER) {
-      whereCondition = { targetAudience: { in: ["ALL", "TEACHERS"] } };
+      whereCondition = { targetAudience: { in: ["ALL", "TEACHERS", "STUDENTS"] } };
     }
     const notices = await prisma.notice.findMany({
       where: whereCondition,
@@ -142915,7 +143005,7 @@ managementRouter.put("/notices/:id", authenticateToken, requireRole(["ADMIN", "S
     res.json({ success: true, data: updated, message: "Notice updated successfully" });
   }
 });
-managementRouter.delete("/notices/:id", authenticateToken, requireRole(["ADMIN", "SUPER_ADMIN"]), async (req, res) => {
+managementRouter.delete("/notices/:id", authenticateToken, requireRole(["ADMIN", "SUPER_ADMIN", "TEACHER"]), async (req, res) => {
   try {
     const id = req.params.id;
     await prisma.notice.delete({ where: { id } });
@@ -149336,11 +149426,14 @@ attendanceRouter.get("/monthly", authenticateToken, async (req, res) => {
       records = records.filter((r5) => allowedChildren.includes(r5.studentId));
     }
     if (role === "TEACHER" && !studentId) {
+      const teacherName = (req.user?.name || "").trim();
       const teacherStudents = devFallbackStore2.getStudents().filter(
-        (s2) => s2.teacherAssigned === req.user?.name || s2.level && context.assignedCourseIds?.includes(s2.level)
+        (s2) => matchesTeacherName(s2.teacherAssigned, teacherName) || s2.level && context.assignedCourseIds?.includes(s2.level)
       );
-      const teacherStudentIds = teacherStudents.map((s2) => s2.id);
-      records = records.filter((r5) => teacherStudentIds.includes(r5.studentId));
+      const teacherStudentIdSet = new Set(teacherStudents.flatMap((s2) => [s2.id, s2.studentId, s2.userId].filter(Boolean)));
+      records = records.filter(
+        (r5) => teacherStudentIdSet.has(r5.studentId) || teacherStudentIdSet.has(r5.studentIdNumber) || matchesTeacherName(r5.teacherAssigned, teacherName)
+      );
     }
     const scheduleMeta = devFallbackStore2.getMonthSessionMeta(currentMonth);
     res.json({

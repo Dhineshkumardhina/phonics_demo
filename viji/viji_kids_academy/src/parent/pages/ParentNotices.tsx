@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card } from '../../components/ui/Card';
-import { Bell, Search, Users, Calendar, Sparkles, MessageCircle } from 'lucide-react';
+import { Bell, Search, Calendar, Sparkles, MessageCircle } from 'lucide-react';
 import { getMemoryToken } from '../../api/client';
 
 interface NoticeItem {
