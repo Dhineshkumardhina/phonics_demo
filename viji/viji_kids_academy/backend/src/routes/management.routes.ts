@@ -88,6 +88,33 @@ managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPE
       };
     });
 
+    // Merge any students stored in devFallbackStore that are not in Prisma database
+    const existingIds = new Set(data.map(s => s.id));
+    const existingStudentIds = new Set(data.map(s => s.studentId));
+    for (const fb of fallbackStudents) {
+      if (!existingIds.has(fb.id) && !existingStudentIds.has(fb.studentId)) {
+        data.push({
+          id: fb.id,
+          studentId: fb.studentId,
+          userId: fb.userId || fb.id,
+          name: fb.name,
+          email: fb.email,
+          parentName: fb.parentName || 'Parent',
+          parentId: fb.parentId || null,
+          parentEmail: fb.parentEmail || null,
+          parentPhone: fb.parentPhone || fb.phone || null,
+          hasParentAccount: Boolean(fb.parentId),
+          age: fb.age || '5 years',
+          phone: fb.phone || '8220853392',
+          level: fb.level || 'LEVEL_1',
+          teacherAssigned: fb.teacherAssigned || 'Viji',
+          feeStatus: fb.feeStatus || 'PAID',
+          joinedDate: fb.joinedDate || new Date().toISOString().split('T')[0],
+          createdAt: fb.createdAt || new Date().toISOString()
+        });
+      }
+    }
+
     res.json({ success: true, data });
   } catch {
     console.warn('Database query unavailable for students, returning fallback students');
@@ -482,6 +509,17 @@ managementRouter.patch('/students/:id', authenticateToken, requireRole(['ADMIN',
     });
 
     if (!student) {
+      const { devFallbackStore } = await import('../utils/devFallbackStore');
+      const updated = devFallbackStore.updateStudent(id, {
+        ...(level !== undefined ? { level } : {}),
+        ...(phone !== undefined ? { phone } : {}),
+        ...(feeStatus ? { feeStatus } : {}),
+        ...(teacherAssigned ? { teacherAssigned } : {})
+      });
+      if (updated) {
+        res.json({ success: true, data: updated });
+        return;
+      }
       res.status(404).json({ success: false, message: 'Student not found' });
       return;
     }
@@ -581,33 +619,109 @@ managementRouter.delete('/students/:id', authenticateToken, requireRole(['ADMIN'
 // GET /api/teachers
 managementRouter.get('/teachers', authenticateToken, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const teachers = await prisma.teacher.findMany({
-      include: {
-        user: true,
-        courses: true
-      },
-      orderBy: {
-        createdAt: 'asc'
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const fallbackStudents = devFallbackStore.getStudents();
+
+    const [teachers, prismaStudents] = await Promise.all([
+      prisma.teacher.findMany({
+        include: {
+          user: true,
+          courses: true
+        },
+        orderBy: {
+          createdAt: 'asc'
+        }
+      }),
+      prisma.student.findMany({
+        include: {
+          user: true,
+          enrollments: {
+            include: {
+              course: {
+                include: {
+                  teacher: {
+                    include: {
+                      user: true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }).catch(() => [])
+    ]);
+
+    // Consolidate student list to compute teacher assignments
+    const allStudentsMap = new Map<string, { id: string; name: string; studentId: string; level: string; teacherAssigned: string; phone?: string; parentName?: string }>();
+
+    prismaStudents.forEach(ps => {
+      const fb = fallbackStudents.find(f => f.id === ps.id || f.studentId === ps.studentIdNumber);
+      const enrolledTeacher = ps.enrollments?.find(e => (e as any).course?.teacher?.user?.name)?.course?.teacher?.user?.name;
+      const assigned = enrolledTeacher || fb?.teacherAssigned || 'Viji';
+      allStudentsMap.set(ps.id, {
+        id: ps.id,
+        name: ps.user.name,
+        studentId: ps.studentIdNumber,
+        level: ps.gradeOrLevel || 'LEVEL_1',
+        teacherAssigned: assigned,
+        phone: ps.user.phone || undefined
+      });
+    });
+
+    fallbackStudents.forEach(fs => {
+      if (!allStudentsMap.has(fs.id) && !allStudentsMap.has(fs.studentId)) {
+        allStudentsMap.set(fs.id, {
+          id: fs.id,
+          name: fs.name,
+          studentId: fs.studentId,
+          level: fs.level || 'LEVEL_1',
+          teacherAssigned: fs.teacherAssigned || 'Viji',
+          phone: fs.phone,
+          parentName: fs.parentName
+        });
       }
     });
 
-    const data = teachers.map(t => ({
-      id: t.id,
-      name: t.user.name,
-      email: t.user.email,
-      phone: t.user.phone || '8220853392',
-      specialization: t.specialization || 'Level 1 Phonics Tutor',
-      activeStudents: 0,
-      status: t.status,
-      createdAt: t.createdAt.toISOString()
-    }));
+    const allStudents = Array.from(allStudentsMap.values());
+
+    const data = teachers.map(t => {
+      const teacherName = (t.user.name || '').trim().toLowerCase();
+      const assignedList = allStudents.filter(s => {
+        const studentTeacher = (s.teacherAssigned || '').trim().toLowerCase();
+        return (
+          studentTeacher === teacherName ||
+          studentTeacher.includes(teacherName) ||
+          teacherName.includes(studentTeacher) ||
+          (teacherName.includes('viji') && studentTeacher.includes('viji'))
+        );
+      });
+
+      return {
+        id: t.id,
+        name: t.user.name,
+        email: t.user.email,
+        phone: t.user.phone || '8220853392',
+        specialization: t.specialization || 'Level 1 Phonics Tutor',
+        activeStudents: assignedList.length,
+        assignedStudents: assignedList.map(s => ({
+          id: s.id,
+          name: s.name,
+          studentId: s.studentId,
+          level: s.level,
+          phone: s.phone,
+          parentName: s.parentName
+        })),
+        status: t.status,
+        createdAt: t.createdAt.toISOString()
+      };
+    });
 
     if (data.length > 0) {
       res.json({ success: true, data });
       return;
     }
 
-    const { devFallbackStore } = await import('../utils/devFallbackStore');
     res.json({ success: true, data: devFallbackStore.getTeachers() });
   } catch {
     console.warn('Database query unavailable for teachers, returning fallback teachers');

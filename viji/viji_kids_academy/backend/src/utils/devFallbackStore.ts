@@ -290,6 +290,27 @@ class DevFallbackStore {
         createdAt: new Date().toISOString()
       }
     ];
+    this.students = [
+      {
+        id: 'student-demo-001',
+        studentId: 'VKA-2026-001',
+        userId: 'user-stu-demo-01',
+        name: 'Joshwa aron',
+        email: 'joshwaaron18@gmail.com',
+        parentName: 'kumar',
+        parentId: null,
+        parentEmail: null,
+        parentPhone: '8148880318',
+        parentUserId: null,
+        age: '5 years',
+        phone: '8148880318',
+        level: 'LEVEL_1',
+        teacherAssigned: 'Viji',
+        feeStatus: 'PAID',
+        joinedDate: new Date().toISOString().split('T')[0],
+        createdAt: new Date().toISOString()
+      }
+    ];
     this.classes = [];
     this.fees = [];
     this.notices = [
@@ -761,7 +782,30 @@ class DevFallbackStore {
   }
 
   getTeachers() {
-    return [...this.teachers];
+    return this.teachers.map((t) => {
+      const teacherName = (t.name || '').trim().toLowerCase();
+      const assigned = this.students.filter((s) => {
+        const st = (s.teacherAssigned || '').trim().toLowerCase();
+        return (
+          st === teacherName ||
+          st.includes(teacherName) ||
+          teacherName.includes(st) ||
+          (teacherName.includes('viji') && st.includes('viji'))
+        );
+      });
+      return {
+        ...t,
+        activeStudents: assigned.length,
+        assignedStudents: assigned.map((s) => ({
+          id: s.id,
+          name: s.name,
+          studentId: s.studentId,
+          level: s.level,
+          phone: s.phone,
+          parentName: s.parentName
+        }))
+      };
+    });
   }
   addTeacher(teacher: Omit<FallbackTeacher, 'id' | 'createdAt'>) {
     const item: FallbackTeacher = {
