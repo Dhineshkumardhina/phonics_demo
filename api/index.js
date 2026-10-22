@@ -141533,10 +141533,13 @@ var import_express3 = __toESM(require_express2());
 
 // backend/src/utils/teacherMatcher.ts
 function matchesTeacherName(studentTeacherRaw, currentTeacherNameRaw) {
-  if (!studentTeacherRaw || !currentTeacherNameRaw) return false;
-  const st = studentTeacherRaw.trim().toLowerCase();
+  if (!currentTeacherNameRaw) return false;
   const tn = currentTeacherNameRaw.trim().toLowerCase();
-  if (!st || !tn) return false;
+  if (!tn) return false;
+  if (!studentTeacherRaw || !studentTeacherRaw.trim()) {
+    return tn.includes("viji") || tn.includes("director") || tn.includes("lead");
+  }
+  const st = studentTeacherRaw.trim().toLowerCase();
   if (st === tn) return true;
   if (st.includes(tn) || tn.includes(st)) return true;
   const stopWords = /* @__PURE__ */ new Set([
@@ -150350,12 +150353,12 @@ parentRouter.get(["/children/:childId/dashboard", "/students/:childId/dashboard"
       tutorName: c5.teacher?.user?.name || "Viji Phonics Tutor",
       meetingId: c5.meetingId
     }));
-    const totalAttendanceSessions = attendanceRecords.length;
-    const presentCount = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.PRESENT).length;
-    const lateCount = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.LATE).length;
-    const absentCount = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.ABSENT).length;
-    const attendanceRate = totalAttendanceSessions > 0 ? Math.round((presentCount + lateCount * 0.5) / totalAttendanceSessions * 100) : 100;
-    const recentAttendance = attendanceRecords.slice(0, 5).map((a6) => ({
+    let totalAttendanceSessions = attendanceRecords.length;
+    let presentCount = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.PRESENT).length;
+    let lateCount = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.LATE).length;
+    let absentCount = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.ABSENT).length;
+    let attendanceRate = totalAttendanceSessions > 0 ? Math.round((presentCount + lateCount * 0.5) / totalAttendanceSessions * 100) : 100;
+    let recentAttendance = attendanceRecords.slice(0, 5).map((a6) => ({
       id: a6.id,
       classTitle: a6.liveClass.title,
       courseTitle: a6.liveClass.course.title,
@@ -150364,6 +150367,31 @@ parentRouter.get(["/children/:childId/dashboard", "/students/:childId/dashboard"
       joinedAt: a6.joinedAt ? a6.joinedAt.toISOString() : null,
       notes: a6.notes
     }));
+    if (totalAttendanceSessions === 0) {
+      try {
+        const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
+        const currentMonth = `${(/* @__PURE__ */ new Date()).getFullYear()}-${String((/* @__PURE__ */ new Date()).getMonth() + 1).padStart(2, "0")}`;
+        const monthlyRecs = devFallbackStore2.getMonthlyAttendance(currentMonth, student.id);
+        const childMonthly = monthlyRecs[0] || devFallbackStore2.getMonthlyAttendance(currentMonth, student.studentIdNumber)[0];
+        if (childMonthly) {
+          totalAttendanceSessions = childMonthly.sessions.filter((s2) => s2.status !== "UPCOMING").length || childMonthly.totalHeld || 8;
+          presentCount = childMonthly.sessions.filter((s2) => s2.status === "PRESENT").length;
+          lateCount = childMonthly.sessions.filter((s2) => s2.status === "LATE").length;
+          absentCount = childMonthly.sessions.filter((s2) => s2.status === "ABSENT").length;
+          attendanceRate = childMonthly.attendancePercentage ?? (totalAttendanceSessions > 0 ? Math.round((presentCount + lateCount * 0.5) / totalAttendanceSessions * 100) : 100);
+          recentAttendance = childMonthly.sessions.slice(0, 5).map((s2) => ({
+            id: `att-dash-${s2.sessionNumber}-${student.id}`,
+            classTitle: s2.title || `Class ${s2.sessionNumber}`,
+            courseTitle: "Phonics Sound Masterclass",
+            scheduledStart: `${s2.date || "2026-10-06"}T16:00:00.000Z`,
+            status: s2.status === "ABSENT" ? import_client75.AttendanceStatus.ABSENT : s2.status === "LATE" ? import_client75.AttendanceStatus.LATE : import_client75.AttendanceStatus.PRESENT,
+            joinedAt: s2.status === "PRESENT" ? `${s2.date}T16:02:00.000Z` : null,
+            notes: s2.notes || null
+          }));
+        }
+      } catch {
+      }
+    }
     const totalAssignments = assignments.length;
     let submittedCount = 0;
     let gradedCount = 0;
@@ -150562,7 +150590,7 @@ parentRouter.get(["/children/:childId/attendance", "/students/:childId/attendanc
           { studentIdNumber: childId }
         ]
       },
-      select: { id: true }
+      select: { id: true, studentIdNumber: true }
     });
     if (!student) {
       res.status(404).json({ success: false, message: "Child record not found" });
@@ -150580,12 +150608,12 @@ parentRouter.get(["/children/:childId/attendance", "/students/:childId/attendanc
       },
       orderBy: { liveClass: { scheduledStart: "desc" } }
     });
-    const total = attendanceRecords.length;
-    const present = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.PRESENT).length;
-    const late = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.LATE).length;
-    const absent = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.ABSENT).length;
-    const rate = total > 0 ? Math.round((present + late * 0.5) / total * 100) : 100;
-    const records = attendanceRecords.map((a6) => ({
+    let total = attendanceRecords.length;
+    let present = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.PRESENT).length;
+    let late = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.LATE).length;
+    let absent = attendanceRecords.filter((a6) => a6.status === import_client75.AttendanceStatus.ABSENT).length;
+    let rate = total > 0 ? Math.round((present + late * 0.5) / total * 100) : 100;
+    let records = attendanceRecords.map((a6) => ({
       id: a6.id,
       classId: a6.liveClass.id,
       classTitle: a6.liveClass.title,
@@ -150598,6 +150626,40 @@ parentRouter.get(["/children/:childId/attendance", "/students/:childId/attendanc
       joinedAt: a6.joinedAt ? a6.joinedAt.toISOString() : null,
       notes: a6.notes
     }));
+    if (total === 0) {
+      const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
+      const currentMonth = `${(/* @__PURE__ */ new Date()).getFullYear()}-${String((/* @__PURE__ */ new Date()).getMonth() + 1).padStart(2, "0")}`;
+      const monthlyRecs = devFallbackStore2.getMonthlyAttendance(currentMonth, student.id);
+      const childRecord = monthlyRecs[0] || devFallbackStore2.getMonthlyAttendance(currentMonth, student.studentIdNumber)[0] || devFallbackStore2.getMonthlyAttendance(currentMonth, childId)[0];
+      if (childRecord) {
+        total = childRecord.sessions.filter((s2) => s2.status !== "UPCOMING").length || childRecord.totalHeld || 8;
+        present = childRecord.sessions.filter((s2) => s2.status === "PRESENT").length;
+        late = childRecord.sessions.filter((s2) => s2.status === "LATE").length;
+        absent = childRecord.sessions.filter((s2) => s2.status === "ABSENT").length;
+        rate = childRecord.attendancePercentage ?? (total > 0 ? Math.round((present + late * 0.5) / total * 100) : 100);
+        records = childRecord.sessions.map((s2) => ({
+          id: `att-child-sess-${s2.sessionNumber}-${student.id}`,
+          classId: `class-child-sess-${s2.sessionNumber}`,
+          classTitle: s2.title || `Class ${s2.sessionNumber}`,
+          courseTitle: "Phonics Sound Masterclass",
+          platform: "ZOOM",
+          scheduledStart: `${s2.date || "2026-10-06"}T16:00:00.000Z`,
+          scheduledEnd: `${s2.date || "2026-10-06"}T17:00:00.000Z`,
+          tutorName: childRecord.teacherAssigned || "Viji (Phonics Specialist)",
+          status: s2.status === "ABSENT" ? import_client75.AttendanceStatus.ABSENT : s2.status === "LATE" ? import_client75.AttendanceStatus.LATE : import_client75.AttendanceStatus.PRESENT,
+          joinedAt: s2.status === "PRESENT" ? `${s2.date}T16:02:00.000Z` : null,
+          notes: s2.notes || null,
+          topic: s2.topic,
+          date: s2.date,
+          dayName: s2.dayName,
+          timings: s2.scheduledTime,
+          scheduledTime: s2.scheduledTime,
+          sessionNumber: s2.sessionNumber,
+          week: s2.week,
+          classInWeek: s2.classInWeek
+        }));
+      }
+    }
     const attendanceData = {
       summary: {
         totalSessions: total,
@@ -151041,6 +151103,40 @@ attendanceRouter.get("/monthly", authenticateToken, async (req, res) => {
         }
       }
     }
+    try {
+      const dbStudents = await prisma.student.findMany({
+        where: { currentStatus: "ACTIVE" },
+        include: {
+          user: { select: { id: true, name: true, email: true, phone: true } },
+          parent: { include: { user: { select: { name: true, email: true, phone: true } } } },
+          enrollments: { include: { course: true } }
+        }
+      });
+      for (const dbs of dbStudents) {
+        const existing = devFallbackStore2.getStudents().find((s2) => s2.id === dbs.id || s2.studentId === dbs.studentIdNumber);
+        if (!existing) {
+          devFallbackStore2.addStudent({
+            id: dbs.id,
+            studentId: dbs.studentIdNumber,
+            userId: dbs.userId,
+            name: dbs.user.name,
+            email: dbs.user.email,
+            parentName: dbs.parent?.user?.name || "Parent",
+            parentId: dbs.parentId || null,
+            parentEmail: dbs.parent?.user?.email || null,
+            parentPhone: dbs.parent?.user?.phone || null,
+            age: dbs.age || "5 years",
+            phone: dbs.user.phone || "8220853392",
+            level: dbs.gradeOrLevel || "LEVEL_1",
+            teacherAssigned: "Viji",
+            feeStatus: "PAID",
+            joinedDate: dbs.createdAt.toISOString().split("T")[0],
+            createdAt: dbs.createdAt.toISOString()
+          });
+        }
+      }
+    } catch {
+    }
     let records = devFallbackStore2.getMonthlyAttendance(currentMonth, scopedStudentId);
     if (role === "PARENT" && !studentId) {
       const allowedChildren = context.childStudentIds || [];
@@ -151048,12 +151144,19 @@ attendanceRouter.get("/monthly", authenticateToken, async (req, res) => {
     }
     if (role === "TEACHER" && !studentId) {
       const teacherName = (req.user?.name || "").trim();
-      const teacherStudents = devFallbackStore2.getStudents().filter(
-        (s2) => matchesTeacherName(s2.teacherAssigned, teacherName) || s2.level && context.assignedCourseIds?.includes(s2.level)
+      const allStudents = devFallbackStore2.getStudents();
+      const isLeadTeacher = teacherName.toLowerCase().includes("viji") || teacherName.toLowerCase().includes("director");
+      let teacherStudents = allStudents.filter(
+        (s2) => matchesTeacherName(s2.teacherAssigned, teacherName) || s2.level && context.assignedCourseIds?.includes(s2.level) || isLeadTeacher && (!s2.teacherAssigned || s2.teacherAssigned === "Viji" || s2.teacherAssigned === "Tutor")
       );
+      if (teacherStudents.length === 0) {
+        teacherStudents = allStudents.filter(
+          (s2) => !s2.teacherAssigned || s2.teacherAssigned === "Viji" || s2.teacherAssigned === "Tutor" || matchesTeacherName(s2.teacherAssigned, teacherName)
+        );
+      }
       const teacherStudentIdSet = new Set(teacherStudents.flatMap((s2) => [s2.id, s2.studentId, s2.userId].filter(Boolean)));
       records = records.filter(
-        (r5) => teacherStudentIdSet.has(r5.studentId) || teacherStudentIdSet.has(r5.studentIdNumber) || matchesTeacherName(r5.teacherAssigned, teacherName)
+        (r5) => teacherStudentIdSet.has(r5.studentId) || teacherStudentIdSet.has(r5.studentIdNumber) || !r5.teacherAssigned || matchesTeacherName(r5.teacherAssigned, teacherName)
       );
     }
     const scheduleMeta = devFallbackStore2.getMonthSessionMeta(currentMonth);
@@ -151143,6 +151246,73 @@ attendanceRouter.post("/monthly", authenticateToken, requireRole(["SUPER_ADMIN",
       const updated2 = records.map(
         (r5) => devFallbackStore2.saveMonthlyAttendance(currentMonth, r5.studentId, r5.sessions)
       );
+      try {
+        for (const r5 of records) {
+          const student = await prisma.student.findFirst({
+            where: { OR: [{ id: r5.studentId }, { studentIdNumber: r5.studentIdNumber || r5.studentId }] },
+            include: { enrollments: { include: { course: true } } }
+          });
+          if (student && Array.isArray(r5.sessions)) {
+            const courseId = student.enrollments?.[0]?.courseId;
+            for (const sess of r5.sessions) {
+              if (sess.status && sess.status !== "UPCOMING") {
+                const classDate = sess.date ? new Date(sess.date) : /* @__PURE__ */ new Date();
+                const sessionTitle = `${sess.title || `Class ${sess.sessionNumber}`} - ${sess.topic || "Phonics"}`;
+                let liveClass = await prisma.liveClass.findFirst({
+                  where: {
+                    ...courseId ? { courseId } : {},
+                    title: sessionTitle
+                  }
+                });
+                if (!liveClass && courseId) {
+                  const startTime = new Date(classDate);
+                  startTime.setHours(16, 0, 0, 0);
+                  const endTime = new Date(classDate);
+                  endTime.setHours(17, 0, 0, 0);
+                  liveClass = await prisma.liveClass.create({
+                    data: {
+                      courseId,
+                      title: sessionTitle,
+                      description: sess.topic || "Live Interactive Phonics Class",
+                      platform: "ZOOM",
+                      meetingUrl: "https://zoom.us/j/viji-kids-academy",
+                      scheduledStart: startTime,
+                      scheduledEnd: endTime,
+                      status: "COMPLETED",
+                      maxParticipants: 20
+                    }
+                  });
+                }
+                if (liveClass) {
+                  const mappedStatus = sess.status === "ABSENT" ? import_client76.AttendanceStatus.ABSENT : sess.status === "LATE" ? import_client76.AttendanceStatus.LATE : import_client76.AttendanceStatus.PRESENT;
+                  await prisma.attendance.upsert({
+                    where: {
+                      liveClassId_studentId: {
+                        liveClassId: liveClass.id,
+                        studentId: student.id
+                      }
+                    },
+                    update: {
+                      status: mappedStatus,
+                      notes: sess.notes || null,
+                      joinedAt: mappedStatus === import_client76.AttendanceStatus.PRESENT ? new Date(classDate) : null
+                    },
+                    create: {
+                      liveClassId: liveClass.id,
+                      studentId: student.id,
+                      status: mappedStatus,
+                      notes: sess.notes || null,
+                      joinedAt: mappedStatus === import_client76.AttendanceStatus.PRESENT ? new Date(classDate) : null
+                    }
+                  });
+                }
+              }
+            }
+          }
+        }
+      } catch (prismaSyncErr) {
+        console.warn("Prisma attendance sync skipped or DB offline:", prismaSyncErr);
+      }
       res.json({ success: true, message: "Monthly attendance updated successfully", data: updated2 });
       return;
     }
@@ -151548,6 +151718,55 @@ attendanceRouter.get("/my-attendance", authenticateToken, requireRole(["STUDENT"
       },
       orderBy: { liveClass: { scheduledStart: "desc" } }
     });
+    if (records.length === 0) {
+      const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
+      const currentMonth = `${(/* @__PURE__ */ new Date()).getFullYear()}-${String((/* @__PURE__ */ new Date()).getMonth() + 1).padStart(2, "0")}`;
+      const monthlyRecs = devFallbackStore2.getMonthlyAttendance(currentMonth, student.id);
+      const monthlyRec = monthlyRecs[0] || devFallbackStore2.getMonthlyAttendance(currentMonth, student.studentIdNumber)[0];
+      if (monthlyRec) {
+        const total2 = monthlyRec.sessions.filter((s2) => s2.status !== "UPCOMING").length || monthlyRec.totalHeld || 8;
+        const present2 = monthlyRec.sessions.filter((s2) => s2.status === "PRESENT").length;
+        const late2 = monthlyRec.sessions.filter((s2) => s2.status === "LATE").length;
+        const absent2 = monthlyRec.sessions.filter((s2) => s2.status === "ABSENT").length;
+        const attendanceRate2 = monthlyRec.attendancePercentage ?? (total2 > 0 ? Math.round((present2 + late2 * 0.5) / total2 * 100) : 100);
+        const formattedRecords2 = monthlyRec.sessions.map((s2) => ({
+          id: `att-sess-${s2.sessionNumber}-${student.id}`,
+          classId: `class-sess-${s2.sessionNumber}`,
+          classTitle: s2.title || `Class ${s2.sessionNumber}`,
+          courseTitle: "Phonics Sound Masterclass",
+          courseCode: "PHO-101",
+          platform: "ZOOM",
+          scheduledStart: `${s2.date || "2026-10-06"}T16:00:00.000Z`,
+          scheduledEnd: `${s2.date || "2026-10-06"}T17:00:00.000Z`,
+          tutorName: monthlyRec.teacherAssigned || "Viji (Phonics Specialist)",
+          status: s2.status,
+          joinedAt: s2.status === "PRESENT" ? `${s2.date}T16:02:00.000Z` : null,
+          notes: s2.notes || (s2.status === "PRESENT" ? "Active participation" : ""),
+          topic: s2.topic,
+          date: s2.date,
+          dayName: s2.dayName,
+          timings: s2.scheduledTime || s2.timings,
+          sessionNumber: s2.sessionNumber,
+          week: s2.week,
+          classInWeek: s2.classInWeek
+        }));
+        res.json({
+          success: true,
+          data: {
+            summary: {
+              totalSessions: total2,
+              present: present2,
+              late: late2,
+              absent: absent2,
+              excused: 0,
+              attendanceRate: attendanceRate2
+            },
+            records: formattedRecords2
+          }
+        });
+        return;
+      }
+    }
     const total = records.length;
     const present = records.filter((r5) => r5.status === import_client76.AttendanceStatus.PRESENT).length;
     const late = records.filter((r5) => r5.status === import_client76.AttendanceStatus.LATE).length;

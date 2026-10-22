@@ -353,15 +353,15 @@ parentRouter.get(['/children/:childId/dashboard', '/students/:childId/dashboard'
     }));
 
     // 4. Attendance Stats & Recent Records
-    const totalAttendanceSessions = attendanceRecords.length;
-    const presentCount = attendanceRecords.filter((a) => a.status === AttendanceStatus.PRESENT).length;
-    const lateCount = attendanceRecords.filter((a) => a.status === AttendanceStatus.LATE).length;
-    const absentCount = attendanceRecords.filter((a) => a.status === AttendanceStatus.ABSENT).length;
-    const attendanceRate = totalAttendanceSessions > 0
+    let totalAttendanceSessions = attendanceRecords.length;
+    let presentCount = attendanceRecords.filter((a) => a.status === AttendanceStatus.PRESENT).length;
+    let lateCount = attendanceRecords.filter((a) => a.status === AttendanceStatus.LATE).length;
+    let absentCount = attendanceRecords.filter((a) => a.status === AttendanceStatus.ABSENT).length;
+    let attendanceRate = totalAttendanceSessions > 0
       ? Math.round(((presentCount + lateCount * 0.5) / totalAttendanceSessions) * 100)
       : 100;
 
-    const recentAttendance = attendanceRecords.slice(0, 5).map((a) => ({
+    let recentAttendance = attendanceRecords.slice(0, 5).map((a) => ({
       id: a.id,
       classTitle: a.liveClass.title,
       courseTitle: a.liveClass.course.title,
@@ -370,6 +370,31 @@ parentRouter.get(['/children/:childId/dashboard', '/students/:childId/dashboard'
       joinedAt: a.joinedAt ? a.joinedAt.toISOString() : null,
       notes: a.notes
     }));
+
+    if (totalAttendanceSessions === 0) {
+      try {
+        const { devFallbackStore } = await import('../utils/devFallbackStore');
+        const currentMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+        const monthlyRecs = devFallbackStore.getMonthlyAttendance(currentMonth, student.id);
+        const childMonthly = monthlyRecs[0] || devFallbackStore.getMonthlyAttendance(currentMonth, student.studentIdNumber)[0];
+        if (childMonthly) {
+          totalAttendanceSessions = childMonthly.sessions.filter((s: any) => s.status !== 'UPCOMING').length || childMonthly.totalHeld || 8;
+          presentCount = childMonthly.sessions.filter((s: any) => s.status === 'PRESENT').length;
+          lateCount = childMonthly.sessions.filter((s: any) => s.status === 'LATE').length;
+          absentCount = childMonthly.sessions.filter((s: any) => s.status === 'ABSENT').length;
+          attendanceRate = childMonthly.attendancePercentage ?? (totalAttendanceSessions > 0 ? Math.round(((presentCount + lateCount * 0.5) / totalAttendanceSessions) * 100) : 100);
+          recentAttendance = childMonthly.sessions.slice(0, 5).map((s) => ({
+            id: `att-dash-${s.sessionNumber}-${student.id}`,
+            classTitle: s.title || `Class ${s.sessionNumber}`,
+            courseTitle: 'Phonics Sound Masterclass',
+            scheduledStart: `${s.date || '2026-10-06'}T16:00:00.000Z`,
+            status: (s.status === 'ABSENT' ? AttendanceStatus.ABSENT : s.status === 'LATE' ? AttendanceStatus.LATE : AttendanceStatus.PRESENT) as any,
+            joinedAt: s.status === 'PRESENT' ? `${s.date}T16:02:00.000Z` : null,
+            notes: s.notes || null
+          }));
+        }
+      } catch {}
+    }
 
     // 5. Assignments & Submissions
     const totalAssignments = assignments.length;
@@ -599,7 +624,7 @@ parentRouter.get(['/children/:childId/attendance', '/students/:childId/attendanc
           { studentIdNumber: childId }
         ]
       },
-      select: { id: true }
+      select: { id: true, studentIdNumber: true }
     });
 
     if (!student) {
@@ -620,13 +645,13 @@ parentRouter.get(['/children/:childId/attendance', '/students/:childId/attendanc
       orderBy: { liveClass: { scheduledStart: 'desc' } }
     });
 
-    const total = attendanceRecords.length;
-    const present = attendanceRecords.filter((a) => a.status === AttendanceStatus.PRESENT).length;
-    const late = attendanceRecords.filter((a) => a.status === AttendanceStatus.LATE).length;
-    const absent = attendanceRecords.filter((a) => a.status === AttendanceStatus.ABSENT).length;
-    const rate = total > 0 ? Math.round(((present + late * 0.5) / total) * 100) : 100;
+    let total = attendanceRecords.length;
+    let present = attendanceRecords.filter((a) => a.status === AttendanceStatus.PRESENT).length;
+    let late = attendanceRecords.filter((a) => a.status === AttendanceStatus.LATE).length;
+    let absent = attendanceRecords.filter((a) => a.status === AttendanceStatus.ABSENT).length;
+    let rate = total > 0 ? Math.round(((present + late * 0.5) / total) * 100) : 100;
 
-    const records = attendanceRecords.map((a) => ({
+    let records = attendanceRecords.map((a) => ({
       id: a.id,
       classId: a.liveClass.id,
       classTitle: a.liveClass.title,
@@ -639,6 +664,43 @@ parentRouter.get(['/children/:childId/attendance', '/students/:childId/attendanc
       joinedAt: a.joinedAt ? a.joinedAt.toISOString() : null,
       notes: a.notes
     }));
+
+    if (total === 0) {
+      const { devFallbackStore } = await import('../utils/devFallbackStore');
+      const currentMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+      const monthlyRecs = devFallbackStore.getMonthlyAttendance(currentMonth, student.id);
+      const childRecord = monthlyRecs[0] || devFallbackStore.getMonthlyAttendance(currentMonth, student.studentIdNumber)[0] || devFallbackStore.getMonthlyAttendance(currentMonth, childId)[0];
+
+      if (childRecord) {
+        total = childRecord.sessions.filter((s: any) => s.status !== 'UPCOMING').length || childRecord.totalHeld || 8;
+        present = childRecord.sessions.filter((s: any) => s.status === 'PRESENT').length;
+        late = childRecord.sessions.filter((s: any) => s.status === 'LATE').length;
+        absent = childRecord.sessions.filter((s: any) => s.status === 'ABSENT').length;
+        rate = childRecord.attendancePercentage ?? (total > 0 ? Math.round(((present + late * 0.5) / total) * 100) : 100);
+
+        records = childRecord.sessions.map((s) => ({
+          id: `att-child-sess-${s.sessionNumber}-${student.id}`,
+          classId: `class-child-sess-${s.sessionNumber}`,
+          classTitle: s.title || `Class ${s.sessionNumber}`,
+          courseTitle: 'Phonics Sound Masterclass',
+          platform: 'ZOOM',
+          scheduledStart: `${s.date || '2026-10-06'}T16:00:00.000Z`,
+          scheduledEnd: `${s.date || '2026-10-06'}T17:00:00.000Z`,
+          tutorName: childRecord.teacherAssigned || 'Viji (Phonics Specialist)',
+          status: (s.status === 'ABSENT' ? AttendanceStatus.ABSENT : s.status === 'LATE' ? AttendanceStatus.LATE : AttendanceStatus.PRESENT) as any,
+          joinedAt: s.status === 'PRESENT' ? `${s.date}T16:02:00.000Z` : null,
+          notes: s.notes || null,
+          topic: s.topic,
+          date: s.date,
+          dayName: s.dayName,
+          timings: s.scheduledTime,
+          scheduledTime: s.scheduledTime,
+          sessionNumber: s.sessionNumber,
+          week: s.week,
+          classInWeek: s.classInWeek
+        }));
+      }
+    }
 
     const attendanceData = {
       summary: {

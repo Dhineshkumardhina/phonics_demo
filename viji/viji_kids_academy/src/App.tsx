@@ -265,7 +265,7 @@ function App() {
               <Route path="parents" element={<AdminParentsManagement />} />
               <Route path="teachers" element={<AdminTeachersManagement />} />
               <Route path="classes" element={<AdminClassesManagement />} />
-              <Route path="attendance" element={<AdminAttendanceManagement />} />
+              <Route path="attendance" element={<Navigate to="/teacher/attendance" replace />} />
               <Route path="fees" element={<AdminFeesManagement />} />
               <Route path="notices" element={<AdminNoticesManagement />} />
               <Route path="audit-logs" element={<AdminAuditLogs />} />

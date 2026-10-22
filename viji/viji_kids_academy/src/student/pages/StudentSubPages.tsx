@@ -563,6 +563,11 @@ export const StudentAttendance: React.FC = () => {
                       Topic: <span className="text-slate-600 font-medium">{rec.topic}</span>
                     </p>
                   )}
+                  {rec.notes && (
+                    <p className="text-[11px] text-slate-500 italic">
+                      Remark: &ldquo;{rec.notes}&rdquo;
+                    </p>
+                  )}
                   <div className="flex items-center gap-2 text-slate-400 text-[11px]">
                     <span>{rec.date || formatLocalDateTime(rec.scheduledStart)}</span>
                     {rec.timings && (

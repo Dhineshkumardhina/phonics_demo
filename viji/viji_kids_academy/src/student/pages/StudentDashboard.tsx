@@ -27,6 +27,7 @@ export const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [joiningId, setJoiningId] = useState<string | null>(null);
   const [notices, setNotices] = useState<any[]>([]);
+  const [attendanceRate, setAttendanceRate] = useState<number>(100);
 
   const userTimezone = getUserTimezone();
   const isParent = user?.role === 'PARENT';
@@ -48,6 +49,21 @@ export const StudentDashboard: React.FC = () => {
       .then((res) => res.json())
       .then((json) => {
         if (json.success && Array.isArray(json.data)) setNotices(json.data);
+      })
+      .catch(() => {});
+
+    fetch('/api/attendance/my-attendance', {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      }
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data?.summary?.attendanceRate !== undefined) {
+          setAttendanceRate(json.data.summary.attendanceRate);
+        }
       })
       .catch(() => {});
   }, []);
@@ -269,10 +285,10 @@ export const StudentDashboard: React.FC = () => {
                 <span className="text-[11px] font-bold text-brand-navy block">Blend Mastery</span>
                 <span className="text-lg font-extrabold text-slate-800">85% Accuracy</span>
               </div>
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+              <Link to="/student/attendance" className="p-3 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-100 transition-colors block">
                 <span className="text-[11px] font-bold text-slate-600 block">Class Attendance</span>
-                <span className="text-lg font-extrabold text-slate-800">100% Present</span>
-              </div>
+                <span className="text-lg font-extrabold text-emerald-700">{attendanceRate}% Present</span>
+              </Link>
             </div>
           </div>
         </div>

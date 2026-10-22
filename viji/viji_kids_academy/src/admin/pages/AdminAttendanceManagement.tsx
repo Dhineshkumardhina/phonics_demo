@@ -124,6 +124,53 @@ export const AdminAttendanceManagement: React.FC = () => {
           }
         }
       }
+      // If monthly attendance records were empty, automatically fetch students from roster
+      try {
+        const stuRes = await fetch('/api/students', {
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+        if (stuRes.ok) {
+          const stuJson = await stuRes.json();
+          const studentList = stuJson.success && Array.isArray(stuJson.data) ? stuJson.data : [];
+          if (studentList.length > 0) {
+            const defaultSessions = generateDefault8Sessions(month);
+            const initialRecords = studentList.map((s: any) => {
+              const sessions = defaultSessions.map((sess) => ({ ...sess }));
+              const attendedCount = sessions.filter((sess) => sess.status === 'PRESENT' || sess.status === 'LATE').length;
+              const totalHeld = sessions.filter((sess) => sess.status !== 'UPCOMING').length;
+              const pct = totalHeld > 0 ? Math.round((attendedCount / totalHeld) * 100) : 100;
+              return {
+                studentId: s.id || s.studentId,
+                studentName: s.name,
+                studentIdNumber: s.studentId || s.studentIdNumber || 'VKA-2026-001',
+                month,
+                level: s.level || 'LEVEL_1',
+                teacherAssigned: s.teacherAssigned || 'Viji',
+                parentName: s.parentName || 'Parent',
+                parentPhone: s.parentPhone || s.phone || '',
+                sessions,
+                attendedCount,
+                totalHeld,
+                attendancePercentage: pct,
+                status: pct >= 85 ? 'EXCELLENT' : pct >= 70 ? 'GOOD' : 'ATTENTION_NEEDED',
+              };
+            });
+
+            setAttendanceRecords(initialRecords);
+            setScheduleMeta(defaultSessions);
+            try {
+              localStorage.setItem(`vka_admin_monthly_attendance_${month}`, JSON.stringify(initialRecords));
+            } catch {}
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not auto-populate students from roster:', err);
+      }
     } catch {
       // Backend offline / network fallback
     } finally {
@@ -142,10 +189,12 @@ export const AdminAttendanceManagement: React.FC = () => {
               !['std-1', 'std-2', 'std-3', 'std-4'].includes(p.studentId) &&
               !['Aarav Sharma', 'Diya Patel', 'Kaviya Ramanathan', 'Rohan Nair'].includes(p.studentName)
           );
-          setAttendanceRecords(cleaned);
-          if (cleaned[0]?.sessions) setScheduleMeta(cleaned[0].sessions);
-          else setScheduleMeta(generateDefault8Sessions(month));
-          return;
+          if (cleaned.length > 0) {
+            setAttendanceRecords(cleaned);
+            if (cleaned[0]?.sessions) setScheduleMeta(cleaned[0].sessions);
+            else setScheduleMeta(generateDefault8Sessions(month));
+            return;
+          }
         }
       }
     } catch {}
@@ -471,7 +520,7 @@ export const AdminAttendanceManagement: React.FC = () => {
       {/* Clean Header */}
       <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Attendance</h1>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Teacher Attendance</h1>
           <p className="text-xs text-slate-500 mt-0.5">
             Weekly 2 Classes (Tuesday &amp; Thursday, 4:00 PM – 5:00 PM IST) • 8 classes per monthly cycle
           </p>

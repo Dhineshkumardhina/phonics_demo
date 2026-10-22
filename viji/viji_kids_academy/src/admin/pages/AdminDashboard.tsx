@@ -473,9 +473,9 @@ export const AdminDashboard: React.FC = () => {
                 </div>
                 <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-slate-100">
                   <span className="text-slate-500 font-medium">{analytics.attendance.totalSessions} sessions logged</span>
-                  <Link to="/admin/attendance" className="text-brand-navy font-bold hover:underline">
-                    Mark Attendance &rarr;
-                  </Link>
+                  <span className="text-slate-500 font-semibold bg-slate-100 px-2 py-0.5 rounded text-[11px]">
+                    Educator Portal
+                  </span>
                 </div>
               </Card.Content>
             </Card>

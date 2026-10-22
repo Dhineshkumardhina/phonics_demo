@@ -7,10 +7,15 @@ export function matchesTeacherName(
   studentTeacherRaw?: string | null,
   currentTeacherNameRaw?: string | null
 ): boolean {
-  if (!studentTeacherRaw || !currentTeacherNameRaw) return false;
-  const st = studentTeacherRaw.trim().toLowerCase();
+  if (!currentTeacherNameRaw) return false;
   const tn = currentTeacherNameRaw.trim().toLowerCase();
-  if (!st || !tn) return false;
+  if (!tn) return false;
+
+  if (!studentTeacherRaw || !studentTeacherRaw.trim()) {
+    // Unassigned students default to the lead director / academy teacher
+    return tn.includes('viji') || tn.includes('director') || tn.includes('lead');
+  }
+  const st = studentTeacherRaw.trim().toLowerCase();
 
   // Exact match
   if (st === tn) return true;

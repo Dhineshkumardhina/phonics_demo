@@ -49,7 +49,6 @@ const navigationGroups: NavigationGroup[] = [
       { name: 'Students', href: '/admin/students', icon: Users },
       { name: 'Parents', href: '/admin/parents', icon: UserPlus },
       { name: 'Teachers', href: '/admin/teachers', icon: UserCheck },
-      { name: 'Attendance', href: '/admin/attendance', icon: Calendar },
     ],
   },
   {
