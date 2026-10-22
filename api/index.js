@@ -46517,7 +46517,24 @@ var init_devFallbackStore = __esm({
         ];
         this.classes = [];
         this.fees = [];
-        this.notices = [];
+        this.notices = [
+          {
+            id: "notice-welcome-01",
+            title: "Welcome to Jolly Phonics Interactive Term",
+            targetAudience: "ALL",
+            content: "All live classes for Level 1 and Level 2 are running as scheduled. Please check your timetable and ensure sound equipment is ready.",
+            date: (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
+            createdAt: (/* @__PURE__ */ new Date()).toISOString()
+          },
+          {
+            id: "notice-parent-guideline-02",
+            title: "Parent Guide: 10-Minute Daily Phonics Sound Blending",
+            targetAudience: "PARENTS",
+            content: "Parents are requested to spend 10 minutes every evening practicing digraph sounds (/sh/, /ch/, /th/) using the downloadable worksheets.",
+            date: (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
+            createdAt: (/* @__PURE__ */ new Date()).toISOString()
+          }
+        ];
         this.demoRequests = [];
         this.admissionRequests = [];
         this.masterclassRegistrations = [];
@@ -47036,7 +47053,16 @@ var init_devFallbackStore = __esm({
       getNotices(audience) {
         let list2 = [...this.notices];
         if (audience && audience !== "ALL") {
-          list2 = list2.filter((n3) => n3.targetAudience === "ALL" || n3.targetAudience === audience);
+          const audUpper = audience.toUpperCase();
+          if (audUpper === "PARENT" || audUpper === "PARENTS") {
+            list2 = list2.filter((n3) => n3.targetAudience === "ALL" || n3.targetAudience === "PARENTS" || n3.targetAudience === "STUDENTS");
+          } else if (audUpper === "STUDENT" || audUpper === "STUDENTS") {
+            list2 = list2.filter((n3) => n3.targetAudience === "ALL" || n3.targetAudience === "STUDENTS");
+          } else if (audUpper === "TEACHER" || audUpper === "TEACHERS") {
+            list2 = list2.filter((n3) => n3.targetAudience === "ALL" || n3.targetAudience === "TEACHERS");
+          } else {
+            list2 = list2.filter((n3) => n3.targetAudience === "ALL" || n3.targetAudience === audience);
+          }
         }
         return list2;
       }
@@ -47049,6 +47075,16 @@ var init_devFallbackStore = __esm({
         };
         this.notices.unshift(item);
         return item;
+      }
+      updateNotice(id, partial2) {
+        const idx = this.notices.findIndex((n3) => n3.id === id);
+        if (idx === -1) return null;
+        this.notices[idx] = {
+          ...this.notices[idx],
+          ...partial2,
+          date: partial2.date || this.notices[idx].date || (/* @__PURE__ */ new Date()).toISOString().split("T")[0]
+        };
+        return this.notices[idx];
       }
       deleteNotice(id) {
         this.notices = this.notices.filter((n3) => n3.id !== id);
@@ -142632,6 +142668,8 @@ managementRouter.get("/notices", authenticateToken, async (req, res) => {
     let whereCondition = {};
     if (req.user && req.user.role === import_client3.Role.STUDENT) {
       whereCondition = { targetAudience: { in: ["ALL", "STUDENTS"] } };
+    } else if (req.user && req.user.role === import_client3.Role.PARENT) {
+      whereCondition = { targetAudience: { in: ["ALL", "PARENTS", "STUDENTS"] } };
     } else if (req.user && req.user.role === import_client3.Role.TEACHER) {
       whereCondition = { targetAudience: { in: ["ALL", "TEACHERS"] } };
     }
@@ -142651,7 +142689,11 @@ managementRouter.get("/notices", authenticateToken, async (req, res) => {
   } catch {
     console.warn("Database query unavailable for notices, returning fallback notices");
     const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
-    res.json({ success: true, data: devFallbackStore2.getNotices() });
+    let audience = void 0;
+    if (req.user && req.user.role === import_client3.Role.STUDENT) audience = "STUDENT";
+    else if (req.user && req.user.role === import_client3.Role.PARENT) audience = "PARENT";
+    else if (req.user && req.user.role === import_client3.Role.TEACHER) audience = "TEACHER";
+    res.json({ success: true, data: devFallbackStore2.getNotices(audience) });
   }
 });
 managementRouter.post("/notices", authenticateToken, requireRole(["ADMIN", "SUPER_ADMIN", "TEACHER"]), async (req, res) => {
@@ -142689,6 +142731,49 @@ managementRouter.post("/notices", authenticateToken, requireRole(["ADMIN", "SUPE
       targetAudience: targetAudience || "ALL"
     });
     res.status(201).json({ success: true, data: newNotice });
+  }
+});
+managementRouter.put("/notices/:id", authenticateToken, requireRole(["ADMIN", "SUPER_ADMIN", "TEACHER"]), async (req, res) => {
+  try {
+    const id = req.params.id;
+    const { title, content, targetAudience } = req.body;
+    if (!title || !content) {
+      res.status(400).json({ success: false, message: "Notice title and content are required" });
+      return;
+    }
+    const updated = await prisma.notice.update({
+      where: { id },
+      data: {
+        title,
+        content,
+        ...targetAudience ? { targetAudience } : {}
+      }
+    });
+    res.json({
+      success: true,
+      data: {
+        id: updated.id,
+        title: updated.title,
+        targetAudience: updated.targetAudience,
+        content: updated.content,
+        date: updated.date
+      },
+      message: "Notice updated successfully"
+    });
+  } catch {
+    console.warn("Database query unavailable for updating notice, updating in fallback store");
+    const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
+    const { title, content, targetAudience } = req.body;
+    const updated = devFallbackStore2.updateNotice(req.params.id, {
+      title,
+      content,
+      targetAudience: targetAudience || "ALL"
+    });
+    if (!updated) {
+      res.status(404).json({ success: false, message: "Notice not found" });
+      return;
+    }
+    res.json({ success: true, data: updated, message: "Notice updated successfully" });
   }
 });
 managementRouter.delete("/notices/:id", authenticateToken, requireRole(["ADMIN", "SUPER_ADMIN"]), async (req, res) => {

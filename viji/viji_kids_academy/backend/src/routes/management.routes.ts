@@ -1010,6 +1010,8 @@ managementRouter.get('/notices', authenticateToken, async (req: AuthenticatedReq
 
     if (req.user && req.user.role === Role.STUDENT) {
       whereCondition = { targetAudience: { in: ['ALL', 'STUDENTS'] } };
+    } else if (req.user && req.user.role === Role.PARENT) {
+      whereCondition = { targetAudience: { in: ['ALL', 'PARENTS', 'STUDENTS'] } };
     } else if (req.user && req.user.role === Role.TEACHER) {
       whereCondition = { targetAudience: { in: ['ALL', 'TEACHERS'] } };
     }
@@ -1032,7 +1034,12 @@ managementRouter.get('/notices', authenticateToken, async (req: AuthenticatedReq
   } catch {
     console.warn('Database query unavailable for notices, returning fallback notices');
     const { devFallbackStore } = await import('../utils/devFallbackStore');
-    res.json({ success: true, data: devFallbackStore.getNotices() });
+    let audience: string | undefined = undefined;
+    if (req.user && req.user.role === Role.STUDENT) audience = 'STUDENT';
+    else if (req.user && req.user.role === Role.PARENT) audience = 'PARENT';
+    else if (req.user && req.user.role === Role.TEACHER) audience = 'TEACHER';
+
+    res.json({ success: true, data: devFallbackStore.getNotices(audience) });
   }
 });
 
@@ -1074,6 +1081,55 @@ managementRouter.post('/notices', authenticateToken, requireRole(['ADMIN', 'SUPE
       targetAudience: targetAudience || 'ALL'
     });
     res.status(201).json({ success: true, data: newNotice });
+  }
+});
+
+// PUT /api/notices/:id (Admin, Super Admin & Teacher)
+managementRouter.put('/notices/:id', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN', 'TEACHER']), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const { title, content, targetAudience } = req.body;
+    if (!title || !content) {
+      res.status(400).json({ success: false, message: 'Notice title and content are required' });
+      return;
+    }
+
+    const updated = await (prisma as any).notice.update({
+      where: { id },
+      data: {
+        title,
+        content,
+        ...(targetAudience ? { targetAudience } : {})
+      }
+    });
+
+    res.json({
+      success: true,
+      data: {
+        id: updated.id,
+        title: updated.title,
+        targetAudience: updated.targetAudience,
+        content: updated.content,
+        date: updated.date
+      },
+      message: 'Notice updated successfully'
+    });
+  } catch {
+    console.warn('Database query unavailable for updating notice, updating in fallback store');
+    const { devFallbackStore } = await import('../utils/devFallbackStore');
+    const { title, content, targetAudience } = req.body;
+    const updated = devFallbackStore.updateNotice(req.params.id as string, {
+      title,
+      content,
+      targetAudience: targetAudience || 'ALL'
+    });
+
+    if (!updated) {
+      res.status(404).json({ success: false, message: 'Notice not found' });
+      return;
+    }
+
+    res.json({ success: true, data: updated, message: 'Notice updated successfully' });
   }
 });
 

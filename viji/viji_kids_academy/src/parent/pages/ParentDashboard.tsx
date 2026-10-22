@@ -16,8 +16,10 @@ import {
   CreditCard,
   Calendar,
   Check,
-  UserCheck
+  UserCheck,
+  Bell
 } from 'lucide-react';
+import { getMemoryToken } from '../../api/client';
 
 export const ParentDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -31,6 +33,7 @@ export const ParentDashboard: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [joiningClassId, setJoiningClassId] = useState<string | null>(null);
   const [payments, setPayments] = useState<ParentPaymentItem[]>([]);
+  const [notices, setNotices] = useState<any[]>([]);
 
   useEffect(() => {
     if (!activeChild?.id) {
@@ -70,6 +73,24 @@ export const ParentDashboard: React.FC = () => {
     };
 
     fetchDashboard();
+
+    // Fetch Academy Notices for Parent
+    const token = getMemoryToken();
+    fetch('/api/notices', {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      }
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data)) {
+          setNotices(json.data);
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
@@ -382,7 +403,49 @@ export const ParentDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* 5. TWO COLUMN SECTION: TEACHER FEEDBACK & RECENT ATTENDANCE */}
+      {/* 5. ACADEMY ANNOUNCEMENTS & NOTICE BOARD */}
+      {notices.length > 0 && (
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center">
+                <Bell className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-base font-black text-slate-900">Academy Announcements & Notice Board</h3>
+                <p className="text-[11px] text-slate-500">Official updates from Teacher Viji & Academy Administration</p>
+              </div>
+            </div>
+            <Link
+              to="/parent/notices"
+              className="text-xs font-bold text-purple-700 hover:text-purple-900 hover:underline flex items-center gap-1"
+            >
+              <span>View Notice Board</span>
+              <span>→</span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {notices.slice(0, 2).map((notice) => (
+              <div
+                key={notice.id}
+                className="p-4 rounded-xl border border-purple-100/80 bg-purple-50/30 space-y-2 hover:bg-purple-50/50 transition-colors"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 px-2 py-0.5 rounded-md">
+                    {notice.targetAudience === 'ALL' ? 'Academy Wide' : 'Parent Notice'}
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono">{notice.date || 'Active'}</span>
+                </div>
+                <h4 className="text-sm font-bold text-slate-900">{notice.title}</h4>
+                <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">{notice.content}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 6. TWO COLUMN SECTION: TEACHER FEEDBACK & RECENT ATTENDANCE */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left: Teacher's Latest Notes & Homework */}
         <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">

@@ -107,7 +107,7 @@ export interface FallbackFee {
 export interface FallbackNotice {
   id: string;
   title: string;
-  targetAudience: 'ALL' | 'STUDENTS' | 'TEACHERS';
+  targetAudience: 'ALL' | 'STUDENTS' | 'PARENTS' | 'TEACHERS';
   content: string;
   date: string;
   createdAt: string;
@@ -292,7 +292,24 @@ class DevFallbackStore {
     ];
     this.classes = [];
     this.fees = [];
-    this.notices = [];
+    this.notices = [
+      {
+        id: 'notice-welcome-01',
+        title: 'Welcome to Jolly Phonics Interactive Term',
+        targetAudience: 'ALL',
+        content: 'All live classes for Level 1 and Level 2 are running as scheduled. Please check your timetable and ensure sound equipment is ready.',
+        date: new Date().toISOString().split('T')[0],
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'notice-parent-guideline-02',
+        title: 'Parent Guide: 10-Minute Daily Phonics Sound Blending',
+        targetAudience: 'PARENTS',
+        content: 'Parents are requested to spend 10 minutes every evening practicing digraph sounds (/sh/, /ch/, /th/) using the downloadable worksheets.',
+        date: new Date().toISOString().split('T')[0],
+        createdAt: new Date().toISOString(),
+      }
+    ];
     this.demoRequests = [];
     this.admissionRequests = [];
     this.masterclassRegistrations = [];
@@ -894,7 +911,16 @@ class DevFallbackStore {
   getNotices(audience?: string) {
     let list = [...this.notices];
     if (audience && audience !== 'ALL') {
-      list = list.filter((n) => n.targetAudience === 'ALL' || n.targetAudience === audience);
+      const audUpper = audience.toUpperCase();
+      if (audUpper === 'PARENT' || audUpper === 'PARENTS') {
+        list = list.filter((n) => n.targetAudience === 'ALL' || n.targetAudience === 'PARENTS' || n.targetAudience === 'STUDENTS');
+      } else if (audUpper === 'STUDENT' || audUpper === 'STUDENTS') {
+        list = list.filter((n) => n.targetAudience === 'ALL' || n.targetAudience === 'STUDENTS');
+      } else if (audUpper === 'TEACHER' || audUpper === 'TEACHERS') {
+        list = list.filter((n) => n.targetAudience === 'ALL' || n.targetAudience === 'TEACHERS');
+      } else {
+        list = list.filter((n) => n.targetAudience === 'ALL' || n.targetAudience === audience);
+      }
     }
     return list;
   }
@@ -907,6 +933,16 @@ class DevFallbackStore {
     };
     this.notices.unshift(item);
     return item;
+  }
+  updateNotice(id: string, partial: Partial<Omit<FallbackNotice, 'id' | 'createdAt'>>) {
+    const idx = this.notices.findIndex((n) => n.id === id);
+    if (idx === -1) return null;
+    this.notices[idx] = {
+      ...this.notices[idx],
+      ...partial,
+      date: partial.date || this.notices[idx].date || new Date().toISOString().split('T')[0],
+    };
+    return this.notices[idx];
   }
   deleteNotice(id: string) {
     this.notices = this.notices.filter((n) => n.id !== id);

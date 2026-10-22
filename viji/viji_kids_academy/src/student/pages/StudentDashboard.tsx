@@ -6,9 +6,11 @@ import {
   Video,
   BookOpen,
   Globe,
-  ArrowRight
+  ArrowRight,
+  Bell
 } from 'lucide-react';
 import { useAuth } from '../../app/providers';
+import { getMemoryToken } from '../../api/client';
 import type { LiveClass } from '../../services/liveClassService';
 import {
   fetchLiveClasses,
@@ -24,6 +26,7 @@ export const StudentDashboard: React.FC = () => {
   const [classes, setClasses] = useState<LiveClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [joiningId, setJoiningId] = useState<string | null>(null);
+  const [notices, setNotices] = useState<any[]>([]);
 
   const userTimezone = getUserTimezone();
   const isParent = user?.role === 'PARENT';
@@ -33,6 +36,20 @@ export const StudentDashboard: React.FC = () => {
       .then(setClasses)
       .catch((err) => console.error('Error fetching live classes:', err))
       .finally(() => setLoading(false));
+
+    const token = getMemoryToken();
+    fetch('/api/notices', {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      }
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data)) setNotices(json.data);
+      })
+      .catch(() => {});
   }, []);
 
   const activeClass = classes[0];
@@ -100,6 +117,34 @@ export const StudentDashboard: React.FC = () => {
         <div className="absolute top-0 right-0 w-64 h-64 bg-brand-blue rounded-full opacity-50 blur-3xl transform translate-x-1/3 -translate-y-1/3"></div>
         <div className="absolute bottom-0 right-1/4 w-32 h-32 bg-brand-yellow rounded-full opacity-30 blur-2xl transform translate-y-1/2"></div>
       </div>
+
+      {/* Latest Academy Notice Alert */}
+      {notices.length > 0 && (
+        <div className="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-amber-50/50 via-white to-amber-50/30">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-brand-yellow/30 text-brand-navy flex items-center justify-center shrink-0">
+              <Bell className="w-5 h-5 text-brand-navy" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 mb-0.5">
+                <span className="text-[10px] font-black uppercase tracking-wider bg-brand-yellow/40 text-brand-navy px-2 py-0.5 rounded-md">
+                  Announcement
+                </span>
+                <span className="text-[11px] text-slate-400 font-mono">{notices[0].date || 'Recent'}</span>
+              </div>
+              <h4 className="text-sm font-extrabold text-slate-900">{notices[0].title}</h4>
+              <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">{notices[0].content}</p>
+            </div>
+          </div>
+          <Link
+            to="/student/notices"
+            className="text-xs font-bold text-brand-navy hover:text-brand-blue bg-white hover:bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs shrink-0 transition-colors flex items-center gap-1"
+          >
+            <span>Notice Board</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Today's / Upcoming Schedule */}

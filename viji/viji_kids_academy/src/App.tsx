@@ -54,6 +54,7 @@ const ParentAttendance = lazy(() => import('./parent/pages/ParentAttendance').th
 const ParentAssignments = lazy(() => import('./parent/pages/ParentAssignments').then(m => ({ default: m.ParentAssignments })));
 const ParentPayments = lazy(() => import('./parent/pages/ParentPayments').then(m => ({ default: m.ParentPayments })));
 const ParentNotifications = lazy(() => import('./parent/pages/ParentNotifications').then(m => ({ default: m.ParentNotifications })));
+const ParentNotices = lazy(() => import('./parent/pages/ParentNotices').then(m => ({ default: m.ParentNotices })));
 
 // Student Portal
 const StudentLayout = lazy(() => import('./student/layouts/StudentLayout').then(m => ({ default: m.StudentLayout })));
@@ -343,6 +344,9 @@ function App() {
               <Route path="assignments" element={<ParentAssignments />} />
               <Route path="payments" element={<ParentPayments />} />
               <Route path="invoices" element={<Navigate to="/parent/payments" replace />} />
+              <Route path="notices" element={<ParentNotices />} />
+              <Route path="notice-board" element={<Navigate to="/parent/notices" replace />} />
+              <Route path="announcements" element={<Navigate to="/parent/notices" replace />} />
               <Route path="notifications" element={<ParentNotifications />} />
               <Route path="*" element={<PortalPlaceholder />} />
             </Route>

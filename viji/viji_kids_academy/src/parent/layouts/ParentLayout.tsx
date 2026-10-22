@@ -10,7 +10,8 @@ import {
   Menu,
   X,
   GraduationCap,
-  MessageCircle
+  MessageCircle,
+  Bell
 } from 'lucide-react';
 import { useAuth } from '../../app/providers';
 import { ParentProvider, useParent } from '../context/ParentContext';
@@ -19,6 +20,7 @@ import { NotificationDropdown } from '../../components/notifications/Notificatio
 
 const parentNavigation = [
   { name: 'Dashboard', href: '/parent/dashboard', icon: LayoutDashboard },
+  { name: 'Notice Board', href: '/parent/notices', icon: Bell },
   { name: 'Live Classes', href: '/parent/live-classes', icon: Video },
   { name: 'Homework & Practice', href: '/parent/assignments', icon: FileText },
   { name: 'Attendance', href: '/parent/attendance', icon: Calendar },
