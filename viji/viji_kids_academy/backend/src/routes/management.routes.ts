@@ -745,12 +745,18 @@ managementRouter.get('/teachers', authenticateToken, async (req: AuthenticatedRe
       };
     });
 
-    if (data.length > 0) {
-      res.json({ success: true, data });
-      return;
+    // Merge any devFallbackStore teachers not in Prisma database, excluding deleted ones
+    const existingIds = new Set(data.map(t => t.id));
+    const existingEmails = new Set(data.map(t => t.email.toLowerCase()));
+    const fbTeachers = devFallbackStore.getTeachers();
+
+    for (const fb of fbTeachers) {
+      if (!existingIds.has(fb.id) && !existingEmails.has(fb.email.toLowerCase())) {
+        data.push(fb as any);
+      }
     }
 
-    res.json({ success: true, data: devFallbackStore.getTeachers() });
+    res.json({ success: true, data });
   } catch {
     console.warn('Database query unavailable for teachers, returning fallback teachers');
     const { devFallbackStore } = await import('../utils/devFallbackStore');
@@ -803,6 +809,8 @@ managementRouter.post('/teachers', authenticateToken, requireRole(['ADMIN', 'SUP
 
         const { devFallbackStore } = await import('../utils/devFallbackStore');
         devFallbackStore.addTeacher({
+          id: updated.teacher?.id || updated.id,
+          userId: updated.id,
           name: cleanName,
           email: cleanEmail,
           password: rawPass,
@@ -859,6 +867,8 @@ managementRouter.post('/teachers', authenticateToken, requireRole(['ADMIN', 'SUP
     // Also mirror to dev fallback store for zero-latency lookups
     const { devFallbackStore } = await import('../utils/devFallbackStore');
     devFallbackStore.addTeacher({
+      id: newUser.teacher!.id,
+      userId: newUser.id,
       name: cleanName,
       email: cleanEmail,
       password: rawPass,
@@ -909,43 +919,76 @@ managementRouter.post('/teachers', authenticateToken, requireRole(['ADMIN', 'SUP
   }
 });
 
-// DELETE /api/teachers/:id (Admin)
-managementRouter.delete('/teachers/:id', authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+// DELETE /api/teachers/:id & /api/admin/teachers/:id (Admin & Super Admin)
+managementRouter.delete(['/teachers/:id', '/admin/teachers/:id'], authenticateToken, requireRole(['ADMIN', 'SUPER_ADMIN']), async (req: Request, res: Response): Promise<void> => {
+  const id = req.params.id as string;
+  const { devFallbackStore } = await import('../utils/devFallbackStore');
+
+  let dbDeleted = false;
+  let teacherName = '';
+
   try {
-    const id = req.params.id as string;
-    const teacher = await prisma.teacher.findUnique({
-      where: { id },
+    const teacher = await prisma.teacher.findFirst({
+      where: {
+        OR: [
+          { id },
+          { userId: id }
+        ]
+      },
       include: { user: true }
     });
 
-    if (!teacher) {
-      res.status(404).json({ success: false, message: 'Teacher not found' });
-      return;
+    if (teacher) {
+      teacherName = teacher.user?.name || '';
+
+      // Unbind live classes and courses
+      await prisma.liveClass.updateMany({
+        where: { OR: [{ teacherId: teacher.id }, { teacherId: id }] },
+        data: { teacherId: null }
+      }).catch(console.error);
+
+      await prisma.course.updateMany({
+        where: { OR: [{ teacherId: teacher.id }, { teacherId: id }] },
+        data: { teacherId: null }
+      }).catch(console.error);
+
+      // Delete teacher profile record
+      await prisma.teacher.delete({ where: { id: teacher.id } });
+
+      // If user account is dedicated to teacher, delete user account
+      if (teacher.user && teacher.user.role === 'TEACHER') {
+        await prisma.user.delete({ where: { id: teacher.userId } }).catch(console.error);
+      }
+
+      dbDeleted = true;
+
+      // Clean up fallback store mirror
+      devFallbackStore.deleteTeacher(teacher.id);
+      if (teacher.userId) devFallbackStore.deleteTeacher(teacher.userId);
+      if (teacher.user?.email) devFallbackStore.deleteTeacher(teacher.user.email);
     }
-
-    // Unbind live classes and courses
-    await prisma.liveClass.updateMany({
-      where: { teacherId: id },
-      data: { teacherId: null }
-    });
-    await prisma.course.updateMany({
-      where: { teacherId: id },
-      data: { teacherId: null }
-    });
-
-    await prisma.teacher.delete({ where: { id } });
-
-    if (teacher.user && teacher.user.role === 'TEACHER') {
-      await prisma.user.delete({ where: { id: teacher.userId } });
-    }
-
-    res.json({ success: true, message: 'Teacher removed successfully' });
-  } catch {
-    console.warn('Database query unavailable for deleting teacher, removing from fallback store');
-    const { devFallbackStore } = await import('../utils/devFallbackStore');
-    devFallbackStore.deleteTeacher(req.params.id as string);
-    res.json({ success: true, message: 'Teacher removed successfully' });
+  } catch (err) {
+    console.warn('Database error while attempting to delete teacher:', err);
   }
+
+  // Also remove from fallback store (handles fallback-only teachers like teacher-viji-01)
+  const fbDeleted = devFallbackStore.deleteTeacher(id);
+
+  if (dbDeleted || fbDeleted) {
+    AuditService.record({
+      action: 'TEACHER_DELETED',
+      entityType: 'TEACHER',
+      entityId: id,
+      actorUserId: (req as any).user?.id,
+      metadata: { teacherId: id, teacherName },
+      req: req as any
+    }).catch(console.error);
+
+    res.json({ success: true, message: 'Teacher removed successfully' });
+    return;
+  }
+
+  res.status(404).json({ success: false, message: 'Teacher not found' });
 });
 
 // ==========================================

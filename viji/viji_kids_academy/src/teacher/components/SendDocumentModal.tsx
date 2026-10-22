@@ -36,7 +36,7 @@ interface SendDocumentModalProps {
   target?: SendDocumentTarget | null;
   isOpen?: boolean;
   onClose: () => void;
-  onSuccess: (dist: any) => void;
+  onSuccess?: (dist: any) => void;
 }
 
 export const SendDocumentModal: React.FC<SendDocumentModalProps> = ({
@@ -170,7 +170,7 @@ export const SendDocumentModal: React.FC<SendDocumentModalProps> = ({
         throw new Error(json.message || 'Failed to distribute document');
       }
 
-      onSuccess(json.data);
+      onSuccess?.(json.data);
       onClose();
     } catch (err: any) {
       setErrorMsg(err.message || 'An error occurred while distributing document');

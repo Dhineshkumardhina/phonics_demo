@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card } from '../../components/ui/Card';
-import { Users, BookOpen, Clock, CheckCircle2, Video, Plus, Calendar, FileText, Send, Lock, Eye } from 'lucide-react';
+import { Users, BookOpen, Clock, CheckCircle2, Video, Plus, Calendar, Send, Lock, Eye } from 'lucide-react';
 import { getMemoryToken } from '../../api/client';
 import { Link } from 'react-router-dom';
 import {

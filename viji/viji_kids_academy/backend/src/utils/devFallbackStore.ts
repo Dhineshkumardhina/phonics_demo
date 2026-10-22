@@ -273,6 +273,7 @@ export interface FallbackDocumentDistribution {
 class DevFallbackStore {
   private students: FallbackStudent[] = [];
   private teachers: FallbackTeacher[] = [];
+  private deletedTeacherIds: Set<string> = new Set();
   private classes: FallbackLiveClass[] = [];
   private fees: FallbackFee[] = [];
   private notices: FallbackNotice[] = [];
@@ -791,36 +792,95 @@ class DevFallbackStore {
     return null;
   }
 
-  deleteTeacher(id: string) {
-    this.teachers = this.teachers.filter((t) => t.id !== id);
+  findTeacher(id: string): FallbackTeacher | null {
+    if (!id) return null;
+    const clean = id.trim().toLowerCase();
+    return (
+      this.teachers.find(
+        (t) =>
+          t.id === id ||
+          t.userId === id ||
+          (t.email && t.email.toLowerCase() === clean) ||
+          (t.name && t.name.toLowerCase() === clean)
+      ) || null
+    );
+  }
+
+  deleteTeacher(id: string): boolean {
+    if (!id) return false;
+    const clean = id.trim().toLowerCase();
+    const prevCount = this.teachers.length;
+    const toRemove = this.teachers.filter(
+      (t) =>
+        t.id === id ||
+        (t.userId && t.userId === id) ||
+        (t.email && t.email.toLowerCase() === clean) ||
+        (t.name && t.name.toLowerCase() === clean)
+    );
+
+    this.teachers = this.teachers.filter(
+      (t) =>
+        t.id !== id &&
+        (!t.userId || t.userId !== id) &&
+        (!t.email || t.email.toLowerCase() !== clean) &&
+        (!t.name || t.name.toLowerCase() !== clean)
+    );
+
+    if (!this.deletedTeacherIds) {
+      this.deletedTeacherIds = new Set<string>();
+    }
+    this.deletedTeacherIds.add(id);
+    toRemove.forEach((t) => {
+      this.deletedTeacherIds.add(t.id);
+      if (t.userId) this.deletedTeacherIds.add(t.userId);
+      if (t.email) this.deletedTeacherIds.add(t.email.toLowerCase());
+    });
+
+    if (this.classes) {
+      this.classes.forEach((c) => {
+        if (
+          c.teacher &&
+          (c.teacher.id === id ||
+            (c as any).teacherId === id ||
+            toRemove.some((r) => r.id === c.teacher?.id || r.name === c.teacher?.name))
+        ) {
+          c.teacher = undefined;
+        }
+      });
+    }
+
+    return this.teachers.length < prevCount || toRemove.length > 0;
   }
 
   getTeachers() {
-    return this.teachers.map((t) => {
-      const teacherName = (t.name || '').trim().toLowerCase();
-      const assigned = this.students.filter((s) => {
-        const st = (s.teacherAssigned || '').trim().toLowerCase();
-        return (
-          st === teacherName ||
-          st.includes(teacherName) ||
-          teacherName.includes(st) ||
-          (teacherName.includes('viji') && st.includes('viji'))
-        );
+    return this.teachers
+      .filter((t) => !this.deletedTeacherIds.has(t.id) && (!t.userId || !this.deletedTeacherIds.has(t.userId)))
+      .map((t) => {
+        const teacherName = (t.name || '').trim().toLowerCase();
+        const assigned = this.students.filter((s) => {
+          const st = (s.teacherAssigned || '').trim().toLowerCase();
+          return (
+            st === teacherName ||
+            st.includes(teacherName) ||
+            teacherName.includes(st) ||
+            (teacherName.includes('viji') && st.includes('viji'))
+          );
+        });
+        return {
+          ...t,
+          activeStudents: assigned.length,
+          assignedStudents: assigned.map((s) => ({
+            id: s.id,
+            name: s.name,
+            studentId: s.studentId,
+            level: s.level,
+            phone: s.phone,
+            parentName: s.parentName
+          }))
+        };
       });
-      return {
-        ...t,
-        activeStudents: assigned.length,
-        assignedStudents: assigned.map((s) => ({
-          id: s.id,
-          name: s.name,
-          studentId: s.studentId,
-          level: s.level,
-          phone: s.phone,
-          parentName: s.parentName
-        }))
-      };
-    });
   }
+
   addTeacher(teacher: Omit<FallbackTeacher, 'id' | 'createdAt'> & { id?: string; createdAt?: string }) {
     const item: FallbackTeacher = {
       ...teacher,
@@ -828,6 +888,13 @@ class DevFallbackStore {
       userId: teacher.userId || `user-teacher-${Date.now()}`,
       createdAt: teacher.createdAt || new Date().toISOString(),
     };
+
+    if (this.deletedTeacherIds) {
+      this.deletedTeacherIds.delete(item.id);
+      if (item.userId) this.deletedTeacherIds.delete(item.userId);
+      if (item.email) this.deletedTeacherIds.delete(item.email.toLowerCase());
+    }
+
     const existingIdx = this.teachers.findIndex(t => t.email.toLowerCase() === item.email.toLowerCase());
     if (existingIdx !== -1) {
       this.teachers[existingIdx] = { ...this.teachers[existingIdx], ...item };

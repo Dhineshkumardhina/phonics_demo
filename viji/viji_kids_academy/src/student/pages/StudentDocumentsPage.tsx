@@ -1,13 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  FileText,
   Search,
   Eye,
   Lock,
-  Calendar,
-  User,
   BookOpen,
-  CheckCircle2,
   FolderOpen,
   MessageSquare,
   RefreshCw,

@@ -147,7 +147,7 @@ export const AdminTeachersManagement: React.FC = () => {
     }
     try {
       const token = getAuthToken();
-      const res = await fetch(`/api/teachers/${id}`, {
+      const res = await fetch(`/api/teachers/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         credentials: 'include',
         headers: {
@@ -155,15 +155,18 @@ export const AdminTeachersManagement: React.FC = () => {
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         }
       });
-      if (res.ok) {
-        setTeachers((prev) => prev.filter((t) => t.id !== id));
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success !== false) {
+        setTeachers((prev) => prev.filter((t) => t.id !== id && (t as any).userId !== id));
+        setSuccessBanner(`Teacher "${teacherName}" was removed successfully.`);
+        setTimeout(() => setSuccessBanner(null), 5000);
+        await fetchData();
       } else {
-        const err = await res.json();
-        alert(err.message || 'Failed to remove teacher');
+        alert(json?.message || 'Failed to remove teacher');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error removing teacher:', err);
-      alert('Error connecting to server to remove teacher.');
+      alert(err?.message || 'Error connecting to server to remove teacher.');
     }
   };
 

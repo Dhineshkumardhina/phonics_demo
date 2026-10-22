@@ -1645,7 +1645,7 @@ fileRouter.post(
  */
 fileRouter.get('/image/:key', async (req: Request, res: Response): Promise<void> => {
   try {
-    const key = req.params.key;
+    const key = req.params.key as string;
     const { stream, contentType } = await StorageService.getFileStream(key);
     res.setHeader('Content-Type', contentType || 'image/jpeg');
     res.setHeader('Cache-Control', 'public, max-age=86400');

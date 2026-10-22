@@ -4,8 +4,8 @@ import { Button } from '../../components/ui/Button';
 import { 
   Shield, Search, Filter, RefreshCw, AlertCircle, 
   Calendar, CheckCircle2, AlertTriangle, Eye, X, 
-  Clock, User, Laptop, Database, Lock, ChevronLeft, ChevronRight,
-  ShieldAlert, ShieldCheck, Trash2
+  Clock, User, Laptop, Database, ChevronLeft, ChevronRight,
+  ShieldAlert, Trash2
 } from 'lucide-react';
 import { useAuth } from '../../app/providers';
 import { AuditService } from '../../services/auditService';

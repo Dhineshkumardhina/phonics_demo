@@ -6,6 +6,7 @@ import * as z from 'zod';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { UserCheck, UserPlus } from 'lucide-react';
+import { useAuth } from '../../app/providers';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
