@@ -93,6 +93,42 @@ export function isLiveGatewayProviderConfigured(): boolean {
 
 /**
 /**
+ * Helper to update catalog item pricing in-memory
+ */
+export function updateCatalogItem(id: string, updates: { price?: number; title?: string }) {
+  const note = ACADEMY_PAYMENT_CONFIG.catalog.notes.find(n => n.id === id);
+  if (note) {
+    if (updates.price !== undefined) {
+      note.amount = updates.price;
+      note.feeLabel = updates.price > 0 ? `₹${updates.price} One-time` : 'FREE';
+    }
+    if (updates.title) {
+      note.title = updates.title;
+    }
+  }
+  const course = ACADEMY_PAYMENT_CONFIG.catalog.courses.find(c => c.id === id || (c as any).code === id);
+  if (course) {
+    if (updates.price !== undefined) {
+      course.amount = updates.price;
+      course.feeLabel = updates.price > 0 ? `From ₹${updates.price.toLocaleString()} / mo` : 'FREE';
+    }
+    if (updates.title) {
+      course.title = updates.title;
+    }
+  }
+  const product = (ACADEMY_PAYMENT_CONFIG.catalog.products || []).find((p: any) => p.id === id);
+  if (product) {
+    if (updates.price !== undefined) {
+      (product as any).amount = updates.price;
+      (product as any).feeLabel = updates.price > 0 ? `₹${updates.price} One-time` : 'FREE';
+    }
+    if (updates.title) {
+      (product as any).title = updates.title;
+    }
+  }
+}
+
+/**
  * Helper to compute backend verified fee for an item, strictly derived from trusted server-side records
  */
 export function resolveItemFee(
@@ -101,22 +137,22 @@ export function resolveItemFee(
   cartItemsOrAmount?: any,
   customTitle?: string
 ): { title: string; amount: number; valid: boolean } {
+  // 1. Check uploaded learning materials from dev store first (has live in-memory updates)
+  const uploaded = devFallbackStore.getUploadedFiles().find(f => f.id === itemId);
+  if (uploaded) {
+    return { title: uploaded.originalName, amount: Number(uploaded.price) || 0, valid: true };
+  }
+
   const allItems = [
     ...ACADEMY_PAYMENT_CONFIG.catalog.courses,
     ...ACADEMY_PAYMENT_CONFIG.catalog.notes,
     ...(ACADEMY_PAYMENT_CONFIG.catalog.products || [])
   ];
 
-  // 1. Check known catalog items (courses, notes, products)
+  // 2. Check known catalog items (courses, notes, products)
   const found = allItems.find(i => i.id === itemId);
   if (found) {
     return { title: found.title, amount: found.amount, valid: true };
-  }
-
-  // 2. Check uploaded learning materials from dev store
-  const uploaded = devFallbackStore.getUploadedFiles().find(f => f.id === itemId);
-  if (uploaded) {
-    return { title: uploaded.originalName, amount: Number(uploaded.price) || 0, valid: true };
   }
 
   // 3. Cart Order verification: calculate strictly from server catalog for each item in cart
@@ -125,15 +161,15 @@ export function resolveItemFee(
     const titles: string[] = [];
     for (const item of cartItemsOrAmount) {
       if (!item || !item.id) return { title: 'Invalid Cart Item', amount: 0, valid: false };
-      const catalogItem = allItems.find(i => i.id === item.id) ||
-                          devFallbackStore.getUploadedFiles().find(f => f.id === item.id);
+      const catalogItem = devFallbackStore.getUploadedFiles().find(f => f.id === item.id) ||
+                          allItems.find(i => i.id === item.id);
       if (!catalogItem) {
         return { title: 'Unrecognized Item in Cart', amount: 0, valid: false };
       }
-      const itemPrice = 'amount' in catalogItem ? catalogItem.amount : (Number((catalogItem as any).price) || 0);
+      const itemPrice = 'price' in catalogItem ? (Number(catalogItem.price) || 0) : (Number((catalogItem as any).amount) || 0);
       const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
       total += itemPrice * qty;
-      const itemName = 'originalName' in catalogItem ? catalogItem.originalName : catalogItem.title;
+      const itemName = 'originalName' in catalogItem ? catalogItem.originalName : (catalogItem as any).title;
       titles.push(`${itemName} x${qty}`);
     }
     return {
@@ -156,38 +192,81 @@ export async function resolveItemFeeAsync(
   cartItemsOrAmount?: any,
   customTitle?: string
 ): Promise<{ title: string; amount: number; valid: boolean; currency: string }> {
-  const sync = resolveItemFee(itemId, itemType, cartItemsOrAmount, customTitle);
-  if (sync.valid) {
-    return { ...sync, currency: 'INR' };
+  // 1. Cart Order verification: calculate strictly from server database & live catalog for each item in cart
+  if (itemId === 'cart-order' && Array.isArray(cartItemsOrAmount) && cartItemsOrAmount.length > 0) {
+    let total = 0;
+    const titles: string[] = [];
+    for (const item of cartItemsOrAmount) {
+      if (!item || !item.id) return { title: 'Invalid Cart Item', amount: 0, valid: false, currency: 'INR' };
+      const single = await resolveItemFeeAsync(item.id, item.itemType, undefined, item.title);
+      if (!single.valid) {
+        return { title: 'Unrecognized Item in Cart', amount: 0, valid: false, currency: 'INR' };
+      }
+      const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
+      total += single.amount * qty;
+      titles.push(`${single.title} x${qty}`);
+    }
+    return {
+      title: customTitle || titles.join(', ').slice(0, 80) || 'Cart Order',
+      amount: total,
+      valid: total > 0,
+      currency: 'INR',
+    };
   }
+
+  // 2. Authoritative Database Lookup (UploadedFile or Course)
   if (isDbConnected()) {
     try {
-      if (itemType === 'COURSE') {
-        const course = await prisma.course.findFirst({
-          where: { OR: [{ id: itemId }, { code: itemId }, { slug: itemId }] },
-          select: { title: true, fee: true, currency: true }
-        });
-        if (course) {
-          return { title: course.title, amount: Number(course.fee), valid: true, currency: course.currency || 'INR' };
-        }
-      }
+      // Check UploadedFile in database first (allows admin price updates to take immediate effect)
       const file = await prisma.uploadedFile.findUnique({
         where: { id: itemId },
         select: { originalName: true, price: true }
       });
       if (file) {
-        return { title: file.originalName, amount: Number(file.price) || 0, valid: true, currency: 'INR' };
+        const amount = Number(file.price) || 0;
+        return { title: file.originalName, amount, valid: true, currency: 'INR' };
       }
-    } catch {}
+
+      // Check Course in database
+      const course = await prisma.course.findFirst({
+        where: { OR: [{ id: itemId }, { code: itemId }, { slug: itemId }] },
+        select: { title: true, fee: true, currency: true }
+      });
+      if (course) {
+        return { title: course.title, amount: Number(course.fee) || 0, valid: true, currency: course.currency || 'INR' };
+      }
+    } catch (dbErr) {
+      console.warn('Database fee resolution error, falling back to memory store:', dbErr);
+    }
   }
-  if (itemId === 'res-uploaded-study-note-doc') {
-    return { title: 'Phonics Study Notes & Learning Exercises', amount: 99, valid: true, currency: 'INR' };
+
+  // 3. In-memory / Fallback Store Lookup
+  const uploaded = devFallbackStore.getUploadedFiles().find(f => f.id === itemId);
+  if (uploaded) {
+    return { title: uploaded.originalName, amount: Number(uploaded.price) || 0, valid: true, currency: 'INR' };
   }
+
+  // 4. Hardcoded ACADEMY_PAYMENT_CONFIG Catalog
+  const allItems = [
+    ...ACADEMY_PAYMENT_CONFIG.catalog.courses,
+    ...ACADEMY_PAYMENT_CONFIG.catalog.notes,
+    ...(ACADEMY_PAYMENT_CONFIG.catalog.products || [])
+  ];
+  const found = allItems.find(i => i.id === itemId);
+  if (found) {
+    return { title: found.title, amount: found.amount, valid: true, currency: 'INR' };
+  }
+
+  // 5. Dynamic fallback for documents with customTitle
   if ((itemId.startsWith('res-') || itemType === 'DOCUMENT' || itemType === 'NOTE') && customTitle) {
     const fallbackPrice = typeof cartItemsOrAmount === 'number' && cartItemsOrAmount > 0 ? cartItemsOrAmount : 99;
     return { title: customTitle, amount: fallbackPrice, valid: true, currency: 'INR' };
   }
-  return { ...sync, currency: 'INR' };
+  if (itemId === 'res-uploaded-study-note-doc') {
+    return { title: 'Phonics Study Notes & Learning Exercises', amount: 99, valid: true, currency: 'INR' };
+  }
+
+  return { title: 'Unrecognized Item', amount: 0, valid: false, currency: 'INR' };
 }
 
 // =========================================================================
@@ -198,7 +277,33 @@ export async function resolveItemFeeAsync(
  * GET /api/payments/config
  * Retrieves the official academy payment configuration and item pricing
  */
-paymentRouter.get('/config', (_req: Request, res: Response): void => {
+paymentRouter.get('/config', async (_req: Request, res: Response): Promise<void> => {
+  // Sync latest prices from database and devFallbackStore into catalog
+  try {
+    if (isDbConnected()) {
+      const dbFiles = await prisma.uploadedFile.findMany({
+        where: { isPrivate: false },
+        select: { id: true, originalName: true, price: true }
+      });
+      for (const f of dbFiles) {
+        updateCatalogItem(f.id, { price: Number(f.price) || 0, title: f.originalName });
+      }
+      const dbCourses = await prisma.course.findMany({
+        select: { id: true, code: true, title: true, fee: true }
+      });
+      for (const c of dbCourses) {
+        updateCatalogItem(c.id, { price: Number(c.fee) || 0, title: c.title });
+        updateCatalogItem(c.code, { price: Number(c.fee) || 0, title: c.title });
+      }
+    } else {
+      for (const f of devFallbackStore.getUploadedFiles()) {
+        updateCatalogItem(f.id, { price: Number(f.price) || 0, title: f.originalName });
+      }
+    }
+  } catch (err) {
+    console.warn('Error syncing config catalog prices:', err);
+  }
+
   res.json({
     success: true,
     data: {
@@ -1107,7 +1212,7 @@ paymentRouter.post('/registration', async (req: Request, res: Response): Promise
     }
 
     // Calculate verified fee strictly from server-side trusted records
-    const feeResult = resolveItemFee(itemId, itemType, cartItems, customTitle);
+    const feeResult = await resolveItemFeeAsync(itemId, itemType, cartItems, customTitle);
     if (!feeResult.valid) {
       res.status(400).json({ success: false, code: 'INVALID_ITEM', message: 'Requested item does not exist or has invalid price' });
       return;

@@ -17,6 +17,7 @@ import {
 } from '../middleware/fileSecurity';
 import { StorageService } from '../services/storage.service';
 import { devFallbackStore } from '../utils/devFallbackStore';
+import { updateCatalogItem } from './payment.routes';
 
 export const fileRouter = Router();
 
@@ -817,6 +818,24 @@ fileRouter.post(
             price: priceNum,
           },
         });
+        devFallbackStore.addUploadedFile({
+          id: record.id,
+          storageKey: fileData.storageKey,
+          originalName: displayTitle,
+          sanitizedName: fileData.sanitizedFilename,
+          mimeType: fileData.detectedMime,
+          sizeBytes: req.file.buffer.length,
+          fileCategory,
+          storagePath: fileData.relativeStoragePath,
+          uploaderId: req.user?.id || 'admin',
+          courseId: courseId && courseId !== 'NONE' ? courseId : null,
+          isPrivate,
+          allowDownload: true,
+          downloadCount: 0,
+          price: priceNum,
+          description,
+        });
+        updateCatalogItem(record.id, { price: priceNum, title: displayTitle });
       } catch (dbErr) {
         console.warn('Prisma create unavailable, saving uploaded resource in dev fallback store:', dbErr);
         record = devFallbackStore.addUploadedFile({
@@ -903,6 +922,23 @@ fileRouter.post('/admin/create-note', requireRole(['SUPER_ADMIN', 'ADMIN']), asy
           price: priceNum,
         },
       });
+      devFallbackStore.addUploadedFile({
+        id: record.id,
+        storageKey: uploadRes.storageKey,
+        originalName: noteTitle,
+        sanitizedName,
+        mimeType: 'text/plain',
+        sizeBytes: buffer.length,
+        fileCategory,
+        storagePath: uploadRes.storageKey,
+        uploaderId: req.user?.id || 'admin',
+        courseId: courseId && courseId !== 'NONE' ? courseId : null,
+        isPrivate,
+        allowDownload: true,
+        downloadCount: 0,
+        price: priceNum,
+      });
+      updateCatalogItem(record.id, { price: priceNum, title: noteTitle });
     } catch (dbErr) {
       console.warn('Prisma create unavailable, saving note to fallback store:', dbErr);
       record = devFallbackStore.addUploadedFile({
@@ -976,19 +1012,29 @@ fileRouter.patch('/admin/:id', requireRole(['SUPER_ADMIN', 'ADMIN']), async (req
       console.warn('Prisma update unavailable, updating fallback store:', dbErr);
     }
 
+    const updateFallback: any = {};
+    if (title !== undefined) updateFallback.originalName = title.trim();
+    if (category !== undefined) updateFallback.fileCategory = category;
+    if (courseId !== undefined) updateFallback.courseId = courseId && courseId !== 'NONE' ? courseId : null;
+    if (isPublic !== undefined) updateFallback.isPrivate = !(isPublic === true || isPublic === 'true');
+    if (allowDownload !== undefined) updateFallback.allowDownload = allowDownload === true || allowDownload === 'true';
+    if (price !== undefined) updateFallback.price = Math.max(0, parseFloat(price) || 0);
+    if (description !== undefined) updateFallback.description = description;
+    if (imageUrl !== undefined) updateFallback.imageUrl = imageUrl;
+    if (itemType !== undefined) updateFallback.itemType = itemType;
+    if (badge !== undefined) updateFallback.badge = badge;
+
+    // Always update devFallbackStore and payment catalog so live in-memory resolution immediately sees the updated price
+    const fallbackUpdated = devFallbackStore.updateUploadedFile(id, updateFallback);
+    if (price !== undefined || title !== undefined) {
+      updateCatalogItem(id, {
+        price: price !== undefined ? Math.max(0, parseFloat(price) || 0) : undefined,
+        title: title ? title.trim() : undefined,
+      });
+    }
+
     if (!updated) {
-      const updateFallback: any = {};
-      if (title !== undefined) updateFallback.originalName = title.trim();
-      if (category !== undefined) updateFallback.fileCategory = category;
-      if (courseId !== undefined) updateFallback.courseId = courseId && courseId !== 'NONE' ? courseId : null;
-      if (isPublic !== undefined) updateFallback.isPrivate = !(isPublic === true || isPublic === 'true');
-      if (allowDownload !== undefined) updateFallback.allowDownload = allowDownload === true || allowDownload === 'true';
-      if (price !== undefined) updateFallback.price = Math.max(0, parseFloat(price) || 0);
-      if (description !== undefined) updateFallback.description = description;
-      if (imageUrl !== undefined) updateFallback.imageUrl = imageUrl;
-      if (itemType !== undefined) updateFallback.itemType = itemType;
-      if (badge !== undefined) updateFallback.badge = badge;
-      updated = devFallbackStore.updateUploadedFile(id, updateFallback);
+      updated = fallbackUpdated;
     }
 
     if (!updated) {

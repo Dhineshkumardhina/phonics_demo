@@ -103,6 +103,7 @@ export const CheckoutPage: React.FC = () => {
   // Load config on mount
   useEffect(() => {
     let isMounted = true;
+    ResourceService.fetchPublicResources().catch(() => {});
     PaymentService.getConfig().then(cfg => {
       if (isMounted) {
         setConfig(cfg);
@@ -215,16 +216,30 @@ export const CheckoutPage: React.FC = () => {
     const products = (config.catalog as any).products || [];
     const all = [...config.catalog.courses, ...config.catalog.notes, ...products];
     const found = all.find(i => i.id === selectedItemId);
-    if (found) return found;
 
-    // Search local resources for dynamic/custom products
+    // Search local resources for dynamic/custom products & live price updates
     const local = ResourceService.getLocalResources().find(r => r.id === selectedItemId);
+    const queryAmount = Number(searchParams.get('amount'));
+
+    if (found) {
+      // Synchronize live price if updated in admin / local cache or query params
+      const livePrice = (local && local.price !== undefined && local.price !== null)
+        ? local.price
+        : (queryAmount > 0 ? queryAmount : found.amount);
+      return {
+        ...found,
+        amount: livePrice,
+        feeLabel: livePrice > 0 ? `₹${livePrice} One-time` : 'FREE',
+      };
+    }
+
     if (local) {
+      const livePrice = local.price !== undefined ? local.price : (queryAmount > 0 ? queryAmount : 0);
       return {
         id: local.id,
         title: local.title,
-        amount: local.price || 0,
-        feeLabel: `₹${local.price || 0} One-time`,
+        amount: livePrice,
+        feeLabel: livePrice > 0 ? `₹${livePrice} One-time` : 'FREE',
         type: (local.itemType === 'PRODUCT' ? 'PRODUCT' : 'NOTE') as any,
       };
     }
