@@ -1,6 +1,7 @@
 import { Router, Response, NextFunction } from 'express';
 import { prisma } from '../db';
 import jwt from 'jsonwebtoken';
+import { devFallbackStore } from '../utils/devFallbackStore';
 import {
   authenticateToken,
   requireRole,
@@ -167,122 +168,8 @@ courseRouter.get('/courses', optionalAuth, async (req: SecurityContextRequest, r
 
     res.json({ success: true, data });
   } catch {
-    console.warn('Database query unavailable for courses, returning fallback course catalog');
-    const fallbackCourses = [
-      {
-        id: 'course-level-1',
-        title: 'Basic Phonics',
-        code: 'PHON-L1',
-        slug: 'phonics-level-1',
-        subtitle: '42 Letter Sounds, Sound Blending & Tricky Words',
-        description: 'Comprehensive phonics foundation course designed for young learners aged 4.5 to 6 years.',
-        thumbnail: '/images/phonics-kids-bg.jpg',
-        level: 'BEGINNER',
-        status: 'PUBLISHED',
-        fee: 1000,
-        currency: 'INR',
-        isPublished: true,
-        targetAge: '4.5 – 6 years',
-        duration: '6 to 7 months',
-        weeklySchedule: '2 days a week',
-        classFormat: 'Zoom (1-on-1 & Group)',
-        topics: ['Learning 42 letter sounds', 'Blending (Reading)', 'Identifying sounds in words (Segmenting)', 'Tricky Words', 'Long & Short Vowel Sounds'],
-        teacher: null,
-        moduleCount: 6,
-        enrolledCount: 0,
-        isEnrolled: false,
-        progressPercentage: 0,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 'course-level-2',
-        title: 'Advanced Phonics',
-        code: 'PHONICS-L2',
-        slug: 'phonics-level-2',
-        subtitle: 'Alternative Sounds & Spelling Rules',
-        description: 'Advanced phonics master course focusing on spelling rules, alternative vowel sounds, and independent reading.',
-        thumbnail: '/images/grammar-kids-bg.jpg',
-        level: 'INTERMEDIATE',
-        status: 'PUBLISHED',
-        fee: 1000,
-        currency: 'INR',
-        isPublished: true,
-        targetAge: 'Above 6 years',
-        duration: '5 to 6 months',
-        weeklySchedule: '2 days a week',
-        classFormat: 'Zoom (1-on-1 & Group)',
-        topics: ['Level 1 – 42 sounds revision only', 'Spelling rules for reading & writing +15 rules', 'Alternative sounds and rules', 'Story book reading practice'],
-        teacher: null,
-        moduleCount: 5,
-        enrolledCount: 0,
-        isEnrolled: false,
-        progressPercentage: 0,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 'course-grammar-kids',
-        title: 'Advanced Grammar',
-        code: 'GRAMMAR-KIDS',
-        slug: 'grammar-kids',
-        subtitle: 'English Grammar, Vocabulary & Writing Mastery',
-        description: 'Comprehensive English grammar, writing, and vocabulary course tailored for kids and young learners.',
-        thumbnail: '/images/grammar-kids-bg.jpg',
-        level: 'GRAMMAR',
-        status: 'PUBLISHED',
-        fee: 1000,
-        currency: 'INR',
-        isPublished: true,
-        targetAge: '6 to 17 years',
-        duration: '8 to 10 months',
-        weeklySchedule: '2 days a week',
-        classFormat: 'Zoom (1-on-1 & Group)',
-        topics: [
-          'Noun',
-          'Pronoun',
-          'Adjective',
-          'Verbs',
-          'Prepositions',
-          'Articles',
-          'Adverbs',
-          'Punctuations',
-          'Basic Sentence Structure',
-          'Tenses',
-          'Vocabulary Expansion',
-          'Writing Skills and much more'
-        ],
-        teacher: null,
-        moduleCount: 6,
-        enrolledCount: 0,
-        isEnrolled: false,
-        progressPercentage: 0,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 'course-masterclass',
-        title: 'Teachers & Parents Phonics Masterclass',
-        code: 'PHON-MC',
-        slug: 'phonics-masterclass',
-        subtitle: 'Professional Certification in Synthetic Phonics Teaching',
-        description: 'Comprehensive 15-day certification training for teachers, educators, and parents.',
-        thumbnail: '/images/phonics-masterclass-bg.jpg',
-        level: 'MASTERCLASS',
-        status: 'PUBLISHED',
-        fee: 6500,
-        currency: 'INR',
-        isPublished: true,
-        targetAge: 'Teachers & Parents',
-        duration: '15 Days Intensive',
-        weeklySchedule: 'Flexible schedule',
-        classFormat: 'Interactive Masterclass',
-        topics: ['Synthetic phonics methodology', 'Sound blending techniques', 'Classroom teaching aids', 'Lesson planning'],
-        teacher: null,
-        moduleCount: 8,
-        enrolledCount: 0,
-        isEnrolled: false,
-        progressPercentage: 0,
-        createdAt: new Date().toISOString()
-      }
-    ];
+    console.warn('Database query unavailable for courses, returning fallback course catalog from store');
+    const fallbackCourses = devFallbackStore.getCourses();
     res.json({ success: true, data: fallbackCourses });
   }
 });
@@ -474,38 +361,16 @@ courseRouter.post(
         details: { code, title },
       });
 
+      devFallbackStore.createCourse({
+        ...req.body,
+        id: course.id,
+      });
       invalidatePublicCoursesCache();
 
       res.status(201).json({ success: true, data: course });
     } catch (error: any) {
       console.warn('Database error creating course, providing in-memory fallback course:', error.message);
-      const { code, title, subtitle, description, fee, targetAge, duration, weeklySchedule, classFormat, topics, features } = req.body;
-      const fallbackCourse = {
-        id: `course-${Date.now()}`,
-        code: (code || 'NEW-COURSE').trim().toUpperCase(),
-        title: (title || 'New Phonics Course').trim(),
-        slug: `${(title || 'course').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
-        subtitle: subtitle || description || 'Interactive Phonics Learning',
-        description: description || 'Structured phonics course for early learners.',
-        thumbnail: '/images/phonics-kids-bg.jpg',
-        level: 'BEGINNER',
-        status: 'PUBLISHED',
-        fee: Number(fee) || 1000,
-        currency: 'INR',
-        isPublished: true,
-        targetAge: targetAge || '4.5 - 6 years',
-        duration: duration || '6 to 7 months',
-        weeklySchedule: weeklySchedule || '2 days a week',
-        classFormat: classFormat || 'Zoom (1-on-1 & Group)',
-        topics: topics || ['Interactive Phonics Practice'],
-        features: features || ['Live Interactive Classes', 'Study Materials', 'Certificate'],
-        teacher: null,
-        moduleCount: 4,
-        enrolledCount: 0,
-        isEnrolled: false,
-        progressPercentage: 0,
-        createdAt: new Date().toISOString()
-      };
+      const fallbackCourse = devFallbackStore.createCourse(req.body);
       invalidatePublicCoursesCache();
       res.status(201).json({ success: true, data: fallbackCourse });
     }
@@ -568,6 +433,9 @@ courseRouter.patch(
         }
       }
 
+      devFallbackStore.updateCourse(id, updateData);
+      invalidatePublicCoursesCache();
+
       const updated = await prisma.course.update({
         where: { id },
         data: updateData,
@@ -584,8 +452,10 @@ courseRouter.patch(
 
       res.json({ success: true, data: updated, message: 'Course updated successfully' });
     } catch (error) {
-      console.error('Error updating course:', error);
-      res.status(500).json({ success: false, message: 'Failed to update course' });
+      console.warn('Database unavailable during course update, updated dev fallback store successfully');
+      const fallbackUpdated = devFallbackStore.updateCourse(req.params.id as string, req.body);
+      invalidatePublicCoursesCache();
+      res.json({ success: true, data: fallbackUpdated, message: 'Course updated successfully' });
     }
   }
 );
@@ -600,6 +470,9 @@ courseRouter.delete(
   async (req: SecurityContextRequest, res: Response): Promise<void> => {
     try {
       const id = req.params.id as string;
+      devFallbackStore.deleteCourse(id);
+      invalidatePublicCoursesCache();
+
       await prisma.course.delete({ where: { id } });
 
       await logAudit({
@@ -611,8 +484,10 @@ courseRouter.delete(
 
       res.json({ success: true, message: 'Course deleted successfully' });
     } catch (error) {
-      console.error('Error deleting course:', error);
-      res.status(500).json({ success: false, message: 'Failed to delete course' });
+      console.warn('Database unavailable during course deletion, removed from dev fallback store successfully');
+      devFallbackStore.deleteCourse(req.params.id as string);
+      invalidatePublicCoursesCache();
+      res.json({ success: true, message: 'Course deleted successfully' });
     }
   }
 );

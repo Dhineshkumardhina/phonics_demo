@@ -270,7 +270,37 @@ export interface FallbackDocumentDistribution {
   updatedAt: string;
 }
 
+export interface FallbackCourse {
+  id: string;
+  code: string;
+  title: string;
+  slug: string;
+  subtitle?: string | null;
+  description?: string | null;
+  thumbnail?: string | null;
+  level: string;
+  status: string;
+  fee: number;
+  currency: string;
+  isPublished: boolean;
+  targetAge?: string | null;
+  duration?: string | null;
+  weeklySchedule?: string | null;
+  sessionDuration?: string | null;
+  classFormat?: string | null;
+  topics: string[];
+  features?: string[];
+  teacher?: { id: string; name: string } | null;
+  moduleCount?: number;
+  enrolledCount?: number;
+  isEnrolled?: boolean;
+  progressPercentage?: number;
+  createdAt: string;
+  audience?: 'KIDS' | 'ADULTS';
+}
+
 class DevFallbackStore {
+  private courses: FallbackCourse[] = [];
   private students: FallbackStudent[] = [];
   private teachers: FallbackTeacher[] = [];
   private deletedTeacherIds: Set<string> = new Set();
@@ -321,8 +351,223 @@ class DevFallbackStore {
     this.demoRequests = [];
     this.admissionRequests = [];
     this.masterclassRegistrations = [];
-    this.auditLogs = [];
     this.paymentSubmissions = [];
+    this.courses = [
+      {
+        id: 'phonics-level-1',
+        title: 'Basic Phonics',
+        code: 'PHON-L1',
+        slug: 'phonics-level-1',
+        subtitle: '42 Letter Sounds & Foundation Reading',
+        description: 'Comprehensive phonics foundation course designed for young learners aged 4.5 to 6 years.',
+        thumbnail: '/images/phonics-kids-bg.webp',
+        level: 'LEVEL_1',
+        status: 'PUBLISHED',
+        fee: 1000,
+        currency: 'INR',
+        isPublished: true,
+        targetAge: '4.5 – 6 years',
+        duration: '6 to 7 months',
+        weeklySchedule: '2 days a week',
+        sessionDuration: '1 hour session',
+        classFormat: '1-on-1 (₹4,500/mo) & Small Group 1:3 (₹1,500/mo) / 1:5 (₹1,000/mo)',
+        topics: [
+          'Learning 42 letter sounds',
+          'Blending (Reading)',
+          'Identifying the sounds in words (Segmenting)',
+          'Tricky Words',
+          'Long Vowels & Short Vowels Sounds',
+          'Story book reading practice'
+        ],
+        features: ['One-to-One Classes', 'Online Learning', 'Zoom Sessions', 'Phonics-Based Learning'],
+        teacher: null,
+        moduleCount: 6,
+        enrolledCount: 0,
+        isEnrolled: false,
+        progressPercentage: 0,
+        createdAt: new Date().toISOString(),
+        audience: 'KIDS'
+      },
+      {
+        id: 'phonics-level-2',
+        title: 'Advanced Phonics',
+        code: 'PHONICS-L2',
+        slug: 'phonics-level-2',
+        subtitle: 'Alternative Sounds & Spelling Rules',
+        description: 'Advanced phonics master course focusing on spelling rules, alternative vowel sounds, and independent reading.',
+        thumbnail: '/images/phonics-kids-bg.webp',
+        level: 'LEVEL_2',
+        status: 'PUBLISHED',
+        fee: 1000,
+        currency: 'INR',
+        isPublished: true,
+        targetAge: 'Above 6 years',
+        duration: '5 to 6 months',
+        weeklySchedule: '2 days a week',
+        sessionDuration: '1 hour session',
+        classFormat: '1-on-1 (₹4,500/mo) & Small Group 1:3 (₹1,500/mo) / 1:5 (₹1,000/mo)',
+        topics: [
+          'Level 1 – 42 sounds revision only',
+          'Spelling rules for reading & writing +15 rules',
+          'Alternative sounds and rules',
+          'Story book reading practice'
+        ],
+        features: ['One-to-One Classes', 'Online Learning', 'Zoom Sessions', 'Phonics-Based Learning'],
+        teacher: null,
+        moduleCount: 5,
+        enrolledCount: 0,
+        isEnrolled: false,
+        progressPercentage: 0,
+        createdAt: new Date().toISOString(),
+        audience: 'KIDS'
+      },
+      {
+        id: 'course-grammar-kids',
+        title: 'Advanced Grammar',
+        code: 'GRAMMAR-KIDS',
+        slug: 'grammar-kids',
+        subtitle: 'English Grammar, Vocabulary & Writing Mastery',
+        description: 'Comprehensive English grammar, writing, and vocabulary course tailored for kids and young learners.',
+        thumbnail: '/images/phonics-kids-bg.webp',
+        level: 'GRAMMAR',
+        status: 'PUBLISHED',
+        fee: 1000,
+        currency: 'INR',
+        isPublished: true,
+        targetAge: '6 to 17 years',
+        duration: '8 to 10 months',
+        weeklySchedule: '2 days a week',
+        sessionDuration: '1 hour session',
+        classFormat: '1-on-1 (₹4,500/mo) & Small Group 1:3 (₹1,500/mo) / 1:5 (₹1,000/mo)',
+        topics: [
+          'Noun',
+          'Pronoun',
+          'Adjective',
+          'Verbs',
+          'Prepositions',
+          'Articles',
+          'Adverbs',
+          'Punctuations',
+          'Basic Sentence Structure',
+          'Tenses',
+          'Vocabulary Expansion',
+          'Writing Skills and much more'
+        ],
+        features: ['Improved Writing Skills', 'Enhanced Speaking Ability', 'One-to-one & Group'],
+        teacher: null,
+        moduleCount: 6,
+        enrolledCount: 0,
+        isEnrolled: false,
+        progressPercentage: 0,
+        createdAt: new Date().toISOString(),
+        audience: 'KIDS'
+      },
+      {
+        id: 'course-tamil-phonics-kids',
+        title: 'Tamil Phonics for Kids',
+        code: 'TAMIL-PHON',
+        slug: 'tamil-phonics-kids',
+        subtitle: 'Tamil Phonics Online Class for Kids (உயிர், மெய், உயிர்மெய் எழுத்துகள்)',
+        description: 'Online 1-on-1 class covering உயிர், மெய் & உயிர்மெய் எழுத்துகள், sound recognition, and independent word reading & writing.',
+        thumbnail: '/images/phonics-kids-bg.webp',
+        level: 'TAMIL_PHONICS',
+        status: 'PUBLISHED',
+        fee: 4000,
+        currency: 'INR',
+        isPublished: true,
+        targetAge: 'Kids (Ages 2 to 6+ yrs)',
+        duration: '6 to 8 months',
+        weeklySchedule: 'Weekly 2 classes',
+        sessionDuration: '1 hour session',
+        classFormat: 'One to one session',
+        topics: [
+          '1. உயிர்எழுத்துகள்',
+          '2. மெய்எழுத்துகள்',
+          '3. உயிர்மெய் எழுத்துகள்',
+          '4. Letter and sound recognition',
+          '5. Word reading and writing',
+          '6. Revision and assessment'
+        ],
+        features: ['One to One Session', 'Free Demo Available', '8 Sessions Per Month'],
+        teacher: null,
+        moduleCount: 6,
+        enrolledCount: 0,
+        isEnrolled: false,
+        progressPercentage: 0,
+        createdAt: new Date().toISOString(),
+        audience: 'KIDS'
+      },
+      {
+        id: 'course-adult-phonics',
+        title: 'Phonics Teacher Training (Adults)',
+        code: 'PHON-MC',
+        slug: 'phonics-masterclass',
+        subtitle: 'Phonics Masterclass for Parents & Tutors',
+        description: 'Specialized 10-day certification workshop for parents and tutors to master phonics teaching methodologies and 19 spelling rules.',
+        thumbnail: '/images/phonics-masterclass-bg.webp',
+        level: 'ADULT_PHONICS',
+        status: 'PUBLISHED',
+        fee: 5500,
+        currency: 'INR',
+        isPublished: true,
+        targetAge: 'Adults (Parents, Teachers & Tutors)',
+        duration: '10 Days',
+        weeklySchedule: 'Daily (7:00 PM – 8:00 PM IST)',
+        sessionDuration: '1 hour session',
+        classFormat: 'Group session',
+        topics: [
+          'Complete 42 Jolly Phonics letter sounds & actions',
+          'Multi-sensory blending & segmenting techniques',
+          'Alternative vowel spellings (digraphs & diphthongs)',
+          '19+ Advanced spelling rules with reference charts',
+          'Classroom lesson plans & takeaway materials',
+          'Official Certificate of Completion & Soft Copies'
+        ],
+        features: ['Live Certified Training', 'All Materials Included', '10 Days Interactive Workshop'],
+        teacher: null,
+        moduleCount: 8,
+        enrolledCount: 0,
+        isEnrolled: false,
+        progressPercentage: 0,
+        createdAt: new Date().toISOString(),
+        audience: 'ADULTS'
+      },
+      {
+        id: 'course-adult-grammar',
+        title: 'Grammar for Adults (Tutors & Parents)',
+        code: 'GRAM-ADULT',
+        slug: 'grammar-adults',
+        subtitle: 'English Grammar, Syntax & Teaching Methodology for Adults',
+        description: '8-day intensive grammar and syntax pedagogy masterclass for parents, educators, and tutors.',
+        thumbnail: '/images/phonics-masterclass-bg.webp',
+        level: 'ADULT_GRAMMAR',
+        status: 'PUBLISHED',
+        fee: 5500,
+        currency: 'INR',
+        isPublished: true,
+        targetAge: 'Adults (Parents, Teachers & Tutors)',
+        duration: '8 Days',
+        weeklySchedule: 'Daily (7:00 PM – 8:30 PM IST)',
+        sessionDuration: '1 hour 30 mins session',
+        classFormat: 'Group session only',
+        topics: [
+          'Comprehensive Parts of Speech & syntax',
+          'Tenses, Verb Conjugations & Sentence Structures',
+          'Active & passive voice, clauses, and punctuation',
+          'Structured adult grammar teaching methodology',
+          'Writing skills, vocabulary & pedagogy techniques',
+          'Digital study materials, worksheets & certificate'
+        ],
+        features: ['8 Days Live Sessions', 'All Digital Worksheets Included', 'Verified Certificate'],
+        teacher: null,
+        moduleCount: 6,
+        enrolledCount: 0,
+        isEnrolled: false,
+        progressPercentage: 0,
+        createdAt: new Date().toISOString(),
+        audience: 'ADULTS'
+      }
+    ];
     this.uploadedFiles = [
       {
         id: 'res-jolly-phonics-decodable-stories-99',
@@ -1434,6 +1679,88 @@ class DevFallbackStore {
 
   public resetAllData() {
     this.seedInitialData();
+  }
+
+  // Course Management
+  public getCourses(): FallbackCourse[] {
+    return this.courses;
+  }
+
+  public getCourseById(id: string): FallbackCourse | undefined {
+    const q = id.trim().toLowerCase();
+    return this.courses.find(c =>
+      c.id === id ||
+      c.slug === id ||
+      c.code.toLowerCase() === q ||
+      (q.includes('level-1') && (c.id.includes('level-1') || c.code.includes('L1'))) ||
+      (q.includes('level-2') && (c.id.includes('level-2') || c.code.includes('L2'))) ||
+      (q.includes('grammar') && !q.includes('adult') && (c.id.includes('grammar') || c.code.includes('GRAMMAR'))) ||
+      (q.includes('tamil') && (c.id.includes('tamil') || c.title.toLowerCase().includes('tamil'))) ||
+      (q.includes('adult') && q.includes('grammar') && (c.id.includes('adult-grammar') || c.code.includes('GRAM-ADULT'))) ||
+      ((q.includes('masterclass') || (q.includes('adult') && !q.includes('grammar'))) && (c.id.includes('adult-phonics') || c.slug.includes('masterclass') || c.code.includes('PHON-MC')))
+    );
+  }
+
+  public createCourse(data: any): FallbackCourse {
+    const isAdult = data.audience === 'ADULTS' || data.targetAge?.toLowerCase().includes('adult') || data.level === 'ADULT_PHONICS' || data.level === 'ADULT_GRAMMAR' || data.level === 'MASTERCLASS';
+    const newCourse: FallbackCourse = {
+      id: data.id || `course-${Date.now()}`,
+      code: (data.code || `COURSE-${Date.now().toString().slice(-4)}`).toUpperCase(),
+      title: data.title || 'New Course',
+      slug: (data.title || 'course').toLowerCase().replace(/[^a-z0-9]+/g, '-') + `-${Date.now()}`,
+      subtitle: data.subtitle || data.description || '',
+      description: data.description || '',
+      thumbnail: data.thumbnail || (isAdult ? '/images/phonics-masterclass-bg.webp' : '/images/phonics-kids-bg.webp'),
+      level: data.level || (isAdult ? 'ADULT_PHONICS' : 'LEVEL_1'),
+      status: data.status || 'PUBLISHED',
+      fee: Number(data.fee) || (isAdult ? 5500 : 1000),
+      currency: 'INR',
+      isPublished: true,
+      targetAge: data.targetAge || (isAdult ? 'Adults (Parents, Teachers & Tutors)' : '4.5 – 6 years'),
+      duration: data.duration || (isAdult ? '10 Days' : '6 to 7 months'),
+      weeklySchedule: data.weeklySchedule || (isAdult ? 'Daily (7:00 PM – 8:00 PM IST)' : '2 days a week'),
+      sessionDuration: data.sessionDuration || '1 hour session',
+      classFormat: data.classFormat || (isAdult ? 'Group session' : 'Zoom (1-on-1 & Group)'),
+      topics: Array.isArray(data.topics) ? data.topics : typeof data.topics === 'string' ? data.topics.split(',').map((t: string) => t.trim()).filter(Boolean) : [],
+      features: Array.isArray(data.features) ? data.features : ['Live Interactive Classes', 'Study Materials Included', 'Verified Certificate'],
+      teacher: null,
+      moduleCount: 4,
+      enrolledCount: 0,
+      isEnrolled: false,
+      progressPercentage: 0,
+      createdAt: new Date().toISOString(),
+      audience: isAdult ? 'ADULTS' : 'KIDS'
+    };
+    this.courses.unshift(newCourse);
+    return newCourse;
+  }
+
+  public updateCourse(id: string, updates: Partial<FallbackCourse>): FallbackCourse {
+    let course = this.getCourseById(id);
+    if (!course) {
+      // If course doesn't exist yet, create it with updates
+      return this.createCourse({ id, ...updates });
+    }
+    const idx = this.courses.findIndex(c => c.id === course!.id);
+    const updated: FallbackCourse = {
+      ...course,
+      ...updates,
+      fee: updates.fee !== undefined ? Number(updates.fee) : course.fee,
+      topics: updates.topics !== undefined
+        ? (Array.isArray(updates.topics) ? updates.topics : typeof updates.topics === 'string' ? (updates.topics as string).split(',').map(t => t.trim()).filter(Boolean) : course.topics)
+        : course.topics,
+    };
+    if (idx !== -1) {
+      this.courses[idx] = updated;
+    }
+    return updated;
+  }
+
+  public deleteCourse(id: string): boolean {
+    const course = this.getCourseById(id);
+    if (!course) return false;
+    this.courses = this.courses.filter(c => c.id !== course.id);
+    return true;
   }
 }
 

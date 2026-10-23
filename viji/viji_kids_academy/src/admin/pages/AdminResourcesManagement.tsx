@@ -210,7 +210,7 @@ const DocumentImagePicker: React.FC<DocumentImagePickerProps> = ({
 export const AdminResourcesManagement: React.FC = () => {
   const { user } = useAuth();
   const isTeacher = user?.role === 'TEACHER';
-  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+  const isAdmin = !isTeacher;
 
   const [activeTab, setActiveTab] = useState<'ALL' | 'COURSES' | 'DOCUMENTS' | 'NOTES' | 'DISTRIBUTIONS'>('ALL');
   
@@ -352,6 +352,27 @@ export const AdminResourcesManagement: React.FC = () => {
 
   useEffect(() => {
     loadData();
+
+    const handleCoursesUpdated = () => {
+      setCourses(PhonicsService.getCourses());
+    };
+    const handleResourcesUpdated = () => {
+      setResources(ResourceService.getLocalResources());
+    };
+
+    window.addEventListener('vka_courses_updated', handleCoursesUpdated);
+    window.addEventListener('vka_resources_updated', handleResourcesUpdated);
+    window.addEventListener('resourcesUpdated', handleResourcesUpdated);
+    window.addEventListener('storage', handleCoursesUpdated);
+    window.addEventListener('storage', handleResourcesUpdated);
+
+    return () => {
+      window.removeEventListener('vka_courses_updated', handleCoursesUpdated);
+      window.removeEventListener('vka_resources_updated', handleResourcesUpdated);
+      window.removeEventListener('resourcesUpdated', handleResourcesUpdated);
+      window.removeEventListener('storage', handleCoursesUpdated);
+      window.removeEventListener('storage', handleResourcesUpdated);
+    };
   }, []);
 
   // ---------------------------------------------------------------------------

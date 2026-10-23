@@ -49,6 +49,12 @@ export const PhonicsMasterclassPage: React.FC = () => {
     };
   }, []);
 
+  const adultPhonics = courses.find(c => c.level === 'ADULT_PHONICS' || c.id === 'course-adult-phonics') || courses.find(c => c.id === 'course-masterclass') || courses[4];
+  const adultGrammar = courses.find(c => c.level === 'ADULT_GRAMMAR' || c.id === 'course-adult-grammar') || courses[5];
+
+  const standardAdultIds = new Set([adultPhonics?.id, adultGrammar?.id, 'course-adult-phonics', 'course-adult-grammar', 'course-masterclass'].filter(Boolean));
+  const customAdultCourses = courses.filter(c => c.audience === 'ADULTS' && !standardAdultIds.has(c.id));
+
   const openRegisterModal = (prog: 'PHONICS' | 'GRAMMAR' = 'PHONICS') => {
     setSelectedProgram(prog);
     setIsRegisterModalOpen(true);
@@ -188,9 +194,9 @@ export const PhonicsMasterclassPage: React.FC = () => {
 
               {/* Quick Specs Pill Row */}
               <div className="pt-6 border-t border-white/10 flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 text-xs font-semibold text-slate-200">
-                <div className="flex items-center gap-1.5"><Calendar className="w-4 h-4 text-brand-yellow" /> Phonics (10 Days) &amp; Grammar (8 Days)</div>
-                <div className="flex items-center gap-1.5"><Clock className="w-4 h-4 text-brand-orange" /> 7:00 PM – 8:00 PM IST (Phonics)</div>
-                <div className="flex items-center gap-1.5"><Award className="w-4 h-4 text-emerald-400" /> ₹5,500 Total Fee (Group Sessions)</div>
+                <div className="flex items-center gap-1.5"><Calendar className="w-4 h-4 text-brand-yellow" /> Phonics ({adultPhonics?.duration || '10 Days'}) &amp; Grammar ({adultGrammar?.duration || '8 Days'})</div>
+                <div className="flex items-center gap-1.5"><Clock className="w-4 h-4 text-brand-orange" /> {adultPhonics?.weeklySchedule || '7:00 PM – 8:00 PM IST'} (Phonics)</div>
+                <div className="flex items-center gap-1.5"><Award className="w-4 h-4 text-emerald-400" /> {adultPhonics?.fee || '₹5,500 Total Fee'} (Group Sessions)</div>
               </div>
             </div>
 
@@ -212,15 +218,15 @@ export const PhonicsMasterclassPage: React.FC = () => {
                 <div className="space-y-3 text-xs">
                   <div className="flex justify-between py-2 border-b border-slate-100">
                     <span className="text-slate-500 font-medium">Duration</span>
-                    <span className="font-extrabold text-slate-900">{info.duration} Live Training</span>
+                    <span className="font-extrabold text-slate-900">{adultPhonics?.duration || `${info.duration} Live Training`}</span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-slate-100">
                     <span className="text-slate-500 font-medium">Session Duration</span>
-                    <span className="font-extrabold text-slate-900">{info.sessionDuration}</span>
+                    <span className="font-extrabold text-slate-900">{adultPhonics?.sessionDuration || info.sessionDuration}</span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-slate-100">
                     <span className="text-slate-500 font-medium">Timing</span>
-                    <span className="font-extrabold text-brand-navy">{info.timing}</span>
+                    <span className="font-extrabold text-brand-navy">{adultPhonics?.weeklySchedule || info.timing}</span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-slate-100">
                     <span className="text-slate-500 font-medium">Materials</span>
@@ -231,7 +237,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
                 {/* Pricing Banner */}
                 <div className="p-4 bg-brand-light rounded-2xl border border-brand-yellow/50 text-center">
                   <p className="text-xs text-slate-500 font-semibold">Course Fee</p>
-                  <p className="text-3xl font-black text-brand-navy mt-0.5">₹5,500 <span className="text-xs font-bold text-slate-600">INR</span></p>
+                  <p className="text-3xl font-black text-brand-navy mt-0.5">{adultPhonics?.fee || `₹${adultPhonics?.feeAmount?.toLocaleString('en-IN') || 5500} INR`}</p>
                 </div>
 
                 <Button
@@ -290,10 +296,10 @@ export const PhonicsMasterclassPage: React.FC = () => {
                 </div>
 
                 <h3 className="text-xl sm:text-3xl font-extrabold text-white mt-1">
-                  Teachers &amp; Parents Phonics Masterclass
+                  {adultPhonics?.title || 'Teachers & Parents Phonics Masterclass'}
                 </h3>
                 <p className="text-xs sm:text-sm font-semibold text-purple-200 mt-1">
-                  Professional Certification in Synthetic Phonics Teaching
+                  {adultPhonics?.subtitle || 'Professional Certification in Synthetic Phonics Teaching'}
                 </p>
 
                 {/* Price & Specs Banner */}
@@ -301,12 +307,12 @@ export const PhonicsMasterclassPage: React.FC = () => {
                   <div>
                     <p className="text-[11px] sm:text-xs text-slate-400 font-medium">One-Time Course Fee</p>
                     <p className="text-xl sm:text-3xl font-black text-brand-yellow">
-                      ₹5,500 <span className="text-xs font-semibold text-slate-300">All-Inclusive</span>
+                      {adultPhonics?.fee || `₹${adultPhonics?.feeAmount?.toLocaleString('en-IN') || 5500} All-Inclusive`}
                     </p>
                   </div>
                   <div className="text-left sm:text-right">
                     <p className="text-[11px] sm:text-xs text-slate-400 font-medium">Target Audience</p>
-                    <p className="text-xs sm:text-sm font-bold text-purple-300">Parents, Teachers &amp; Tutors</p>
+                    <p className="text-xs sm:text-sm font-bold text-purple-300">{adultPhonics?.targetAge || 'Parents, Teachers & Tutors'}</p>
                   </div>
                 </div>
 
@@ -314,31 +320,38 @@ export const PhonicsMasterclassPage: React.FC = () => {
                 <div className="space-y-2 mb-5 sm:mb-6">
                   <p className="text-xs font-bold text-slate-300 uppercase tracking-wider">Who Can Join?</p>
                   <div className="space-y-1.5 text-xs sm:text-sm text-slate-300">
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
-                      <span>Parents wanting to guide their child's early reading &amp; spelling journey</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
-                      <span>Aspiring phonics teachers seeking structured training &amp; classroom lesson plans</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
-                      <span>Tuition teachers, preschool educators &amp; tutors wanting to launch their own phonics batch</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
-                      <span>Anyone wanting to master British English synthetic phonics &amp; 42 sounds</span>
-                    </div>
+                    {adultPhonics?.whoCanLearn && adultPhonics.whoCanLearn.length > 0 ? (
+                      adultPhonics.whoCanLearn.map((item, idx) => (
+                        <div key={idx} className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <>
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                          <span>Parents wanting to guide their child's early reading &amp; spelling journey</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                          <span>Aspiring phonics teachers seeking structured training &amp; classroom lesson plans</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                          <span>Tuition teachers, preschool educators &amp; tutors wanting to launch their own phonics batch</span>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
 
                 {/* Schedule & Format specs */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-900/60 p-3 rounded-2xl border border-slate-700/60 mb-5 sm:mb-6 font-medium text-slate-300">
-                  <div>⏱ Duration: <strong className="text-white">10 Days Live Training</strong></div>
-                  <div>📅 Schedule: <strong className="text-white">Daily (7:00 PM – 8:00 PM IST)</strong></div>
-                  <div>⌛ Session: <strong className="text-white">1 hour live session</strong></div>
-                  <div>💻 Format: <strong className="text-white">Group Session (Zoom)</strong></div>
+                  <div>⏱ Duration: <strong className="text-white">{adultPhonics?.duration || '10 Days Live Training'}</strong></div>
+                  <div>📅 Schedule: <strong className="text-white">{adultPhonics?.weeklySchedule || 'Daily (7:00 PM – 8:00 PM IST)'}</strong></div>
+                  <div>⌛ Session: <strong className="text-white">{adultPhonics?.sessionDuration || '1 hour live session'}</strong></div>
+                  <div>💻 Format: <strong className="text-white">{adultPhonics?.classFormat || 'Group Session (Zoom)'}</strong></div>
                 </div>
 
                 {/* Key Highlights */}
@@ -407,10 +420,10 @@ export const PhonicsMasterclassPage: React.FC = () => {
                 </div>
 
                 <h3 className="text-xl sm:text-3xl font-extrabold text-white mt-1">
-                  Grammar for Adults (Tutors &amp; Parents)
+                  {adultGrammar?.title || 'Grammar for Adults (Tutors & Parents)'}
                 </h3>
                 <p className="text-xs sm:text-sm font-semibold text-emerald-200 mt-1">
-                  English Grammar, Syntax &amp; Teaching Methodology for Adults
+                  {adultGrammar?.subtitle || 'English Grammar, Syntax & Teaching Methodology for Adults'}
                 </p>
 
                 {/* Price & Specs Banner */}
@@ -418,12 +431,12 @@ export const PhonicsMasterclassPage: React.FC = () => {
                   <div>
                     <p className="text-[11px] sm:text-xs text-slate-400 font-medium">One-Time Course Fee</p>
                     <p className="text-xl sm:text-3xl font-black text-brand-yellow">
-                      ₹5,500 <span className="text-xs font-semibold text-slate-300">All-Inclusive</span>
+                      {adultGrammar?.fee || `₹${adultGrammar?.feeAmount?.toLocaleString('en-IN') || 5500} All-Inclusive`}
                     </p>
                   </div>
                   <div className="text-left sm:text-right">
                     <p className="text-[11px] sm:text-xs text-slate-400 font-medium">Target Audience</p>
-                    <p className="text-xs sm:text-sm font-bold text-emerald-300">Parents, Teachers &amp; Adults</p>
+                    <p className="text-xs sm:text-sm font-bold text-emerald-300">{adultGrammar?.targetAge || 'Parents, Teachers & Adults'}</p>
                   </div>
                 </div>
 
@@ -431,31 +444,38 @@ export const PhonicsMasterclassPage: React.FC = () => {
                 <div className="space-y-2 mb-5 sm:mb-6">
                   <p className="text-xs font-bold text-slate-300 uppercase tracking-wider">Who Can Join?</p>
                   <div className="space-y-1.5 text-xs sm:text-sm text-slate-300">
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>Parents wanting to master grammar rules to coach their children</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>Tutors seeking 19+ advanced spelling rules &amp; structured curriculum</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>Educators aiming to teach grammar with high conceptual clarity</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>Working professionals &amp; adults wishing to refine English syntax</span>
-                    </div>
+                    {adultGrammar?.whoCanLearn && adultGrammar.whoCanLearn.length > 0 ? (
+                      adultGrammar.whoCanLearn.map((item, idx) => (
+                        <div key={idx} className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <>
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>Parents wanting to master grammar rules to coach their children</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>Tutors seeking 19+ advanced spelling rules &amp; structured curriculum</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>Educators aiming to teach grammar with high conceptual clarity</span>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
 
                 {/* Schedule & Format specs */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-900/60 p-3 rounded-2xl border border-slate-700/60 mb-5 sm:mb-6 font-medium text-slate-300">
-                  <div>⏱ Duration: <strong className="text-white">8 Days Live Training</strong></div>
-                  <div>📅 Schedule: <strong className="text-white">Daily (7:00 PM – 8:30 PM IST)</strong></div>
-                  <div>⌛ Session: <strong className="text-white">1 hour 30 mins session</strong></div>
-                  <div>💻 Format: <strong className="text-white">Group Session (Zoom)</strong></div>
+                  <div>⏱ Duration: <strong className="text-white">{adultGrammar?.duration || '8 Days Live Training'}</strong></div>
+                  <div>📅 Schedule: <strong className="text-white">{adultGrammar?.weeklySchedule || 'Daily (7:00 PM – 8:30 PM IST)'}</strong></div>
+                  <div>⌛ Session: <strong className="text-white">{adultGrammar?.sessionDuration || '1 hour 30 mins session'}</strong></div>
+                  <div>💻 Format: <strong className="text-white">{adultGrammar?.classFormat || 'Group Session (Zoom)'}</strong></div>
                 </div>
 
                 {/* Key Highlights */}

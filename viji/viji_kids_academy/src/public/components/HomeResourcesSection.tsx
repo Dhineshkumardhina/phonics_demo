@@ -20,7 +20,8 @@ import {
   QrCode,
   ArrowRight,
   Smartphone,
-  RefreshCw
+  RefreshCw,
+  MessageSquare
 } from 'lucide-react';
 import { ResourceService, type PublicResourceItem } from '../../services/resourceService';
 import { PaymentService } from '../../services/paymentService';
@@ -56,6 +57,9 @@ export const HomeResourcesSection: React.FC = () => {
     txnRef: string;
     downloadUrl: string;
     title: string;
+    adminWhatsappLink?: string;
+    buyerName?: string;
+    buyerPhone?: string;
   } | null>(null);
   const [isWaitingForUpi, setIsWaitingForUpi] = useState(false);
   const [userUtr, setUserUtr] = useState('');
@@ -281,15 +285,34 @@ export const HomeResourcesSection: React.FC = () => {
         localStorage.setItem('vka_unlocked_resources', JSON.stringify(updatedTokens));
       } catch {}
 
+      const adminWa = res.adminWhatsappLink || `https://wa.me/918220853392?text=${encodeURIComponent(
+        `🔔 *New Phonics Document Purchase!*\n\n` +
+        `📚 *Document:* ${res.title}\n` +
+        `💰 *Amount Paid:* ₹${checkoutItem.price}\n` +
+        `👤 *Buyer Name:* ${finalName}\n` +
+        `📱 *Phone:* ${buyerPhone.trim()}\n` +
+        `🔖 *UTR / Ref:* ${cleanUtr}\n` +
+        `📥 *File Access:* Auto-Downloaded\n\n` +
+        `Recorded in Vijis Kids Academy Admin Panel.`
+      )}`;
+
       setPaymentSuccessData({
         txnRef: cleanUtr,
         downloadUrl: res.downloadUrl,
         title: res.title,
+        adminWhatsappLink: adminWa,
+        buyerName: finalName,
+        buyerPhone: buyerPhone.trim(),
       });
       setIsWaitingForUpi(false);
 
       // Now trigger automatic direct PDF download
       await handleDownload(checkoutItem, res.downloadToken);
+
+      // Dispatch details to Admin WhatsApp
+      try {
+        window.open(adminWa, '_blank');
+      } catch {}
     } catch (err: any) {
       setUtrError(err.message || 'Payment verification failed. Please check your UTR number.');
     } finally {
@@ -333,14 +356,34 @@ export const HomeResourcesSection: React.FC = () => {
         localStorage.setItem('vka_unlocked_resources', JSON.stringify(updatedTokens));
       } catch {}
 
+      const cleanUtrOrRef = userUtr.trim() || res.transactionReference;
+      const adminWa = res.adminWhatsappLink || `https://wa.me/918220853392?text=${encodeURIComponent(
+        `🔔 *New Phonics Document Purchase!*\n\n` +
+        `📚 *Document:* ${res.title}\n` +
+        `💰 *Amount Paid:* ₹${checkoutItem.price}\n` +
+        `👤 *Buyer Name:* ${finalName}\n` +
+        `📱 *Phone:* ${buyerPhone.trim()}\n` +
+        `🔖 *UTR / Ref:* ${cleanUtrOrRef}\n` +
+        `📥 *File Access:* Auto-Downloaded\n\n` +
+        `Recorded in Vijis Kids Academy Admin Panel.`
+      )}`;
+
       setPaymentSuccessData({
-        txnRef: userUtr.trim() || res.transactionReference,
+        txnRef: cleanUtrOrRef,
         downloadUrl: res.downloadUrl,
         title: res.title,
+        adminWhatsappLink: adminWa,
+        buyerName: finalName,
+        buyerPhone: buyerPhone.trim(),
       });
 
       // IMMEDIATELY & AUTOMATICALLY trigger the file download
       await handleDownload(checkoutItem, res.downloadToken);
+
+      // Open WhatsApp confirmation for admin
+      try {
+        window.open(adminWa, '_blank');
+      } catch {}
     } catch (err: any) {
       alert(err.message || 'Payment processing failed. Please try again.');
     } finally {
@@ -743,10 +786,21 @@ export const HomeResourcesSection: React.FC = () => {
                   </div>
 
                   <div className="pt-2 flex flex-col gap-2.5 max-w-sm mx-auto">
+                    {paymentSuccessData.adminWhatsappLink && (
+                      <a
+                        href={paymentSuccessData.adminWhatsappLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer"
+                      >
+                        <MessageSquare className="w-4 h-4 text-emerald-100" />
+                        <span>Send Details to Admin WhatsApp (82208 53392)</span>
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleDownload(checkoutItem)}
-                      className="w-full py-3.5 rounded-2xl bg-brand-navy hover:bg-slate-900 text-brand-yellow font-black text-sm flex items-center justify-center gap-2 shadow-lg transition-transform hover:scale-105 cursor-pointer"
+                      className="w-full py-3 px-4 rounded-xl bg-brand-navy hover:bg-slate-900 text-brand-yellow font-black text-xs flex items-center justify-center gap-2 shadow-md transition-transform hover:scale-101 cursor-pointer"
                     >
                       <Download className="w-4 h-4" />
                       <span>Download PDF Again</span>

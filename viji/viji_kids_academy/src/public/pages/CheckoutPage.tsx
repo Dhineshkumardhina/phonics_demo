@@ -136,11 +136,26 @@ export const CheckoutPage: React.FC = () => {
         window.dispatchEvent(new Event('cartUpdated'));
       } catch {}
 
-      // Resolve digital fileId
+      // Resolve digital fileId and item title
       let effectiveFileId = fileIdParam;
       if (!effectiveFileId || effectiveFileId === 'cart-order') {
         effectiveFileId = 'res-jolly-phonics-decodable-stories-99';
       }
+
+      const itemTitleParam = searchParams.get('itemTitle') || 'Phonics Study Notes & Worksheets';
+      const safeDownloadName = `${itemTitleParam.replace(/[/\\?%*:|"<>]/g, '-').trim()}.pdf`;
+
+      const adminWaText = encodeURIComponent(
+        `🔔 *New Phonics Payment Confirmed!* 📄\n\n` +
+        `📚 *Item:* ${itemTitleParam}\n` +
+        `👤 *Participant:* ${nameParam || participantName || 'Enrolled Student'}\n` +
+        `💰 *Amount:* ₹${amountParam}\n` +
+        `💳 *Mode:* Online Gateway (PayU)\n` +
+        `🔖 *Txn Ref:* ${refParam}\n` +
+        `📥 *Document Access:* Auto-downloaded successfully.\n\n` +
+        `Recorded in Vijis Kids Academy Admin Panel.`
+      );
+      const adminWhatsappLink = `https://wa.me/918220853392?text=${adminWaText}`;
 
       setLiveStatus('VERIFIED');
       setSubmissionResult({
@@ -151,13 +166,14 @@ export const CheckoutPage: React.FC = () => {
           id: refParam,
           referenceNumber: refParam,
           participantName: nameParam || participantName || 'Enrolled Student',
-          itemTitle: searchParams.get('itemTitle') || 'Phonics Study Material & Notes',
+          itemTitle: itemTitleParam,
           itemType: (searchParams.get('itemType') as any) || 'NOTE',
           amount: amountParam,
           paymentMethod: 'ONLINE_GATEWAY',
           status: 'VERIFIED',
           downloadToken: tokenParam || null,
           downloadUrl: tokenParam && effectiveFileId ? `/api/files/public/${effectiveFileId}/download?token=${tokenParam}` : null,
+          whatsappLink: adminWhatsappLink,
         },
       });
 
@@ -165,7 +181,7 @@ export const CheckoutPage: React.FC = () => {
         setDownloadToken(tokenParam);
         // Automatic download: trigger immediately upon landing on confirmed page
         setTimeout(() => {
-          triggerFileDownload(effectiveFileId, tokenParam, 'Jolly-Phonics-Decodable-Stories.pdf');
+          triggerFileDownload(effectiveFileId, tokenParam, safeDownloadName);
         }, 600);
       }
     } else if (statusParam === 'failed') {
@@ -1165,7 +1181,7 @@ export const CheckoutPage: React.FC = () => {
                   className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs inline-flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
                 >
                   <MessageSquare className="w-4 h-4" />
-                  <span>Send Screenshot via WhatsApp ({config.whatsappDisplayNumber})</span>
+                  <span>Send Details to Admin WhatsApp ({config.whatsappDisplayNumber})</span>
                 </a>
               )}
 
@@ -1195,7 +1211,12 @@ export const CheckoutPage: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => triggerFileDownload(searchParams.get('fileId') || 'res-jolly-phonics-decodable-stories-99', downloadToken, 'Jolly-Phonics-Decodable-Stories.pdf')}
+                    onClick={() => {
+                      const dynamicName = submissionResult?.data?.itemTitle || searchParams.get('itemTitle') || selectedItem?.title || 'Phonics-Notes';
+                      const safeFilename = `${dynamicName.replace(/[/\\?%*:|"<>]/g, '-').trim()}.pdf`;
+                      const effFileId = submissionResult?.data?.itemId || searchParams.get('fileId') || selectedItem?.id || 'res-jolly-phonics-decodable-stories-99';
+                      triggerFileDownload(effFileId, downloadToken, safeFilename);
+                    }}
                     className="w-full py-3.5 px-6 rounded-2xl bg-brand-navy hover:bg-slate-900 text-brand-yellow font-black text-sm inline-flex items-center justify-center gap-2 shadow-lg hover:scale-101 transition-all cursor-pointer"
                   >
                     <Download className="w-4 h-4 animate-bounce" />

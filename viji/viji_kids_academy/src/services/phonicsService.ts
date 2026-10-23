@@ -491,11 +491,11 @@ export class PhonicsService {
       if (json.success && Array.isArray(json.data) && json.data.length > 0) {
         const localCourses = this.getCourses();
         const mappedRemote: PhonicsCourse[] = json.data.map((c: any) => {
-          const isAdult = c.targetAge?.toLowerCase().includes('adult') || c.level === 'MASTERCLASS' || c.code?.includes('MASTERCLASS') || c.code?.includes('ADULT') || c.audience === 'ADULTS';
-          const isAdultGrammar = isAdult && (c.title?.toLowerCase().includes('grammar') || c.code?.includes('GRAMMAR'));
+          const isAdult = c.audience === 'ADULTS' || c.targetAge?.toLowerCase().includes('adult') || c.level === 'MASTERCLASS' || c.code?.includes('MASTERCLASS') || c.code?.includes('ADULT') || c.level === 'ADULT_PHONICS' || c.level === 'ADULT_GRAMMAR';
+          const isAdultGrammar = isAdult && (c.title?.toLowerCase().includes('grammar') || c.code?.includes('GRAMMAR') || c.level === 'ADULT_GRAMMAR');
           const isAdultPhonics = isAdult && !isAdultGrammar;
 
-          const isLevel2 = !isAdult && (c.code === 'PHONICS-L2' || c.code === 'PHON-L2' || (c.level === 'INTERMEDIATE' && !c.code?.includes('GRAMMAR-KIDS')));
+          const isLevel2 = !isAdult && (c.code === 'PHONICS-L2' || c.code === 'PHON-L2' || (c.level === 'INTERMEDIATE' && !c.code?.includes('GRAMMAR-KIDS')) || c.level === 'LEVEL_2');
 
           const level: PhonicsLevel = isAdultGrammar
             ? 'ADULT_GRAMMAR'
@@ -505,71 +505,60 @@ export class PhonicsService {
             ? 'LEVEL_2'
             : (c.code?.includes('GRAMMAR') || c.title?.toLowerCase().includes('grammar') || c.level === 'GRAMMAR')
             ? 'GRAMMAR'
-            : c.level === 'TAMIL_PHONICS'
+            : (c.level === 'TAMIL_PHONICS' || c.code?.includes('TAMIL') || c.title?.toLowerCase().includes('tamil'))
             ? 'TAMIL_PHONICS'
             : 'LEVEL_1';
 
-          let title = c.title;
-          let subtitle = c.subtitle || '';
-          let topics = c.topics;
+          // Preserve title directly, only defaulting if empty
+          const title = c.title || (level === 'LEVEL_1' ? 'Basic Phonics' : level === 'LEVEL_2' ? 'Advanced Phonics' : level === 'GRAMMAR' ? 'Advanced Grammar' : level === 'TAMIL_PHONICS' ? 'Tamil Phonics for Kids' : 'Phonics Course');
+          const subtitle = c.subtitle || c.description || (isAdult ? 'Adult Phonics & Pedagogy Training' : 'Structured phonics learning program');
+          const topics = Array.isArray(c.topics) && c.topics.length > 0 
+            ? c.topics 
+            : typeof c.topics === 'string' && c.topics.trim() 
+              ? c.topics.split(',').map((t: string) => t.trim()).filter(Boolean) 
+              : (level === 'GRAMMAR' ? [
+                  'Noun', 'Pronoun', 'Adjective', 'Verbs', 'Prepositions', 'Articles', 'Adverbs', 'Punctuations', 'Basic Sentence Structure', 'Tenses', 'Vocabulary Expansion', 'Writing Skills and much more'
+                ] : [
+                  'Learning 42 letter sounds', 'Blending (Reading)', 'Identifying sounds in words', 'Tricky Words'
+                ]);
 
-          if (level === 'LEVEL_1' && (c.title?.includes('Level 1') || c.title?.includes('42 Sounds'))) {
-            title = 'Basic Phonics';
-            subtitle = subtitle || '42 Letter Sounds & Foundation Reading';
-          } else if (level === 'LEVEL_2') {
-            title = 'Advanced Phonics';
-            subtitle = subtitle && !subtitle.includes('Fluency') ? subtitle : 'Alternative Sounds & Spelling Rules';
-          } else if (level === 'GRAMMAR') {
-            title = 'Advanced Grammar';
-            subtitle = 'English Grammar, Vocabulary & Writing Mastery';
-            if (!topics || topics.length <= 4) {
-              topics = [
-                'Noun',
-                'Pronoun',
-                'Adjective',
-                'Verbs',
-                'Prepositions',
-                'Articles',
-                'Adverbs',
-                'Punctuations',
-                'Basic Sentence Structure',
-                'Tenses',
-                'Vocabulary Expansion',
-                'Writing Skills and much more'
-              ];
-            }
-          }
+          const rawFeeNum = typeof c.feeAmount === 'number' && c.feeAmount > 0
+            ? c.feeAmount
+            : typeof c.fee === 'number' && c.fee > 0
+            ? c.fee
+            : Number(String(c.fee || '').replace(/[^0-9]/g, '')) || (isAdult ? 5500 : (level === 'TAMIL_PHONICS' ? 4000 : 1000));
+
+          const feeStr = (c.fee && typeof c.fee === 'string' && c.fee.includes('₹'))
+            ? c.fee
+            : (isAdult ? `₹${rawFeeNum.toLocaleString('en-IN')} INR` : `From ₹${rawFeeNum.toLocaleString('en-IN')} / mo`);
 
           return {
             id: c.id,
             level,
             title,
-            subtitle: subtitle || c.description || 'Structured phonics learning program',
+            subtitle,
             targetAge: c.targetAge || (isAdult ? 'Adults (Parents, Teachers & Tutors)' : (level === 'GRAMMAR' ? '6 to 17 years' : '4.5 – 6 years')),
-            whoCanLearn: isAdult
-              ? [
-                  'Parents desiring to guide their child’s early reading & spelling journey at home',
-                  'School educators seeking structured phonics strategies for classroom teaching',
-                  'Home tutors & aspiring phonics teachers looking to launch coaching sessions'
-                ]
-              : [
-                  c.targetAge ? `Target age: ${c.targetAge}` : 'Child learning to read.',
-                  'Personalized attention tailored to student reading level.'
-                ],
-            duration: c.duration || (isAdult ? '6 to 8 Days' : (level === 'GRAMMAR' ? '8 to 10 months' : '6 to 7 months')),
+            whoCanLearn: Array.isArray(c.whoCanLearn) && c.whoCanLearn.length > 0
+              ? c.whoCanLearn
+              : isAdult
+                ? [
+                    'Parents desiring to guide their child’s early reading & spelling journey at home',
+                    'School educators seeking structured phonics strategies for classroom teaching',
+                    'Home tutors & aspiring phonics teachers looking to launch coaching sessions'
+                  ]
+                : [
+                    c.targetAge ? `Target age: ${c.targetAge}` : 'Child learning to read.',
+                    'Personalized attention tailored to student reading level.'
+                  ],
+            duration: c.duration || (isAdult ? (isAdultGrammar ? '8 Days' : '10 Days') : (level === 'GRAMMAR' ? '8 to 10 months' : '6 to 7 months')),
             weeklySchedule: c.weeklySchedule || (isAdult ? (isAdultGrammar ? 'Daily 7:00 PM – 8:30 PM IST' : 'Daily 7:00 PM – 8:00 PM IST') : '2 days a week'),
-            sessionDuration: isAdult ? (isAdultGrammar ? '1 hour 30 mins session' : '1 hour session') : '1 hour session',
-            fee: isAdult ? `₹${Number(c.fee).toLocaleString()} INR` : `From ₹${Number(c.fee || 1000).toLocaleString()} / mo`,
-            feeAmount: Number(c.fee) || 1000,
+            sessionDuration: c.sessionDuration || (isAdult ? (isAdultGrammar ? '1 hour 30 mins session' : '1 hour session') : '1 hour session'),
+            fee: feeStr,
+            feeAmount: rawFeeNum,
             platform: 'Zoom',
             classFormat: c.classFormat === 'One-to-one session' ? 'Zoom (1-on-1 & Group)' : (c.classFormat || (isAdult ? 'Group session' : 'Zoom (1-on-1 & Group)')),
-            topics: (topics && topics.length > 0) ? topics : [
-              'Learning 42 letter sounds',
-              'Blending (Reading)',
-              'Identifying sounds in words',
-              'Tricky Words'
-            ],
-            features: c.features && c.features.length > 0 ? c.features : [
+            topics,
+            features: Array.isArray(c.features) && c.features.length > 0 ? c.features : [
               'Live Interactive Training',
               'All Materials Included',
               'Certificate Provided'
@@ -578,18 +567,39 @@ export class PhonicsService {
           };
         });
 
-        // Merge with locally created courses so admin-created courses are preserved
-        const existingIds = new Set(mappedRemote.map(c => c.id));
-        const existingTitles = new Set(mappedRemote.map(c => c.title.trim().toLowerCase()));
+        // Merge remote courses with local courses, preserving any local edits made by admin
+        const finalMerged = mappedRemote.map(remoteCourse => {
+          const matchedLocal = localCourses.find(lc => 
+            lc.id === remoteCourse.id ||
+            (lc.id === 'phonics-level-1' && remoteCourse.id === 'course-level-1') ||
+            (lc.id === 'course-level-1' && remoteCourse.id === 'phonics-level-1') ||
+            (lc.id === 'phonics-level-2' && remoteCourse.id === 'course-level-2') ||
+            (lc.id === 'course-level-2' && remoteCourse.id === 'phonics-level-2') ||
+            (lc.level === remoteCourse.level && lc.audience === remoteCourse.audience) ||
+            lc.title.trim().toLowerCase() === remoteCourse.title.trim().toLowerCase()
+          );
+          if (matchedLocal && (matchedLocal as any)._updatedAt) {
+            return {
+              ...remoteCourse,
+              ...matchedLocal,
+              id: remoteCourse.id || matchedLocal.id,
+            };
+          }
+          return remoteCourse;
+        });
+
+        // Add any local courses not found in remote
+        const existingRemoteIds = new Set(finalMerged.map(c => c.id));
+        const existingRemoteTitles = new Set(finalMerged.map(c => c.title.trim().toLowerCase()));
 
         for (const lc of localCourses) {
-          if (!existingIds.has(lc.id) && !existingTitles.has(lc.title.trim().toLowerCase())) {
-            mappedRemote.push(lc);
+          if (!existingRemoteIds.has(lc.id) && !existingRemoteTitles.has(lc.title.trim().toLowerCase())) {
+            finalMerged.push(lc);
           }
         }
 
-        localStorage.setItem(LOCAL_COURSES_KEY, JSON.stringify(mappedRemote));
-        return mappedRemote;
+        localStorage.setItem(LOCAL_COURSES_KEY, JSON.stringify(finalMerged));
+        return finalMerged;
       }
     } catch {
       // Fast fallback to instant cached courses
@@ -631,20 +641,6 @@ export class PhonicsService {
 
       parsed = parsed.map(c => {
         const isAdult = c.audience === 'ADULTS' || c.targetAge?.toLowerCase().includes('adult') || c.level === 'ADULT_PHONICS' || c.level === 'ADULT_GRAMMAR';
-        if (c.id === 'course-adult-phonics' || c.level === 'ADULT_PHONICS') {
-          if (c.duration === '6 Days') {
-            c.duration = '10 Days';
-            updated = true;
-          }
-          if (c.sessionDuration === '1 hour 20 mins session' || c.sessionDuration === '1 hour 20 mins') {
-            c.sessionDuration = '1 hour session';
-            updated = true;
-          }
-          if (c.weeklySchedule?.includes('8:30')) {
-            c.weeklySchedule = 'Daily (7:00 PM – 8:00 PM IST)';
-            updated = true;
-          }
-        }
         return {
           ...c,
           audience: isAdult ? 'ADULTS' : 'KIDS',
@@ -663,15 +659,44 @@ export class PhonicsService {
 
   static updateCourse(course: PhonicsCourse): void {
     const courses = this.getCourses();
-    const index = courses.findIndex(c => c.id === course.id || c.title.toLowerCase() === course.title.toLowerCase());
+    const courseWithMeta = { ...course, _updatedAt: Date.now() };
+    const index = courses.findIndex(c =>
+      c.id === course.id ||
+      (c.id === 'phonics-level-1' && course.id === 'course-level-1') ||
+      (c.id === 'course-level-1' && course.id === 'phonics-level-1') ||
+      (c.id === 'phonics-level-2' && course.id === 'course-level-2') ||
+      (c.id === 'course-level-2' && course.id === 'phonics-level-2') ||
+      (c.level === course.level && c.audience === course.audience) ||
+      c.title.trim().toLowerCase() === course.title.trim().toLowerCase()
+    );
     if (index !== -1) {
-      courses[index] = { ...courses[index], ...course };
+      courses[index] = { ...courses[index], ...courseWithMeta };
     } else {
-      courses.push(course);
+      courses.push(courseWithMeta);
     }
     localStorage.setItem(LOCAL_COURSES_KEY, JSON.stringify(courses));
+
+    // Also sync Masterclass info if adult courses are edited
+    if (course.level === 'ADULT_PHONICS' || course.id === 'course-adult-phonics') {
+      const mc = this.getMasterclassInfo();
+      mc.title = course.title;
+      mc.duration = course.duration || mc.duration;
+      mc.totalFee = course.feeAmount || mc.totalFee;
+      mc.sessionDuration = course.sessionDuration || mc.sessionDuration;
+      mc.timing = course.weeklySchedule || mc.timing;
+      localStorage.setItem('vka_masterclass_info', JSON.stringify(mc));
+    } else if (course.level === 'ADULT_GRAMMAR' || course.id === 'course-adult-grammar') {
+      const g = this.getGrammarAdultsInfo();
+      g.title = course.title;
+      g.duration = course.duration || g.duration;
+      g.totalFee = course.feeAmount || g.totalFee;
+      g.sessionDuration = course.sessionDuration || g.sessionDuration;
+      g.timing = course.weeklySchedule || g.timing;
+      localStorage.setItem('vka_grammar_adults_info', JSON.stringify(g));
+    }
+
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('vka_courses_updated', { detail: course }));
+      window.dispatchEvent(new CustomEvent('vka_courses_updated', { detail: courseWithMeta }));
     }
   }
 

@@ -175,6 +175,7 @@ const DUMMY_RESOURCE_IDS = new Set([
 
 const LOCAL_STORAGE_KEY = 'vka_published_resources';
 const ADMIN_CACHE_KEY = 'vka_admin_resources_cache';
+const DELETED_RESOURCES_KEY = 'vka_deleted_resource_ids';
 
 export const ResourceService = {
   // Token helper
@@ -185,43 +186,101 @@ export const ResourceService = {
     };
   },
 
+  getDeletedResourceIds(): Set<string> {
+    try {
+      const stored = localStorage.getItem(DELETED_RESOURCES_KEY);
+      return stored ? new Set(JSON.parse(stored)) : new Set();
+    } catch {
+      return new Set();
+    }
+  },
+
+  addDeletedResourceId(id: string): void {
+    try {
+      const set = this.getDeletedResourceIds();
+      set.add(id);
+      localStorage.setItem(DELETED_RESOURCES_KEY, JSON.stringify(Array.from(set)));
+    } catch {}
+  },
+
+  removeDeletedResourceId(id: string): void {
+    try {
+      const set = this.getDeletedResourceIds();
+      if (set.has(id)) {
+        set.delete(id);
+        localStorage.setItem(DELETED_RESOURCES_KEY, JSON.stringify(Array.from(set)));
+      }
+    } catch {}
+  },
+
   // Local storage helpers for immediate sync and offline capability
   getLocalResources(): PublicResourceItem[] {
     try {
+      const deletedIds = this.getDeletedResourceIds();
       const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
           const cleaned = parsed.filter(item => 
             item?.id && 
+            !deletedIds.has(item.id) &&
             !DUMMY_RESOURCE_IDS.has(item.id) && 
             item.itemType !== 'PRODUCT' && 
             item.category !== 'STUDY_KIT' && 
             item.badge !== 'TOP PHYSICAL KIT'
           );
-          // Ensure all default verified items exist
-          const missingDefaults = DEFAULT_RESOURCES.filter(def => !cleaned.some(c => c.id === def.id));
-          const merged = [...missingDefaults, ...cleaned];
-          if (merged.length !== parsed.length) {
-            this.saveLocalResources(merged);
-          }
+          // Only add default verified items if they have never been explicitly deleted
+          const missingDefaults = DEFAULT_RESOURCES.filter(def => !deletedIds.has(def.id) && !cleaned.some(c => c.id === def.id));
+          const merged = [...cleaned, ...missingDefaults];
           return merged;
         }
       }
     } catch {}
-    return [...DEFAULT_RESOURCES];
+    const deletedIds = this.getDeletedResourceIds();
+    return DEFAULT_RESOURCES.filter(def => !deletedIds.has(def.id));
   },
 
   saveLocalResources(list: PublicResourceItem[]): void {
     try {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
-      sessionStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(list));
+      const deletedIds = this.getDeletedResourceIds();
+      const cleaned = list.filter(item => item?.id && !deletedIds.has(item.id));
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(cleaned));
+      sessionStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(cleaned));
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('vka_resources_updated', { detail: list }));
+        window.dispatchEvent(new CustomEvent('vka_resources_updated', { detail: cleaned }));
         window.dispatchEvent(new Event('resourcesUpdated'));
         window.dispatchEvent(new Event('storage'));
       }
     } catch {}
+  },
+
+  mergeWithLocal(remoteList: PublicResourceItem[]): PublicResourceItem[] {
+    const deletedIds = this.getDeletedResourceIds();
+    const localList = this.getLocalResources();
+    const localMap = new Map(localList.map(item => [item.id, item]));
+
+    // 1. Filter out deleted resources from remote
+    const validRemote = remoteList.filter(item => item?.id && !deletedIds.has(item.id) && !DUMMY_RESOURCE_IDS.has(item.id));
+
+    // 2. For items present in remote, if local has a more recent _updatedAt or edit, preserve local edits
+    const mergedRemote = validRemote.map(remoteItem => {
+      const localItem = localMap.get(remoteItem.id);
+      if (localItem && (localItem as any)._updatedAt) {
+        return {
+          ...remoteItem,
+          ...localItem,
+          fileUrl: remoteItem.fileUrl || localItem.fileUrl,
+        };
+      }
+      return localItem ? { ...remoteItem, ...localItem } : remoteItem;
+    });
+
+    const mergedRemoteIds = new Set(mergedRemote.map(r => r.id));
+
+    // 3. Keep locally created/uploaded items that are not yet returned by backend
+    const localOnly = localList.filter(l => !mergedRemoteIds.has(l.id) && !deletedIds.has(l.id));
+
+    return [...localOnly, ...mergedRemote];
   },
 
   // Public: Fetch all public resources (Free and Paid)
@@ -249,9 +308,9 @@ export const ResourceService = {
             item.category !== 'STUDY_KIT' &&
             item.badge !== 'TOP PHYSICAL KIT'
           );
-          // Sync with local storage
-          this.saveLocalResources(list);
-          return list;
+          const merged = this.mergeWithLocal(list);
+          this.saveLocalResources(merged);
+          return this.filterList(merged, params);
         }
       }
     } catch {
@@ -260,18 +319,22 @@ export const ResourceService = {
 
     // Fallback to local resources
     list = this.getLocalResources();
+    return this.filterList(list, params);
+  },
 
+  filterList(list: PublicResourceItem[], params?: { category?: string; courseId?: string; search?: string }): PublicResourceItem[] {
+    let filtered = [...list];
     if (params?.category && params.category !== 'ALL') {
-      list = list.filter(r => r.category === params.category);
+      filtered = filtered.filter(r => r.category === params.category);
     }
     if (params?.courseId && params.courseId !== 'ALL') {
-      list = list.filter(r => r.courseId === params.courseId);
+      filtered = filtered.filter(r => r.courseId === params.courseId);
     }
     if (params?.search) {
       const s = params.search.toLowerCase();
-      list = list.filter(r => r.title.toLowerCase().includes(s) || r.fileName.toLowerCase().includes(s) || (r.description && r.description.toLowerCase().includes(s)));
+      filtered = filtered.filter(r => r.title.toLowerCase().includes(s) || r.fileName.toLowerCase().includes(s) || (r.description && r.description.toLowerCase().includes(s)));
     }
-    return list;
+    return filtered;
   },
 
   // Public: Download resource URL
@@ -291,8 +354,12 @@ export const ResourceService = {
     title: string;
     price: number;
     transactionReference: string;
+    referenceNumber?: string;
     downloadToken: string;
     downloadUrl: string;
+    adminWhatsappLink?: string;
+    buyerName?: string;
+    buyerPhone?: string;
   }> {
     const res = await fetch(`/api/files/public/${id}/purchase`, {
       method: 'POST',
@@ -321,7 +388,8 @@ export const ResourceService = {
         headers: {
           'Content-Type': 'application/json',
           ...this.getAuthHeaders()
-        }
+        },
+        credentials: 'include'
       });
       clearTimeout(timeoutId);
 
@@ -335,8 +403,9 @@ export const ResourceService = {
             item.category !== 'STUDY_KIT' &&
             item.badge !== 'TOP PHYSICAL KIT'
           );
-          this.saveLocalResources(list);
-          return list;
+          const merged = this.mergeWithLocal(list);
+          this.saveLocalResources(merged);
+          return merged;
         }
       }
     } catch {}
@@ -345,7 +414,6 @@ export const ResourceService = {
     try {
       const pubList = await this.fetchPublicResources();
       if (pubList && pubList.length > 0) {
-        this.saveLocalResources(pubList);
         return pubList;
       }
     } catch {}
@@ -361,6 +429,7 @@ export const ResourceService = {
       const res = await fetch('/api/files/admin/upload-image', {
         method: 'POST',
         headers: this.getAuthHeaders(),
+        credentials: 'include',
         body: fd,
       });
       if (res.ok) {
@@ -389,6 +458,7 @@ export const ResourceService = {
       const res = await fetch('/api/files/admin/upload-resource', {
         method: 'POST',
         headers: this.getAuthHeaders(),
+        credentials: 'include',
         body: formData
       });
       if (res.ok) {
@@ -407,8 +477,11 @@ export const ResourceService = {
     const price = Math.max(0, parseFloat((formData.get('price') as string) || '0') || 0);
     const imageUrl = (formData.get('imageUrl') as string) || '/images/phonics-kids-bg.webp';
 
-    const newItem: PublicResourceItem = {
-      id: createdItem?.id || `res-${Date.now()}`,
+    const newItemId = createdItem?.id || `res-${Date.now()}`;
+    this.removeDeletedResourceId(newItemId);
+
+    const newItem: PublicResourceItem & { _updatedAt?: number; _isLocal?: boolean } = {
+      id: newItemId,
       title,
       fileName: file ? file.name : `${title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.pdf`,
       category,
@@ -423,6 +496,8 @@ export const ResourceService = {
       createdAt: new Date().toISOString(),
       description,
       imageUrl,
+      _updatedAt: Date.now(),
+      _isLocal: true,
     };
 
     const currentList = this.getLocalResources();
@@ -442,6 +517,7 @@ export const ResourceService = {
           'Content-Type': 'application/json',
           ...this.getAuthHeaders()
         },
+        credentials: 'include',
         body: JSON.stringify(payload)
       });
       if (res.ok) {
@@ -451,8 +527,11 @@ export const ResourceService = {
     } catch {}
 
     const price = Math.max(0, Number(payload.price) || 0);
-    const newItem: PublicResourceItem = {
-      id: createdItem?.id || `note-${Date.now()}`,
+    const noteId = createdItem?.id || `note-${Date.now()}`;
+    this.removeDeletedResourceId(noteId);
+
+    const newItem: PublicResourceItem & { _updatedAt?: number; _isLocal?: boolean } = {
+      id: noteId,
       title: payload.title,
       fileName: `${payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_notes.txt`,
       category: payload.category || 'STUDY_NOTE',
@@ -467,6 +546,8 @@ export const ResourceService = {
       createdAt: new Date().toISOString(),
       description: payload.content.slice(0, 160) + (payload.content.length > 160 ? '...' : ''),
       imageUrl: payload.imageUrl || '/images/about.webp',
+      _updatedAt: Date.now(),
+      _isLocal: true,
     };
 
     const currentList = this.getLocalResources();
@@ -496,6 +577,7 @@ export const ResourceService = {
           'Content-Type': 'application/json',
           ...this.getAuthHeaders()
         },
+        credentials: 'include',
         body: JSON.stringify(payload)
       });
     } catch {}
@@ -519,6 +601,7 @@ export const ResourceService = {
         imageUrl: payload.imageUrl !== undefined ? payload.imageUrl : item.imageUrl,
         itemType: payload.itemType !== undefined ? payload.itemType : item.itemType,
         badge: payload.badge !== undefined ? payload.badge : item.badge,
+        _updatedAt: Date.now(),
       };
     });
 
@@ -537,8 +620,11 @@ export const ResourceService = {
     inStock?: boolean;
   }): Promise<PublicResourceItem> {
     const price = Math.max(0, Number(payload.price) || 0);
+    const newProductId = `prod-${Date.now()}`;
+    this.removeDeletedResourceId(newProductId);
+
     const newProduct: PublicResourceItem = {
-      id: `prod-${Date.now()}`,
+      id: newProductId,
       title: payload.title,
       fileName: `${payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.box`,
       category: payload.category || 'STUDY_KIT',
@@ -565,6 +651,7 @@ export const ResourceService = {
           'Content-Type': 'application/json',
           ...this.getAuthHeaders()
         },
+        credentials: 'include',
         body: JSON.stringify(newProduct)
       });
     } catch {}
@@ -578,19 +665,32 @@ export const ResourceService = {
 
   // Admin: Delete resource
   async deleteResource(id: string): Promise<void> {
+    this.addDeletedResourceId(id);
+    const currentList = this.getLocalResources();
+    const updatedList = currentList.filter(r => r.id !== id);
+    this.saveLocalResources(updatedList);
+
+    try {
+      await fetch(`/api/files/admin/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...this.getAuthHeaders()
+        },
+        credentials: 'include',
+      });
+    } catch {}
+
     try {
       await fetch(`/api/files/${id}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
           ...this.getAuthHeaders()
-        }
+        },
+        credentials: 'include',
       });
     } catch {}
-
-    const currentList = this.getLocalResources();
-    const updatedList = currentList.filter(r => r.id !== id);
-    this.saveLocalResources(updatedList);
   },
 
   // Admin: Fetch all courses

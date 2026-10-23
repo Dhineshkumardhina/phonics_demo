@@ -33,25 +33,21 @@ export const Home: React.FC = () => {
     };
   }, []);
 
-  const standardCourseIds = new Set([
-    'phonics-level-1',
-    'phonics-level-2',
-    'course-grammar-kids',
-    'course-tamil-phonics-kids',
-    'course-adult-phonics',
-    'course-adult-grammar'
-  ]);
+  const phonicsCourse = courses.find((c) => c.level === 'LEVEL_1' || c.id === 'phonics-level-1' || c.id === 'course-level-1');
+  const tamilCourse = courses.find((c) => c.level === 'TAMIL_PHONICS' || c.id === 'course-tamil-phonics-kids');
+  const masterclassCourse = courses.find((c) => c.level === 'ADULT_PHONICS' || c.id === 'course-adult-phonics');
 
-  const customCourses = courses.filter(
-    (c) =>
-      !standardCourseIds.has(c.id) &&
-      c.title !== 'Basic Phonics' &&
-      c.title !== 'Advanced Phonics' &&
-      c.title !== 'Advanced Grammar' &&
-      c.title !== 'Tamil Phonics for Kids' &&
-      !c.title.includes('Teacher Training') &&
-      !c.title.includes('Grammar for Adults')
-  );
+  const mainCourseIds = new Set([
+    phonicsCourse?.id,
+    tamilCourse?.id,
+    masterclassCourse?.id,
+    'phonics-level-1',
+    'course-level-1',
+    'course-tamil-phonics-kids',
+    'course-adult-phonics'
+  ].filter(Boolean));
+
+  const otherCourses = courses.filter((c) => !mainCourseIds.has(c.id));
 
   return (
     <div className="bg-brand-light relative font-sans">
@@ -81,54 +77,76 @@ export const Home: React.FC = () => {
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 max-w-7xl mx-auto items-stretch">
+            {/* Primary Phonics Kids */}
             <CourseCard
-              title="Phonics for Kids (Level 1 & 2)"
-              description="Interactive 1-on-1 sessions covering 42 letter sounds, tactile sound blending, pronunciation, and early reading fluency."
+              title={phonicsCourse?.title || "Phonics for Kids (Level 1 & 2)"}
+              description={phonicsCourse?.subtitle || phonicsCourse?.description || "Interactive 1-on-1 sessions covering 42 letter sounds, tactile sound blending, pronunciation, and early reading fluency."}
               illustration="/images/phonics-kids-bg.webp"
               color="border-brand-blue"
-              badge="Ages 4.5 – 8+ Years"
-              highlights={[
-                '42 Letter Sounds',
-                'Sound Blending (CVC)',
-                'Segmenting & Spelling',
-                'Storybook Reading'
-              ]}
+              badge={phonicsCourse?.targetAge || "Ages 4.5 – 8+ Years"}
+              highlights={
+                phonicsCourse?.topics && phonicsCourse.topics.length > 0
+                  ? phonicsCourse.topics.slice(0, 4)
+                  : [
+                      '42 Letter Sounds',
+                      'Sound Blending (CVC)',
+                      'Segmenting & Spelling',
+                      'Storybook Reading'
+                    ]
+              }
               delay={0.1}
               link="/phonics"
             />
+
+            {/* Tamil Phonics */}
             <CourseCard
-              title="Tamil Phonics for Kids"
-              description="Online 1-on-1 class covering உயிர், மெய் & உயிர்மெய் எழுத்துகள், sound recognition, and independent word reading & writing."
+              title={tamilCourse?.title || "Tamil Phonics for Kids"}
+              description={tamilCourse?.subtitle || tamilCourse?.description || "Online 1-on-1 class covering உயிர், மெய் & உயிர்மெய் எழுத்துகள், sound recognition, and independent word reading & writing."}
               illustration="/images/phonics-kids-bg.webp"
               color="border-amber-400"
-              badge="1-on-1 • Ages 2–6+ Yrs"
-              highlights={[
-                'உயிர், மெய், உயிர்மெய்',
-                'Sound Recognition',
-                'Word Reading & Writing',
-                '₹4,000 / mo (8 sessions)'
-              ]}
+              badge={tamilCourse?.targetAge ? `1-on-1 • ${tamilCourse.targetAge}` : "1-on-1 • Ages 2–6+ Yrs"}
+              highlights={
+                tamilCourse?.topics && tamilCourse.topics.length > 0
+                  ? [
+                      tamilCourse.topics[0] || 'உயிர், மெய், உயிர்மெய்',
+                      tamilCourse.topics[1] || 'Sound Recognition',
+                      tamilCourse.weeklySchedule || 'Weekly 2 classes',
+                      tamilCourse.fee || '₹4,000 / mo (8 sessions)'
+                    ]
+                  : [
+                      'உயிர், மெய், உயிர்மெய்',
+                      'Sound Recognition',
+                      'Word Reading & Writing',
+                      tamilCourse?.fee || '₹4,000 / mo (8 sessions)'
+                    ]
+              }
               delay={0.15}
               link="/phonics"
             />
+
+            {/* Teacher Masterclass */}
             <CourseCard
-              title="Phonics & Grammar Masterclass"
-              description="Specialized 10-day certification workshop for parents and tutors to master phonics teaching methodologies and 19 spelling rules."
+              title={masterclassCourse?.title || "Phonics & Grammar Masterclass"}
+              description={masterclassCourse?.subtitle || masterclassCourse?.description || "Specialized 10-day certification workshop for parents and tutors to master phonics teaching methodologies and 19 spelling rules."}
               illustration="/images/phonics-masterclass-bg.webp"
               color="border-brand-orange"
-              badge="Teacher Certification"
-              highlights={[
-                'Teaching Methodology',
-                'Digraphs & Diphthongs',
-                '19 Spelling Rules',
-                'Jolly Phonics Toolkit'
-              ]}
+              badge={masterclassCourse?.targetAge || "Teacher Certification"}
+              highlights={
+                masterclassCourse?.topics && masterclassCourse.topics.length > 0
+                  ? masterclassCourse.topics.slice(0, 4)
+                  : [
+                      'Teaching Methodology',
+                      'Digraphs & Diphthongs',
+                      '19 Spelling Rules',
+                      'Jolly Phonics Toolkit'
+                    ]
+              }
               delay={0.2}
               link="/phonics-masterclass"
             />
 
-            {/* Custom Courses Created in Admin Panel */}
-            {customCourses.map((c, idx) => (
+            {/* Other Courses (Grammar, Adult Grammar, and custom admin courses) */}
+            {otherCourses.map((c, idx) => (
               <CourseCard
                 key={c.id}
                 title={c.title}
@@ -142,7 +160,7 @@ export const Home: React.FC = () => {
                     : ([c.duration, c.weeklySchedule, c.fee].filter(Boolean) as string[])
                 }
                 delay={0.25 + idx * 0.05}
-                link="/phonics"
+                link={c.audience === 'ADULTS' ? "/phonics-masterclass" : "/phonics"}
               />
             ))}
           </div>

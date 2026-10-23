@@ -27,8 +27,8 @@ const CATEGORIES = [
 ];
 
 export const PublicResourcesPage: React.FC = () => {
-  const [resources, setResources] = useState<PublicResourceItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [resources, setResources] = useState<PublicResourceItem[]>(() => ResourceService.getLocalResources());
+  const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [previewItem, setPreviewItem] = useState<PublicResourceItem | null>(null);
@@ -36,7 +36,6 @@ export const PublicResourcesPage: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const loadResources = useCallback(async () => {
-    setLoading(true);
     try {
       const data = await ResourceService.fetchPublicResources({
         category: selectedCategory === 'ALL' ? undefined : selectedCategory,
@@ -57,6 +56,7 @@ export const PublicResourcesPage: React.FC = () => {
 
   useEffect(() => {
     const handleUpdate = () => {
+      setResources(ResourceService.getLocalResources());
       loadResources();
     };
 

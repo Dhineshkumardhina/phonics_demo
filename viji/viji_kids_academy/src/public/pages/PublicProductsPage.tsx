@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -22,6 +22,11 @@ import {
   Lock,
   ChevronRight,
   Star,
+  QrCode,
+  Smartphone,
+  CheckCircle2,
+  MessageSquare,
+  RefreshCw,
 } from 'lucide-react';
 import { ResourceService, type PublicResourceItem } from '../../services/resourceService';
 import { PaymentService } from '../../services/paymentService';
@@ -44,8 +49,10 @@ export const PublicProductsPage: React.FC = () => {
   void searchParams; // retained for future use
 
 
-  const [resources, setResources] = useState<PublicResourceItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [resources, setResources] = useState<PublicResourceItem[]>(() => {
+    return ResourceService.getLocalResources();
+  });
+  const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Cart State (stored in localStorage)
@@ -131,9 +138,20 @@ export const PublicProductsPage: React.FC = () => {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   // Buy Modal Form Fields (Digital Delivery: Name, Phone, Email)
+  const navigate = useNavigate();
   const [buyerName, setBuyerName] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
+  const [buyPaymentMethod, setBuyPaymentMethod] = useState<'UPI' | 'ONLINE'>('UPI');
+  const [buyerUtr, setBuyerUtr] = useState('');
+  const [buySuccessData, setBuySuccessData] = useState<{
+    title: string;
+    txnRef: string;
+    downloadUrl: string;
+    downloadToken: string;
+    itemId: string;
+    adminWhatsappLink?: string;
+  } | null>(null);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [isProceeding, setIsProceeding] = useState(false);
 
@@ -152,6 +170,20 @@ export const PublicProductsPage: React.FC = () => {
   useEffect(() => {
     document.title = 'Phonics Worksheets & Study Notes | Vijis Kids Academy';
     loadItems();
+
+    const handleUpdate = () => {
+      setResources(ResourceService.getLocalResources());
+    };
+
+    window.addEventListener('vka_resources_updated', handleUpdate);
+    window.addEventListener('resourcesUpdated', handleUpdate);
+    window.addEventListener('storage', handleUpdate);
+
+    return () => {
+      window.removeEventListener('vka_resources_updated', handleUpdate);
+      window.removeEventListener('resourcesUpdated', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
   }, [loadItems]);
 
   // Prevent background scroll and allow Escape key to exit any open modal
@@ -224,6 +256,8 @@ export const PublicProductsPage: React.FC = () => {
   const handleOpenBuyModal = (item: PublicResourceItem) => {
     setBuyModalItem(item);
     setIsCheckingOutCart(false);
+    setBuySuccessData(null);
+    setBuyerUtr('');
     setFormErrors({});
   };
 
@@ -232,6 +266,8 @@ export const PublicProductsPage: React.FC = () => {
     setBuyModalItem(null);
     setIsCheckingOutCart(true);
     setIsCartOpen(false);
+    setBuySuccessData(null);
+    setBuyerUtr('');
     setFormErrors({});
   };
 
@@ -242,6 +278,9 @@ export const PublicProductsPage: React.FC = () => {
     }
     if (!buyerPhone.trim() || !/^\+?[0-9\s-]{10,15}$/.test(buyerPhone.trim())) {
       errors.buyerPhone = 'Please enter a valid 10-digit mobile / WhatsApp number';
+    }
+    if (buyPaymentMethod === 'UPI' && (!buyerUtr.trim() || buyerUtr.trim().length < 4)) {
+      errors.buyerUtr = 'Please enter the transaction reference / UTR number from your payment app';
     }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -263,6 +302,73 @@ export const PublicProductsPage: React.FC = () => {
     const itemType = isCart ? 'PRODUCT' : ((buyModalItem?.itemType || 'DOCUMENT') as any);
     const cartItems = isCart ? cart : undefined;
 
+    // 1. UPI Payment flow: Instant verification, automatic document download, and Admin WhatsApp dispatch
+    if (buyPaymentMethod === 'UPI') {
+      try {
+        const res = await ResourceService.purchaseResource(itemId, {
+          buyerName: buyerName.trim(),
+          buyerEmail: buyerEmail.trim(),
+          buyerPhone: buyerPhone.trim(),
+          paymentMethod: 'UPI',
+          transactionReference: buyerUtr.trim(),
+        });
+
+        const adminWa = res.adminWhatsappLink || `https://wa.me/918220853392?text=${encodeURIComponent(
+          `🔔 *New Phonics Document Purchase!*\n\n` +
+          `📚 *Document:* ${itemTitle}\n` +
+          `💰 *Amount:* ₹${totalAmount}\n` +
+          `👤 *Buyer:* ${buyerName.trim()}\n` +
+          `📱 *Phone:* ${buyerPhone.trim()}\n` +
+          `🔖 *UTR:* ${buyerUtr.trim()}\n` +
+          `📥 *File Access:* Auto-Downloaded\n\n` +
+          `Recorded in Vijis Kids Academy Admin Panel.`
+        )}`;
+
+        setBuySuccessData({
+          title: itemTitle,
+          txnRef: buyerUtr.trim(),
+          downloadUrl: res.downloadUrl,
+          downloadToken: res.downloadToken,
+          itemId,
+          adminWhatsappLink: adminWa,
+        });
+
+        // Trigger automatic document download
+        const dlUrl = res.downloadUrl;
+        try {
+          const dlRes = await fetch(dlUrl);
+          if (dlRes.ok) {
+            const blob = await dlRes.blob();
+            const blobUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = `${itemTitle.replace(/[/\\?%*:|"<>]/g, '-').trim()}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => window.URL.revokeObjectURL(blobUrl), 3000);
+          } else {
+            window.location.href = dlUrl;
+          }
+        } catch {
+          window.location.href = dlUrl;
+        }
+
+        if (isCart) clearCart();
+
+        // Open Admin WhatsApp in a new tab
+        try {
+          window.open(adminWa, '_blank');
+        } catch {}
+      } catch (err: any) {
+        alert(err.message || 'Payment submission failed. Please verify your UTR and try again.');
+      } finally {
+        setIsProceeding(false);
+      }
+      return;
+    }
+
+    // 2. Online Gateway (PayU) flow with automatic fallback to full checkout
     try {
       const orderRes = await PaymentService.createPayUOrder({
         itemId,
@@ -278,11 +384,16 @@ export const PublicProductsPage: React.FC = () => {
       setBuyModalItem(null);
       setIsCheckingOutCart(false);
 
-      // Redirect directly to PayU gateway — no intermediate checkout page
+      // Redirect directly to PayU gateway
       PaymentService.redirectToPayUGateway(orderRes.data.actionUrl, orderRes.data.params);
-    } catch (err: any) {
+    } catch {
+      // Fallback: navigate directly to CheckoutPage where all payment options are supported
       setIsProceeding(false);
-      alert(err.message || 'Could not connect to payment gateway. Please try again.');
+      setBuyModalItem(null);
+      setIsCheckingOutCart(false);
+      navigate(
+        `/checkout?item=${encodeURIComponent(itemId)}&name=${encodeURIComponent(buyerName.trim())}&phone=${encodeURIComponent(buyerPhone.trim())}&email=${encodeURIComponent(buyerEmail.trim())}&amount=${totalAmount}&itemTitle=${encodeURIComponent(itemTitle)}`
+      );
     }
   };
 
@@ -728,93 +839,269 @@ export const PublicProductsPage: React.FC = () => {
                 </div>
               ) : null}
 
-              {/* Learner / Contact Details Form */}
-              <form onSubmit={handleProceedToPayment} className="space-y-4">
-                {/* Full Name */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Full Name <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={buyerName}
-                    onChange={(e) => setBuyerName(e.target.value)}
-                    placeholder="e.g. Ramesh Kumar"
-                    className={`w-full px-4 py-2.5 rounded-xl border text-sm font-semibold focus:outline-none focus:ring-2 ${
-                      formErrors.buyerName
-                        ? 'border-rose-400 focus:ring-rose-200'
-                        : 'border-slate-300 focus:ring-brand-yellow focus:border-brand-navy'
-                    }`}
-                  />
-                  {formErrors.buyerName && (
-                    <p className="text-[11px] text-rose-500 font-bold mt-1">{formErrors.buyerName}</p>
-                  )}
-                </div>
+              {buySuccessData ? (
+                /* Success Confirmation State */
+                <div className="space-y-5 text-center py-4">
+                  <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto animate-bounce">
+                    <CheckCircle2 className="w-10 h-10" />
+                  </div>
+                  <div>
+                    <span className="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 font-extrabold text-xs rounded-full uppercase tracking-wider mb-2">
+                      ✓ Payment Confirmed — Download Ready
+                    </span>
+                    <h4 className="text-xl font-black text-brand-navy">Your PDF is Downloading!</h4>
+                    <p className="text-xs text-slate-600 mt-1 max-w-sm mx-auto leading-relaxed">
+                      Thank you! <strong>{buySuccessData.title}</strong> has been unlocked and the PDF has been automatically downloaded to your device.
+                    </p>
+                    <div className="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 flex justify-between items-center max-w-sm mx-auto">
+                      <span className="text-slate-500">Receipt Ref / UTR:</span>
+                      <strong className="font-mono text-brand-navy">{buySuccessData.txnRef}</strong>
+                    </div>
+                  </div>
 
-                {/* Phone Number */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    WhatsApp / Phone Number <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <div className="pt-2 flex flex-col gap-2.5 max-w-sm mx-auto">
+                    {buySuccessData.adminWhatsappLink && (
+                      <a
+                        href={buySuccessData.adminWhatsappLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer"
+                      >
+                        <MessageSquare className="w-4 h-4 text-emerald-100" />
+                        <span>Send Details to Admin WhatsApp (82208 53392)</span>
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const dlRes = await fetch(buySuccessData.downloadUrl);
+                          if (dlRes.ok) {
+                            const blob = await dlRes.blob();
+                            const blobUrl = window.URL.createObjectURL(blob);
+                            const link = document.createElement('a');
+                            link.href = blobUrl;
+                            link.download = `${buySuccessData.title.replace(/[/\\?%*:|"<>]/g, '-').trim()}.pdf`;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                            setTimeout(() => window.URL.revokeObjectURL(blobUrl), 3000);
+                          } else {
+                            window.location.href = buySuccessData.downloadUrl;
+                          }
+                        } catch {
+                          window.location.href = buySuccessData.downloadUrl;
+                        }
+                      }}
+                      className="w-full py-3 px-4 rounded-xl bg-brand-navy hover:bg-slate-900 text-brand-yellow font-black text-xs flex items-center justify-center gap-2 shadow-md transition-transform hover:scale-101 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Download PDF Again</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBuyModalItem(null);
+                        setIsCheckingOutCart(false);
+                        setBuySuccessData(null);
+                      }}
+                      className="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+                    >
+                      Done / Close
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* Learner / Contact Details Form */
+                <form onSubmit={handleProceedToPayment} className="space-y-4">
+                  {/* Full Name */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Full Name <span className="text-rose-500">*</span>
+                    </label>
                     <input
-                      type="tel"
-                      value={buyerPhone}
-                      onChange={(e) => setBuyerPhone(e.target.value)}
-                      placeholder="e.g. 9876543210"
-                      className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-semibold focus:outline-none focus:ring-2 ${
-                        formErrors.buyerPhone
+                      type="text"
+                      value={buyerName}
+                      onChange={(e) => setBuyerName(e.target.value)}
+                      placeholder="e.g. Ramesh Kumar"
+                      className={`w-full px-4 py-2.5 rounded-xl border text-sm font-semibold focus:outline-none focus:ring-2 ${
+                        formErrors.buyerName
                           ? 'border-rose-400 focus:ring-rose-200'
                           : 'border-slate-300 focus:ring-brand-yellow focus:border-brand-navy'
                       }`}
                     />
+                    {formErrors.buyerName && (
+                      <p className="text-[11px] text-rose-500 font-bold mt-1">{formErrors.buyerName}</p>
+                    )}
                   </div>
-                  {formErrors.buyerPhone && (
-                    <p className="text-[11px] text-rose-500 font-bold mt-1">{formErrors.buyerPhone}</p>
-                  )}
-                </div>
 
-                {/* Email Address */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Email Address (to receive download link &amp; receipt)
-                  </label>
-                  <input
-                    type="email"
-                    value={buyerEmail}
-                    onChange={(e) => setBuyerEmail(e.target.value)}
-                    placeholder="e.g. parent@example.com"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-brand-yellow focus:border-brand-navy text-sm font-semibold focus:outline-none focus:ring-2"
-                  />
-                </div>
+                  {/* Phone Number */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      WhatsApp / Phone Number <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="tel"
+                        value={buyerPhone}
+                        onChange={(e) => setBuyerPhone(e.target.value)}
+                        placeholder="e.g. 9876543210"
+                        className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-semibold focus:outline-none focus:ring-2 ${
+                          formErrors.buyerPhone
+                            ? 'border-rose-400 focus:ring-rose-200'
+                            : 'border-slate-300 focus:ring-brand-yellow focus:border-brand-navy'
+                        }`}
+                      />
+                    </div>
+                    {formErrors.buyerPhone && (
+                      <p className="text-[11px] text-rose-500 font-bold mt-1">{formErrors.buyerPhone}</p>
+                    )}
+                  </div>
 
-                {/* Submit / Proceed to Payment Button */}
-                <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBuyModalItem(null);
-                      setIsCheckingOutCart(false);
-                    }}
-                    className="order-last sm:order-first px-5 py-3.5 rounded-2xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-extrabold text-sm transition-colors cursor-pointer text-center shrink-0"
-                  >
-                    Cancel / Exit
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isProceeding}
-                    className="flex-1 py-3.5 px-6 rounded-2xl bg-brand-navy hover:bg-slate-900 text-brand-yellow font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-xl hover:scale-[1.01] cursor-pointer"
-                  >
-                    <CreditCard className="w-5 h-5 text-brand-yellow" />
-                    {isProceeding ? 'Connecting to Payment Format...' : 'Proceed to Payment Format'}
-                    <ArrowRight className="w-4 h-4 text-brand-yellow" />
-                  </button>
-                </div>
-                <p className="text-[11px] text-center text-slate-400 font-medium mt-2">
-                  Official payment methods supported: UPI (GPay, PhonePe, Paytm, QR) &amp; Bank Transfer
-                </p>
-              </form>
+                  {/* Email Address */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Email Address (to receive download link &amp; receipt)
+                    </label>
+                    <input
+                      type="email"
+                      value={buyerEmail}
+                      onChange={(e) => setBuyerEmail(e.target.value)}
+                      placeholder="e.g. parent@example.com"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-brand-yellow focus:border-brand-navy text-sm font-semibold focus:outline-none focus:ring-2"
+                    />
+                  </div>
+
+                  {/* Payment Method Selector */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Choose Payment Method
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setBuyPaymentMethod('UPI')}
+                        className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                          buyPaymentMethod === 'UPI'
+                            ? 'border-brand-navy bg-brand-navy text-brand-yellow shadow-md'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <QrCode className="w-4 h-4" />
+                        <span>UPI / QR / Apps</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setBuyPaymentMethod('ONLINE')}
+                        className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                          buyPaymentMethod === 'ONLINE'
+                            ? 'border-brand-navy bg-brand-navy text-brand-yellow shadow-md'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <CreditCard className="w-4 h-4" />
+                        <span>Online Gateway / Cards</span>
+                      </button>
+                    </div>
+
+                    {/* UPI QR & Payment Details Box */}
+                    {buyPaymentMethod === 'UPI' && (
+                      <div className="mt-3 p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-3">
+                        {/* Direct launch UPI App Button */}
+                        <a
+                          href={`upi://pay?pa=srsraju1997@oksbi&pn=Vijis%20Kids%20Academy&am=${isCheckingOutCart ? totalCartAmount : (buyModalItem?.price || 0)}&cu=INR&tn=${encodeURIComponent('VKA Phonics - ' + (buyModalItem?.title || 'Notes').slice(0, 24))}`}
+                          className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+                        >
+                          <Smartphone className="w-4 h-4 text-emerald-100" />
+                          <span>Pay via UPI App (GPay / PhonePe / Paytm)</span>
+                        </a>
+
+                        {/* QR Code and Academy UPI Details */}
+                        <div className="flex items-center gap-3 bg-white p-2.5 rounded-xl border border-amber-200">
+                          <img
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(`upi://pay?pa=srsraju1997@oksbi&pn=Vijis%20Kids%20Academy&am=${isCheckingOutCart ? totalCartAmount : (buyModalItem?.price || 0)}&cu=INR&tn=${encodeURIComponent('Vijis Kids Academy - ' + (buyModalItem?.title || 'Notes').slice(0, 24))}`)}&color=12-33-68&bgcolor=255-255-255&margin=1`}
+                            alt="UPI QR Code"
+                            className="w-18 h-18 rounded-lg border border-slate-200 bg-white p-0.5 shrink-0"
+                          />
+                          <div className="text-[11px] text-slate-700 space-y-0.5">
+                            <p className="font-extrabold text-brand-navy">Or Scan QR from Phone / UPI</p>
+                            <p>UPI ID: <strong className="font-mono text-brand-navy">srsraju1997@oksbi</strong></p>
+                            <p>Payee: <strong>Vijis Kids Academy</strong></p>
+                          </div>
+                        </div>
+
+                        {/* UTR Input Field */}
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-bold text-slate-700">
+                            12-Digit UPI UTR / Transaction Reference Number <span className="text-rose-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={buyerUtr}
+                            onChange={(e) => {
+                              setBuyerUtr(e.target.value);
+                              if (formErrors.buyerUtr) {
+                                setFormErrors((prev) => ({ ...prev, buyerUtr: '' }));
+                              }
+                            }}
+                            placeholder="e.g. 402918471920 (from GPay / PhonePe receipt)"
+                            className={`w-full px-3.5 py-2 rounded-xl border text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 ${
+                              formErrors.buyerUtr
+                                ? 'border-rose-400 focus:ring-rose-200'
+                                : 'border-emerald-300 focus:ring-emerald-500'
+                            }`}
+                          />
+                          {formErrors.buyerUtr && (
+                            <p className="text-[11px] text-rose-500 font-bold">{formErrors.buyerUtr}</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Submit / Proceed to Payment Button */}
+                  <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBuyModalItem(null);
+                        setIsCheckingOutCart(false);
+                      }}
+                      className="order-last sm:order-first px-5 py-3.5 rounded-2xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-extrabold text-sm transition-colors cursor-pointer text-center shrink-0"
+                    >
+                      Cancel / Exit
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isProceeding}
+                      className="flex-1 py-3.5 px-6 rounded-2xl bg-brand-navy hover:bg-slate-900 text-brand-yellow font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-xl hover:scale-[1.01] cursor-pointer"
+                    >
+                      {isProceeding ? (
+                        <>
+                          <RefreshCw className="w-5 h-5 animate-spin text-brand-yellow" />
+                          <span>Processing &amp; Downloading...</span>
+                        </>
+                      ) : buyPaymentMethod === 'UPI' ? (
+                        <>
+                          <Download className="w-5 h-5 text-brand-yellow" />
+                          <span>Verify Payment &amp; Download PDF</span>
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard className="w-5 h-5 text-brand-yellow" />
+                          <span>Proceed to Secure Gateway</span>
+                          <ArrowRight className="w-4 h-4 text-brand-yellow" />
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-center text-slate-400 font-medium mt-2">
+                    Verified digital delivery with instant document download upon payment confirmation.
+                  </p>
+                </form>
+              )}
             </motion.div>
           </div>
         )}

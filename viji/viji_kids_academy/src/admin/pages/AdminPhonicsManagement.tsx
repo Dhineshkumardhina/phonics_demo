@@ -89,6 +89,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
 
   // Modals state
   const [showCourseModal, setShowCourseModal] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<PhonicsCourse | null>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showNoteModal, setShowNoteModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
@@ -168,6 +169,27 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
 
   useEffect(() => {
     refreshData();
+
+    const handleCoursesUpdated = () => {
+      setCourses(PhonicsService.getCourses());
+    };
+    const handleResourcesUpdated = () => {
+      setResources(ResourceService.getLocalResources());
+    };
+
+    window.addEventListener('vka_courses_updated', handleCoursesUpdated);
+    window.addEventListener('vka_resources_updated', handleResourcesUpdated);
+    window.addEventListener('resourcesUpdated', handleResourcesUpdated);
+    window.addEventListener('storage', handleCoursesUpdated);
+    window.addEventListener('storage', handleResourcesUpdated);
+
+    return () => {
+      window.removeEventListener('vka_courses_updated', handleCoursesUpdated);
+      window.removeEventListener('vka_resources_updated', handleResourcesUpdated);
+      window.removeEventListener('resourcesUpdated', handleResourcesUpdated);
+      window.removeEventListener('storage', handleCoursesUpdated);
+      window.removeEventListener('storage', handleResourcesUpdated);
+    };
   }, []);
 
   const handleAudienceChange = (aud: 'KIDS' | 'ADULTS') => {
@@ -244,6 +266,25 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
     }
   };
 
+  const handleOpenEditCourse = (c: PhonicsCourse) => {
+    setEditingCourse(c);
+    const isAdult = c.audience === 'ADULTS' || c.targetAge?.toLowerCase().includes('adult') || c.level === 'ADULT_PHONICS' || c.level === 'ADULT_GRAMMAR';
+    setNewCourse({
+      code: c.id,
+      title: c.title,
+      level: c.level,
+      audience: isAdult ? 'ADULTS' : 'KIDS',
+      fee: c.feeAmount || 4000,
+      targetAge: c.targetAge || (isAdult ? 'Adults (Parents, Teachers & Tutors)' : '4.5 - 6 Years'),
+      duration: c.duration || (isAdult ? '10 Days' : '6 to 7 Months'),
+      weeklySchedule: c.weeklySchedule || (isAdult ? 'Daily (7:00 PM – 8:00 PM IST)' : '2 Days / Week (1 Hour)'),
+      classFormat: c.classFormat || (isAdult ? 'Group session' : 'Zoom (1-on-1 & Group)'),
+      topics: Array.isArray(c.topics) ? c.topics.join(', ') : (c.topics || ''),
+      description: c.subtitle || c.description || ''
+    });
+    setShowCourseModal(true);
+  };
+
   const handleCreateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCourse.code || !newCourse.title) {
@@ -256,47 +297,80 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
       const topicArray = newCourse.topics.split(',').map(t => t.trim()).filter(Boolean);
       const isAdult = newCourse.audience === 'ADULTS';
 
-      await ResourceService.createCourse({
-        code: newCourse.code,
-        title: newCourse.title,
-        level: newCourse.level,
-        audience: newCourse.audience,
-        fee: Number(newCourse.fee),
-        targetAge: newCourse.targetAge,
-        duration: newCourse.duration,
-        weeklySchedule: newCourse.weeklySchedule,
-        classFormat: newCourse.classFormat,
-        topics: topicArray,
-        description: newCourse.description,
-      }).catch(() => {});
+      if (editingCourse) {
+        await ResourceService.updateCourse(editingCourse.id, {
+          title: newCourse.title,
+          subtitle: newCourse.description,
+          description: newCourse.description,
+          level: newCourse.level,
+          fee: Number(newCourse.fee),
+          targetAge: newCourse.targetAge,
+          duration: newCourse.duration,
+          weeklySchedule: newCourse.weeklySchedule,
+          classFormat: newCourse.classFormat,
+          topics: topicArray,
+        }).catch(() => {});
 
-      // Update local cache for immediate feedback
-      const newCourseObj: PhonicsCourse = {
-        id: `course-${Date.now()}`,
-        level: newCourse.level as any,
-        title: newCourse.title,
-        subtitle: newCourse.description || (isAdult ? 'Adult Phonics & Pedagogy Training' : 'Comprehensive Phonics Training'),
-        targetAge: newCourse.targetAge,
-        whoCanLearn: isAdult 
-          ? ['Parents guiding children at home', 'Educators & school teachers', 'Tutors & coaching professionals']
-          : ['Kids', 'Beginner Learners'],
-        duration: newCourse.duration,
-        weeklySchedule: newCourse.weeklySchedule,
-        sessionDuration: isAdult ? '1 hour session' : '1 hour session',
-        fee: `₹${Number(newCourse.fee).toLocaleString()} INR`,
-        feeAmount: Number(newCourse.fee),
-        platform: 'Zoom Live',
-        classFormat: newCourse.classFormat,
-        topics: topicArray,
-        features: isAdult
-          ? ['Govt Recognized Certificate', 'Lifetime Study Materials', 'Practical Teaching Methods', 'WhatsApp Support']
-          : ['Live Interactive Sessions', 'Verified Certificate', 'Worksheets & Notes', 'Doubt Clearing Support'],
-        audience: newCourse.audience
-      };
-      PhonicsService.updateCourse(newCourseObj);
+        const updatedCourseObj: PhonicsCourse = {
+          ...editingCourse,
+          title: newCourse.title,
+          subtitle: newCourse.description || editingCourse.subtitle,
+          level: newCourse.level as any,
+          fee: `₹${Number(newCourse.fee).toLocaleString()} INR`,
+          feeAmount: Number(newCourse.fee),
+          targetAge: newCourse.targetAge,
+          duration: newCourse.duration,
+          weeklySchedule: newCourse.weeklySchedule,
+          classFormat: newCourse.classFormat,
+          topics: topicArray,
+          audience: newCourse.audience
+        };
+        PhonicsService.updateCourse(updatedCourseObj);
+        alert(`Course "${newCourse.title}" updated successfully!`);
+      } else {
+        await ResourceService.createCourse({
+          code: newCourse.code,
+          title: newCourse.title,
+          level: newCourse.level,
+          audience: newCourse.audience,
+          fee: Number(newCourse.fee),
+          targetAge: newCourse.targetAge,
+          duration: newCourse.duration,
+          weeklySchedule: newCourse.weeklySchedule,
+          classFormat: newCourse.classFormat,
+          topics: topicArray,
+          description: newCourse.description,
+        }).catch(() => {});
 
-      alert(`Course "${newCourse.title}" created successfully as ${isAdult ? 'Course for Adults' : 'Course for Kids'}!`);
+        // Update local cache for immediate feedback
+        const newCourseObj: PhonicsCourse = {
+          id: `course-${Date.now()}`,
+          level: newCourse.level as any,
+          title: newCourse.title,
+          subtitle: newCourse.description || (isAdult ? 'Adult Phonics & Pedagogy Training' : 'Comprehensive Phonics Training'),
+          targetAge: newCourse.targetAge,
+          whoCanLearn: isAdult 
+            ? ['Parents guiding children at home', 'Educators & school teachers', 'Tutors & coaching professionals']
+            : ['Kids', 'Beginner Learners'],
+          duration: newCourse.duration,
+          weeklySchedule: newCourse.weeklySchedule,
+          sessionDuration: isAdult ? '1 hour session' : '1 hour session',
+          fee: `₹${Number(newCourse.fee).toLocaleString()} INR`,
+          feeAmount: Number(newCourse.fee),
+          platform: 'Zoom Live',
+          classFormat: newCourse.classFormat,
+          topics: topicArray,
+          features: isAdult
+            ? ['Govt Recognized Certificate', 'Lifetime Study Materials', 'Practical Teaching Methods', 'WhatsApp Support']
+            : ['Live Interactive Sessions', 'Verified Certificate', 'Worksheets & Notes', 'Doubt Clearing Support'],
+          audience: newCourse.audience
+        };
+        PhonicsService.updateCourse(newCourseObj);
+        alert(`Course "${newCourse.title}" created successfully as ${isAdult ? 'Course for Adults' : 'Course for Kids'}!`);
+      }
+
       setShowCourseModal(false);
+      setEditingCourse(null);
       setNewCourse({
         code: '',
         title: '',
@@ -312,7 +386,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
       });
       refreshData();
     } catch (err: any) {
-      alert(err.message || 'Failed to create course');
+      alert(err.message || 'Failed to save course');
     } finally {
       setActionLoading(false);
     }
@@ -965,6 +1039,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
             <div className="flex items-center gap-2 shrink-0">
               <Button
                 onClick={() => {
+                  setEditingCourse(null);
                   handleAudienceChange('KIDS');
                   setShowCourseModal(true);
                 }}
@@ -1042,8 +1117,15 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
                           {c.fee}
                         </span>
                         <button
+                          onClick={() => handleOpenEditCourse(c)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-brand-blue hover:bg-blue-50 transition-colors cursor-pointer"
+                          title="Edit Course"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
                           onClick={() => handleDeleteCourse(c.id, c.title)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                           title="Delete Course"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1482,7 +1564,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
             <div className="flex justify-between items-center border-b border-slate-100 pb-4">
               <div>
                 <span className="text-xs font-bold text-brand-orange uppercase">Course Management</span>
-                <h3 className="text-xl font-black text-slate-900">Add New Phonics Course</h3>
+                <h3 className="text-xl font-black text-slate-900">{editingCourse ? 'Edit Course Details' : 'Add New Phonics Course'}</h3>
               </div>
               <button onClick={() => setShowCourseModal(false)} className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-500">
                 ✕
@@ -1660,7 +1742,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
                   Cancel
                 </Button>
                 <Button type="submit" disabled={actionLoading} variant="secondary" className="bg-brand-navy hover:bg-slate-800 text-white font-bold rounded-xl px-4 py-2">
-                  {actionLoading ? 'Creating Course...' : 'Save & Publish Course'}
+                  {actionLoading ? 'Saving...' : editingCourse ? 'Update Course' : 'Save & Publish Course'}
                 </Button>
               </div>
             </form>

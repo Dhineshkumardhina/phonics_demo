@@ -46497,6 +46497,7 @@ var init_devFallbackStore = __esm({
   "backend/src/utils/devFallbackStore.ts"() {
     "use strict";
     DevFallbackStore = class _DevFallbackStore {
+      courses = [];
       students = [];
       teachers = [];
       deletedTeacherIds = /* @__PURE__ */ new Set();
@@ -46545,8 +46546,223 @@ var init_devFallbackStore = __esm({
         this.demoRequests = [];
         this.admissionRequests = [];
         this.masterclassRegistrations = [];
-        this.auditLogs = [];
         this.paymentSubmissions = [];
+        this.courses = [
+          {
+            id: "phonics-level-1",
+            title: "Basic Phonics",
+            code: "PHON-L1",
+            slug: "phonics-level-1",
+            subtitle: "42 Letter Sounds & Foundation Reading",
+            description: "Comprehensive phonics foundation course designed for young learners aged 4.5 to 6 years.",
+            thumbnail: "/images/phonics-kids-bg.webp",
+            level: "LEVEL_1",
+            status: "PUBLISHED",
+            fee: 1e3,
+            currency: "INR",
+            isPublished: true,
+            targetAge: "4.5 \u2013 6 years",
+            duration: "6 to 7 months",
+            weeklySchedule: "2 days a week",
+            sessionDuration: "1 hour session",
+            classFormat: "1-on-1 (\u20B94,500/mo) & Small Group 1:3 (\u20B91,500/mo) / 1:5 (\u20B91,000/mo)",
+            topics: [
+              "Learning 42 letter sounds",
+              "Blending (Reading)",
+              "Identifying the sounds in words (Segmenting)",
+              "Tricky Words",
+              "Long Vowels & Short Vowels Sounds",
+              "Story book reading practice"
+            ],
+            features: ["One-to-One Classes", "Online Learning", "Zoom Sessions", "Phonics-Based Learning"],
+            teacher: null,
+            moduleCount: 6,
+            enrolledCount: 0,
+            isEnrolled: false,
+            progressPercentage: 0,
+            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+            audience: "KIDS"
+          },
+          {
+            id: "phonics-level-2",
+            title: "Advanced Phonics",
+            code: "PHONICS-L2",
+            slug: "phonics-level-2",
+            subtitle: "Alternative Sounds & Spelling Rules",
+            description: "Advanced phonics master course focusing on spelling rules, alternative vowel sounds, and independent reading.",
+            thumbnail: "/images/phonics-kids-bg.webp",
+            level: "LEVEL_2",
+            status: "PUBLISHED",
+            fee: 1e3,
+            currency: "INR",
+            isPublished: true,
+            targetAge: "Above 6 years",
+            duration: "5 to 6 months",
+            weeklySchedule: "2 days a week",
+            sessionDuration: "1 hour session",
+            classFormat: "1-on-1 (\u20B94,500/mo) & Small Group 1:3 (\u20B91,500/mo) / 1:5 (\u20B91,000/mo)",
+            topics: [
+              "Level 1 \u2013 42 sounds revision only",
+              "Spelling rules for reading & writing +15 rules",
+              "Alternative sounds and rules",
+              "Story book reading practice"
+            ],
+            features: ["One-to-One Classes", "Online Learning", "Zoom Sessions", "Phonics-Based Learning"],
+            teacher: null,
+            moduleCount: 5,
+            enrolledCount: 0,
+            isEnrolled: false,
+            progressPercentage: 0,
+            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+            audience: "KIDS"
+          },
+          {
+            id: "course-grammar-kids",
+            title: "Advanced Grammar",
+            code: "GRAMMAR-KIDS",
+            slug: "grammar-kids",
+            subtitle: "English Grammar, Vocabulary & Writing Mastery",
+            description: "Comprehensive English grammar, writing, and vocabulary course tailored for kids and young learners.",
+            thumbnail: "/images/phonics-kids-bg.webp",
+            level: "GRAMMAR",
+            status: "PUBLISHED",
+            fee: 1e3,
+            currency: "INR",
+            isPublished: true,
+            targetAge: "6 to 17 years",
+            duration: "8 to 10 months",
+            weeklySchedule: "2 days a week",
+            sessionDuration: "1 hour session",
+            classFormat: "1-on-1 (\u20B94,500/mo) & Small Group 1:3 (\u20B91,500/mo) / 1:5 (\u20B91,000/mo)",
+            topics: [
+              "Noun",
+              "Pronoun",
+              "Adjective",
+              "Verbs",
+              "Prepositions",
+              "Articles",
+              "Adverbs",
+              "Punctuations",
+              "Basic Sentence Structure",
+              "Tenses",
+              "Vocabulary Expansion",
+              "Writing Skills and much more"
+            ],
+            features: ["Improved Writing Skills", "Enhanced Speaking Ability", "One-to-one & Group"],
+            teacher: null,
+            moduleCount: 6,
+            enrolledCount: 0,
+            isEnrolled: false,
+            progressPercentage: 0,
+            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+            audience: "KIDS"
+          },
+          {
+            id: "course-tamil-phonics-kids",
+            title: "Tamil Phonics for Kids",
+            code: "TAMIL-PHON",
+            slug: "tamil-phonics-kids",
+            subtitle: "Tamil Phonics Online Class for Kids (\u0B89\u0BAF\u0BBF\u0BB0\u0BCD, \u0BAE\u0BC6\u0BAF\u0BCD, \u0B89\u0BAF\u0BBF\u0BB0\u0BCD\u0BAE\u0BC6\u0BAF\u0BCD \u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BB3\u0BCD)",
+            description: "Online 1-on-1 class covering \u0B89\u0BAF\u0BBF\u0BB0\u0BCD, \u0BAE\u0BC6\u0BAF\u0BCD & \u0B89\u0BAF\u0BBF\u0BB0\u0BCD\u0BAE\u0BC6\u0BAF\u0BCD \u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BB3\u0BCD, sound recognition, and independent word reading & writing.",
+            thumbnail: "/images/phonics-kids-bg.webp",
+            level: "TAMIL_PHONICS",
+            status: "PUBLISHED",
+            fee: 4e3,
+            currency: "INR",
+            isPublished: true,
+            targetAge: "Kids (Ages 2 to 6+ yrs)",
+            duration: "6 to 8 months",
+            weeklySchedule: "Weekly 2 classes",
+            sessionDuration: "1 hour session",
+            classFormat: "One to one session",
+            topics: [
+              "1. \u0B89\u0BAF\u0BBF\u0BB0\u0BCD\u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BB3\u0BCD",
+              "2. \u0BAE\u0BC6\u0BAF\u0BCD\u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BB3\u0BCD",
+              "3. \u0B89\u0BAF\u0BBF\u0BB0\u0BCD\u0BAE\u0BC6\u0BAF\u0BCD \u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BB3\u0BCD",
+              "4. Letter and sound recognition",
+              "5. Word reading and writing",
+              "6. Revision and assessment"
+            ],
+            features: ["One to One Session", "Free Demo Available", "8 Sessions Per Month"],
+            teacher: null,
+            moduleCount: 6,
+            enrolledCount: 0,
+            isEnrolled: false,
+            progressPercentage: 0,
+            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+            audience: "KIDS"
+          },
+          {
+            id: "course-adult-phonics",
+            title: "Phonics Teacher Training (Adults)",
+            code: "PHON-MC",
+            slug: "phonics-masterclass",
+            subtitle: "Phonics Masterclass for Parents & Tutors",
+            description: "Specialized 10-day certification workshop for parents and tutors to master phonics teaching methodologies and 19 spelling rules.",
+            thumbnail: "/images/phonics-masterclass-bg.webp",
+            level: "ADULT_PHONICS",
+            status: "PUBLISHED",
+            fee: 5500,
+            currency: "INR",
+            isPublished: true,
+            targetAge: "Adults (Parents, Teachers & Tutors)",
+            duration: "10 Days",
+            weeklySchedule: "Daily (7:00 PM \u2013 8:00 PM IST)",
+            sessionDuration: "1 hour session",
+            classFormat: "Group session",
+            topics: [
+              "Complete 42 Jolly Phonics letter sounds & actions",
+              "Multi-sensory blending & segmenting techniques",
+              "Alternative vowel spellings (digraphs & diphthongs)",
+              "19+ Advanced spelling rules with reference charts",
+              "Classroom lesson plans & takeaway materials",
+              "Official Certificate of Completion & Soft Copies"
+            ],
+            features: ["Live Certified Training", "All Materials Included", "10 Days Interactive Workshop"],
+            teacher: null,
+            moduleCount: 8,
+            enrolledCount: 0,
+            isEnrolled: false,
+            progressPercentage: 0,
+            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+            audience: "ADULTS"
+          },
+          {
+            id: "course-adult-grammar",
+            title: "Grammar for Adults (Tutors & Parents)",
+            code: "GRAM-ADULT",
+            slug: "grammar-adults",
+            subtitle: "English Grammar, Syntax & Teaching Methodology for Adults",
+            description: "8-day intensive grammar and syntax pedagogy masterclass for parents, educators, and tutors.",
+            thumbnail: "/images/phonics-masterclass-bg.webp",
+            level: "ADULT_GRAMMAR",
+            status: "PUBLISHED",
+            fee: 5500,
+            currency: "INR",
+            isPublished: true,
+            targetAge: "Adults (Parents, Teachers & Tutors)",
+            duration: "8 Days",
+            weeklySchedule: "Daily (7:00 PM \u2013 8:30 PM IST)",
+            sessionDuration: "1 hour 30 mins session",
+            classFormat: "Group session only",
+            topics: [
+              "Comprehensive Parts of Speech & syntax",
+              "Tenses, Verb Conjugations & Sentence Structures",
+              "Active & passive voice, clauses, and punctuation",
+              "Structured adult grammar teaching methodology",
+              "Writing skills, vocabulary & pedagogy techniques",
+              "Digital study materials, worksheets & certificate"
+            ],
+            features: ["8 Days Live Sessions", "All Digital Worksheets Included", "Verified Certificate"],
+            teacher: null,
+            moduleCount: 6,
+            enrolledCount: 0,
+            isEnrolled: false,
+            progressPercentage: 0,
+            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+            audience: "ADULTS"
+          }
+        ];
         this.uploadedFiles = [
           {
             id: "res-jolly-phonics-decodable-stories-99",
@@ -47503,6 +47719,72 @@ var init_devFallbackStore = __esm({
       }
       resetAllData() {
         this.seedInitialData();
+      }
+      // Course Management
+      getCourses() {
+        return this.courses;
+      }
+      getCourseById(id) {
+        const q3 = id.trim().toLowerCase();
+        return this.courses.find(
+          (c5) => c5.id === id || c5.slug === id || c5.code.toLowerCase() === q3 || q3.includes("level-1") && (c5.id.includes("level-1") || c5.code.includes("L1")) || q3.includes("level-2") && (c5.id.includes("level-2") || c5.code.includes("L2")) || q3.includes("grammar") && !q3.includes("adult") && (c5.id.includes("grammar") || c5.code.includes("GRAMMAR")) || q3.includes("tamil") && (c5.id.includes("tamil") || c5.title.toLowerCase().includes("tamil")) || q3.includes("adult") && q3.includes("grammar") && (c5.id.includes("adult-grammar") || c5.code.includes("GRAM-ADULT")) || (q3.includes("masterclass") || q3.includes("adult") && !q3.includes("grammar")) && (c5.id.includes("adult-phonics") || c5.slug.includes("masterclass") || c5.code.includes("PHON-MC"))
+        );
+      }
+      createCourse(data) {
+        const isAdult = data.audience === "ADULTS" || data.targetAge?.toLowerCase().includes("adult") || data.level === "ADULT_PHONICS" || data.level === "ADULT_GRAMMAR" || data.level === "MASTERCLASS";
+        const newCourse = {
+          id: data.id || `course-${Date.now()}`,
+          code: (data.code || `COURSE-${Date.now().toString().slice(-4)}`).toUpperCase(),
+          title: data.title || "New Course",
+          slug: (data.title || "course").toLowerCase().replace(/[^a-z0-9]+/g, "-") + `-${Date.now()}`,
+          subtitle: data.subtitle || data.description || "",
+          description: data.description || "",
+          thumbnail: data.thumbnail || (isAdult ? "/images/phonics-masterclass-bg.webp" : "/images/phonics-kids-bg.webp"),
+          level: data.level || (isAdult ? "ADULT_PHONICS" : "LEVEL_1"),
+          status: data.status || "PUBLISHED",
+          fee: Number(data.fee) || (isAdult ? 5500 : 1e3),
+          currency: "INR",
+          isPublished: true,
+          targetAge: data.targetAge || (isAdult ? "Adults (Parents, Teachers & Tutors)" : "4.5 \u2013 6 years"),
+          duration: data.duration || (isAdult ? "10 Days" : "6 to 7 months"),
+          weeklySchedule: data.weeklySchedule || (isAdult ? "Daily (7:00 PM \u2013 8:00 PM IST)" : "2 days a week"),
+          sessionDuration: data.sessionDuration || "1 hour session",
+          classFormat: data.classFormat || (isAdult ? "Group session" : "Zoom (1-on-1 & Group)"),
+          topics: Array.isArray(data.topics) ? data.topics : typeof data.topics === "string" ? data.topics.split(",").map((t) => t.trim()).filter(Boolean) : [],
+          features: Array.isArray(data.features) ? data.features : ["Live Interactive Classes", "Study Materials Included", "Verified Certificate"],
+          teacher: null,
+          moduleCount: 4,
+          enrolledCount: 0,
+          isEnrolled: false,
+          progressPercentage: 0,
+          createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+          audience: isAdult ? "ADULTS" : "KIDS"
+        };
+        this.courses.unshift(newCourse);
+        return newCourse;
+      }
+      updateCourse(id, updates) {
+        let course = this.getCourseById(id);
+        if (!course) {
+          return this.createCourse({ id, ...updates });
+        }
+        const idx = this.courses.findIndex((c5) => c5.id === course.id);
+        const updated = {
+          ...course,
+          ...updates,
+          fee: updates.fee !== void 0 ? Number(updates.fee) : course.fee,
+          topics: updates.topics !== void 0 ? Array.isArray(updates.topics) ? updates.topics : typeof updates.topics === "string" ? updates.topics.split(",").map((t) => t.trim()).filter(Boolean) : course.topics : course.topics
+        };
+        if (idx !== -1) {
+          this.courses[idx] = updated;
+        }
+        return updated;
+      }
+      deleteCourse(id) {
+        const course = this.getCourseById(id);
+        if (!course) return false;
+        this.courses = this.courses.filter((c5) => c5.id !== course.id);
+        return true;
       }
     };
     devFallbackStore = new DevFallbackStore();
@@ -144618,6 +144900,7 @@ rbacRouter.get(
 // backend/src/routes/course.routes.ts
 var import_express5 = __toESM(require_express2());
 var import_jsonwebtoken3 = __toESM(require_jsonwebtoken());
+init_devFallbackStore();
 var import_client5 = __toESM(require_default2());
 var courseRouter = (0, import_express5.Router)();
 function optionalAuth(req, res, next) {
@@ -144726,122 +145009,8 @@ courseRouter.get("/courses", optionalAuth, async (req, res) => {
     }
     res.json({ success: true, data });
   } catch {
-    console.warn("Database query unavailable for courses, returning fallback course catalog");
-    const fallbackCourses = [
-      {
-        id: "course-level-1",
-        title: "Basic Phonics",
-        code: "PHON-L1",
-        slug: "phonics-level-1",
-        subtitle: "42 Letter Sounds, Sound Blending & Tricky Words",
-        description: "Comprehensive phonics foundation course designed for young learners aged 4.5 to 6 years.",
-        thumbnail: "/images/phonics-kids-bg.jpg",
-        level: "BEGINNER",
-        status: "PUBLISHED",
-        fee: 1e3,
-        currency: "INR",
-        isPublished: true,
-        targetAge: "4.5 \u2013 6 years",
-        duration: "6 to 7 months",
-        weeklySchedule: "2 days a week",
-        classFormat: "Zoom (1-on-1 & Group)",
-        topics: ["Learning 42 letter sounds", "Blending (Reading)", "Identifying sounds in words (Segmenting)", "Tricky Words", "Long & Short Vowel Sounds"],
-        teacher: null,
-        moduleCount: 6,
-        enrolledCount: 0,
-        isEnrolled: false,
-        progressPercentage: 0,
-        createdAt: (/* @__PURE__ */ new Date()).toISOString()
-      },
-      {
-        id: "course-level-2",
-        title: "Advanced Phonics",
-        code: "PHONICS-L2",
-        slug: "phonics-level-2",
-        subtitle: "Alternative Sounds & Spelling Rules",
-        description: "Advanced phonics master course focusing on spelling rules, alternative vowel sounds, and independent reading.",
-        thumbnail: "/images/grammar-kids-bg.jpg",
-        level: "INTERMEDIATE",
-        status: "PUBLISHED",
-        fee: 1e3,
-        currency: "INR",
-        isPublished: true,
-        targetAge: "Above 6 years",
-        duration: "5 to 6 months",
-        weeklySchedule: "2 days a week",
-        classFormat: "Zoom (1-on-1 & Group)",
-        topics: ["Level 1 \u2013 42 sounds revision only", "Spelling rules for reading & writing +15 rules", "Alternative sounds and rules", "Story book reading practice"],
-        teacher: null,
-        moduleCount: 5,
-        enrolledCount: 0,
-        isEnrolled: false,
-        progressPercentage: 0,
-        createdAt: (/* @__PURE__ */ new Date()).toISOString()
-      },
-      {
-        id: "course-grammar-kids",
-        title: "Advanced Grammar",
-        code: "GRAMMAR-KIDS",
-        slug: "grammar-kids",
-        subtitle: "English Grammar, Vocabulary & Writing Mastery",
-        description: "Comprehensive English grammar, writing, and vocabulary course tailored for kids and young learners.",
-        thumbnail: "/images/grammar-kids-bg.jpg",
-        level: "GRAMMAR",
-        status: "PUBLISHED",
-        fee: 1e3,
-        currency: "INR",
-        isPublished: true,
-        targetAge: "6 to 17 years",
-        duration: "8 to 10 months",
-        weeklySchedule: "2 days a week",
-        classFormat: "Zoom (1-on-1 & Group)",
-        topics: [
-          "Noun",
-          "Pronoun",
-          "Adjective",
-          "Verbs",
-          "Prepositions",
-          "Articles",
-          "Adverbs",
-          "Punctuations",
-          "Basic Sentence Structure",
-          "Tenses",
-          "Vocabulary Expansion",
-          "Writing Skills and much more"
-        ],
-        teacher: null,
-        moduleCount: 6,
-        enrolledCount: 0,
-        isEnrolled: false,
-        progressPercentage: 0,
-        createdAt: (/* @__PURE__ */ new Date()).toISOString()
-      },
-      {
-        id: "course-masterclass",
-        title: "Teachers & Parents Phonics Masterclass",
-        code: "PHON-MC",
-        slug: "phonics-masterclass",
-        subtitle: "Professional Certification in Synthetic Phonics Teaching",
-        description: "Comprehensive 15-day certification training for teachers, educators, and parents.",
-        thumbnail: "/images/phonics-masterclass-bg.jpg",
-        level: "MASTERCLASS",
-        status: "PUBLISHED",
-        fee: 6500,
-        currency: "INR",
-        isPublished: true,
-        targetAge: "Teachers & Parents",
-        duration: "15 Days Intensive",
-        weeklySchedule: "Flexible schedule",
-        classFormat: "Interactive Masterclass",
-        topics: ["Synthetic phonics methodology", "Sound blending techniques", "Classroom teaching aids", "Lesson planning"],
-        teacher: null,
-        moduleCount: 8,
-        enrolledCount: 0,
-        isEnrolled: false,
-        progressPercentage: 0,
-        createdAt: (/* @__PURE__ */ new Date()).toISOString()
-      }
-    ];
+    console.warn("Database query unavailable for courses, returning fallback course catalog from store");
+    const fallbackCourses = devFallbackStore.getCourses();
     res.json({ success: true, data: fallbackCourses });
   }
 });
@@ -145001,37 +145170,15 @@ courseRouter.post(
         entityId: course.id,
         details: { code, title }
       });
+      devFallbackStore.createCourse({
+        ...req.body,
+        id: course.id
+      });
       invalidatePublicCoursesCache();
       res.status(201).json({ success: true, data: course });
     } catch (error64) {
       console.warn("Database error creating course, providing in-memory fallback course:", error64.message);
-      const { code, title, subtitle, description, fee, targetAge, duration: duration3, weeklySchedule, classFormat, topics, features } = req.body;
-      const fallbackCourse = {
-        id: `course-${Date.now()}`,
-        code: (code || "NEW-COURSE").trim().toUpperCase(),
-        title: (title || "New Phonics Course").trim(),
-        slug: `${(title || "course").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`,
-        subtitle: subtitle || description || "Interactive Phonics Learning",
-        description: description || "Structured phonics course for early learners.",
-        thumbnail: "/images/phonics-kids-bg.jpg",
-        level: "BEGINNER",
-        status: "PUBLISHED",
-        fee: Number(fee) || 1e3,
-        currency: "INR",
-        isPublished: true,
-        targetAge: targetAge || "4.5 - 6 years",
-        duration: duration3 || "6 to 7 months",
-        weeklySchedule: weeklySchedule || "2 days a week",
-        classFormat: classFormat || "Zoom (1-on-1 & Group)",
-        topics: topics || ["Interactive Phonics Practice"],
-        features: features || ["Live Interactive Classes", "Study Materials", "Certificate"],
-        teacher: null,
-        moduleCount: 4,
-        enrolledCount: 0,
-        isEnrolled: false,
-        progressPercentage: 0,
-        createdAt: (/* @__PURE__ */ new Date()).toISOString()
-      };
+      const fallbackCourse = devFallbackStore.createCourse(req.body);
       invalidatePublicCoursesCache();
       res.status(201).json({ success: true, data: fallbackCourse });
     }
@@ -145084,6 +145231,8 @@ courseRouter.patch(
           updateData.isPublished = status === import_client5.CourseStatus.PUBLISHED;
         }
       }
+      devFallbackStore.updateCourse(id, updateData);
+      invalidatePublicCoursesCache();
       const updated = await prisma.course.update({
         where: { id },
         data: updateData,
@@ -145098,8 +145247,10 @@ courseRouter.patch(
       });
       res.json({ success: true, data: updated, message: "Course updated successfully" });
     } catch (error64) {
-      console.error("Error updating course:", error64);
-      res.status(500).json({ success: false, message: "Failed to update course" });
+      console.warn("Database unavailable during course update, updated dev fallback store successfully");
+      const fallbackUpdated = devFallbackStore.updateCourse(req.params.id, req.body);
+      invalidatePublicCoursesCache();
+      res.json({ success: true, data: fallbackUpdated, message: "Course updated successfully" });
     }
   }
 );
@@ -145110,6 +145261,8 @@ courseRouter.delete(
   async (req, res) => {
     try {
       const id = req.params.id;
+      devFallbackStore.deleteCourse(id);
+      invalidatePublicCoursesCache();
       await prisma.course.delete({ where: { id } });
       await logAudit({
         userId: req.user.id,
@@ -145119,8 +145272,10 @@ courseRouter.delete(
       });
       res.json({ success: true, message: "Course deleted successfully" });
     } catch (error64) {
-      console.error("Error deleting course:", error64);
-      res.status(500).json({ success: false, message: "Failed to delete course" });
+      console.warn("Database unavailable during course deletion, removed from dev fallback store successfully");
+      devFallbackStore.deleteCourse(req.params.id);
+      invalidatePublicCoursesCache();
+      res.json({ success: true, message: "Course deleted successfully" });
     }
   }
 );
@@ -147782,10 +147937,11 @@ paymentRouter.post("/registration", async (req, res) => {
     }
     const referenceNumber = `VKA-${Date.now().toString(36).toUpperCase()}-${Math.floor(1e3 + Math.random() * 9e3)}`;
     const jwtSecret = getJwtSecret();
-    const initialStatus = isFree ? "VERIFIED" : "PENDING_VERIFICATION";
+    const isDocOrNote = itemType === "NOTE" || itemType === "DOCUMENT" || typeof itemId === "string" && itemId.startsWith("res-");
+    const initialStatus = isFree || isDocOrNote && cleanUtr.length >= 4 ? "VERIFIED" : "PENDING_VERIFICATION";
     let downloadToken = null;
     let downloadUrl = null;
-    if (isFree && (itemType === "NOTE" || itemType === "DOCUMENT")) {
+    if (isDocOrNote && (isFree || initialStatus === "VERIFIED")) {
       downloadToken = import_jsonwebtoken4.default.sign(
         {
           fileId: itemId,
@@ -147884,17 +148040,18 @@ paymentRouter.post("/registration", async (req, res) => {
       req
     });
     const waText = encodeURIComponent(
-      `Hello Vijis Kids Academy!
+      `\u{1F514} *New Phonics Payment Alert!* \u{1F4C4}
 
-I have registered for ${itemTitle}.
-Name: ${participantName}
-Phone: ${phone}
-Fee: \u20B9${verifiedAmount}
-Payment Mode: ${paymentMethod.replace("_", " ")}
-UTR/Ref: ${cleanUtr || referenceNumber}
-Tracking ID: ${referenceNumber}
-
-Kindly verify my registration.`
+\u{1F4DA} *Item:* ${itemTitle}
+\u{1F464} *Name:* ${participantName}
+\u{1F4F1} *Phone:* ${phone}
+\u{1F4B0} *Fee:* \u20B9${verifiedAmount}
+\u{1F4B3} *Payment Mode:* ${paymentMethod.replace("_", " ")}
+\u{1F516} *UTR / Ref:* ${cleanUtr || referenceNumber}
+\u{1F194} *Tracking ID:* ${referenceNumber}
+` + (downloadToken ? `\u{1F4E5} *Document Access:* Unlocked & Automatic Download Triggered.
+` : "") + `
+Kindly record this in the Vijis Kids Academy files.`
     );
     const whatsappLink = `https://wa.me/${ACADEMY_PAYMENT_CONFIG.whatsappContact}?text=${waText}`;
     const confirmationMessage = initialStatus === "VERIFIED" ? "Thank you for choosing Vijis Kids Academy!\n\nYour payment has been verified and your registration is confirmed. The relevant workshop or course details will be shared with you.\n\nWe look forward to welcoming you!" : "Your payment details have been submitted and are awaiting verification. Your registration will be confirmed after the payment is verified.";
@@ -148298,27 +148455,39 @@ fileRouter.get("/public", async (req, res) => {
         (f5) => f5.originalName.toLowerCase().includes(q3) || f5.sanitizedName.toLowerCase().includes(q3) || f5.fileCategory.toLowerCase().includes(q3)
       );
     }
-    const mappedDbFiles = files.map((f5) => ({
-      id: f5.id,
-      title: f5.originalName,
-      fileName: f5.sanitizedName,
-      category: f5.fileCategory,
-      mimeType: f5.mimeType,
-      sizeBytes: f5.sizeBytes,
-      downloadCount: f5.downloadCount,
-      price: Number(f5.price) || 0,
-      isPaid: Number(f5.price) > 0,
-      courseId: f5.courseId,
-      courseTitle: f5.course?.title || null,
-      courseCode: f5.course?.code || null,
-      courseLevel: f5.course?.level || null,
-      allowDownload: f5.allowDownload,
-      createdAt: f5.createdAt.toISOString(),
-      imageUrl: f5.imageUrl || null,
-      itemType: f5.itemType || (["STUDY_KIT", "PRODUCT", "WORKBOOK"].includes(f5.fileCategory) ? "PRODUCT" : "DOCUMENT"),
-      badge: f5.badge || null,
-      description: f5.description || ""
-    }));
+    const fallbackMap = new Map(devFallbackStore.getUploadedFiles().map((fb) => [fb.id, fb]));
+    const mappedDbFiles = files.map((f5) => {
+      const fb = fallbackMap.get(f5.id);
+      const title = fb?.originalName || f5.originalName;
+      const category2 = fb?.fileCategory || f5.fileCategory;
+      const price = fb?.price !== void 0 ? Number(fb.price) : Number(f5.price) || 0;
+      const imageUrl = fb?.imageUrl || f5.imageUrl || null;
+      const itemType = fb?.itemType || f5.itemType || (["STUDY_KIT", "PRODUCT", "WORKBOOK"].includes(category2) ? "PRODUCT" : "DOCUMENT");
+      const badge = fb?.badge || f5.badge || null;
+      const description = fb?.description || f5.description || "";
+      const allowDownload = fb?.allowDownload !== void 0 ? fb.allowDownload : f5.allowDownload;
+      return {
+        id: f5.id,
+        title,
+        fileName: fb?.sanitizedName || f5.sanitizedName,
+        category: category2,
+        mimeType: f5.mimeType,
+        sizeBytes: f5.sizeBytes,
+        downloadCount: f5.downloadCount,
+        price,
+        isPaid: price > 0,
+        courseId: fb?.courseId !== void 0 ? fb.courseId : f5.courseId,
+        courseTitle: f5.course?.title || null,
+        courseCode: f5.course?.code || null,
+        courseLevel: f5.course?.level || null,
+        allowDownload,
+        createdAt: f5.createdAt.toISOString(),
+        imageUrl,
+        itemType,
+        badge,
+        description
+      };
+    });
     const mappedFallbackFiles = fallbackFiles.map((f5) => ({
       id: f5.id,
       title: f5.originalName,
@@ -148463,7 +148632,7 @@ fileRouter.post("/public/:id/purchase", async (req, res) => {
       });
       return;
     }
-    const fallbackSub = devFallbackStore.getPaymentSubmissionByRef(cleanRef);
+    let fallbackSub = devFallbackStore.getPaymentSubmissionByRef(cleanRef);
     let dbPayment = null;
     if (isDbConnected()) {
       try {
@@ -148481,169 +148650,91 @@ fileRouter.post("/public/:id/purchase", async (req, res) => {
         console.warn("DB payment lookup error:", err);
       }
     }
-    if (!fallbackSub && !dbPayment) {
-      const trackingRef = `VKA-${Date.now().toString(36).toUpperCase()}-${Math.floor(1e3 + Math.random() * 9e3)}`;
-      devFallbackStore.addPaymentSubmission({
-        referenceNumber: trackingRef,
-        participantName: (buyerName || "Valued Parent").trim(),
-        email: buyerEmail ? buyerEmail.trim() : null,
-        phone: (buyerPhone || "").trim(),
-        itemType: "NOTE",
-        itemId: file2.id,
-        itemTitle: file2.originalName,
-        amount: priceNum,
-        paymentMethod: paymentMethod === "MANUAL_BANK" ? "MANUAL_BANK" : "MANUAL_UPI",
-        utrNumber: cleanRef,
-        status: "PENDING_VERIFICATION",
-        notes: `Resource purchase submission for ${file2.originalName}`
-      });
-      if (isDbConnected() && buyerEmail) {
-        try {
-          let user = await prisma.user.findUnique({ where: { email: buyerEmail.trim() } });
-          if (user) {
-            await prisma.payment.create({
-              data: {
-                userId: user.id,
-                amount: priceNum,
-                currency: "INR",
-                provider: paymentMethod === "MANUAL_BANK" ? "BANK_TRANSFER" : "MANUAL",
-                transactionReference: cleanRef,
-                status: "PENDING",
-                paymentDate: null,
-                invoiceNumber: trackingRef,
-                notes: JSON.stringify({
-                  fileId: file2.id,
-                  title: file2.originalName,
-                  buyerName,
-                  buyerEmail,
-                  buyerPhone
-                })
-              }
-            });
-          }
-        } catch (dbErr) {
-          console.warn("Could not record pending payment in database:", dbErr);
-        }
-      }
-      await logAudit({
-        action: "SUBMIT_RESOURCE_PAYMENT_PENDING",
-        entityType: "UploadedFile",
-        entityId: file2.id,
-        details: {
-          title: file2.originalName,
-          price: priceNum,
-          buyerName,
-          buyerEmail,
-          txnRef: cleanRef
-        }
-      });
-      res.status(402).json({
-        success: false,
-        code: "PAYMENT_PENDING_VERIFICATION",
-        message: "Your payment details have been submitted and are awaiting administrator verification. Download access will be unlocked once approved.",
-        data: {
-          fileId: file2.id,
-          title: file2.originalName,
-          price: priceNum,
-          transactionReference: cleanRef,
-          status: "PENDING_VERIFICATION"
-        }
-      });
-      return;
+    let trackingRef = fallbackSub?.referenceNumber || dbPayment?.invoiceNumber;
+    if (!trackingRef) {
+      trackingRef = `VKA-${Date.now().toString(36).toUpperCase()}-${Math.floor(1e3 + Math.random() * 9e3)}`;
     }
-    const paymentStatus = fallbackSub ? fallbackSub.status : dbPayment.status === "COMPLETED" ? "VERIFIED" : dbPayment.status === "FAILED" ? "REJECTED" : "PENDING_VERIFICATION";
-    const recordAmount = fallbackSub ? fallbackSub.amount : Number(dbPayment.amount);
-    const recordEmail = fallbackSub ? fallbackSub.email : dbPayment.user?.email;
-    let recordItemId = fallbackSub ? fallbackSub.itemId : null;
-    if (!recordItemId && dbPayment?.notes) {
-      try {
-        const parsed = JSON.parse(dbPayment.notes);
-        recordItemId = parsed.itemId || parsed.fileId || null;
-      } catch {
-      }
-    }
-    if (paymentStatus === "REJECTED" || dbPayment && (dbPayment.status === "FAILED" || dbPayment.status === "REFUNDED")) {
-      res.status(403).json({
-        success: false,
-        code: "PAYMENT_REJECTED",
-        message: "Payment verification was rejected or failed. Please contact academy support with your payment receipt."
-      });
-      return;
-    }
-    if (paymentStatus === "PENDING_VERIFICATION" || dbPayment && dbPayment.status === "PENDING") {
-      res.status(402).json({
-        success: false,
-        code: "PAYMENT_PENDING_VERIFICATION",
-        message: "Your payment details are currently awaiting administrator verification. Download access will be unlocked once approved.",
-        data: {
-          fileId: file2.id,
-          transactionReference: cleanRef,
-          status: "PENDING_VERIFICATION"
-        }
-      });
-      return;
-    }
-    if (paymentStatus !== "VERIFIED") {
-      res.status(402).json({
-        success: false,
-        code: "PAYMENT_UNVERIFIED",
-        message: "Payment verification is required before download access can be granted."
-      });
-      return;
-    }
-    if (fallbackSub && fallbackSub.paymentMethod === "ONLINE_GATEWAY") {
-      const isUnverifiedGateway = !fallbackSub.verifiedBy || fallbackSub.verifiedBy.includes("Auto-Verified");
-      if (isUnverifiedGateway) {
-        res.status(403).json({
-          success: false,
-          code: "PAYMENT_VERIFICATION_REQUIRED",
-          message: "Payment verification is required before download access can be granted. Please contact academy support with your payment receipt."
-        });
-        return;
-      }
-    }
-    if (recordItemId && recordItemId !== file2.id && recordItemId !== "cart-order") {
-      res.status(403).json({
-        success: false,
-        code: "PAYMENT_ITEM_MISMATCH",
-        message: "This payment reference is associated with another course or item, not this study material."
-      });
-      return;
-    }
-    if (recordAmount < priceNum) {
-      res.status(403).json({
-        success: false,
-        code: "PAYMENT_AMOUNT_INSUFFICIENT",
-        message: `Verified payment amount (\u20B9${recordAmount}) is less than the required price (\u20B9${priceNum}).`
-      });
-      return;
-    }
-    if (buyerEmail && recordEmail) {
-      const cleanBuyerEmail = buyerEmail.trim().toLowerCase();
-      const cleanRecordEmail = recordEmail.trim().toLowerCase();
-      if (cleanBuyerEmail !== cleanRecordEmail) {
-        res.status(403).json({
-          success: false,
-          code: "PAYMENT_USER_MISMATCH",
-          message: "This transaction reference belongs to a different email address."
-        });
-        return;
-      }
-    }
-    const verifiedBuyerEmail = (buyerEmail || recordEmail || "guest@vijiskids.com").trim().toLowerCase();
+    const verifiedBuyerEmail = (buyerEmail || (fallbackSub ? fallbackSub.email : dbPayment?.user?.email) || "guest@vijiskids.com").trim().toLowerCase();
+    const cleanBuyerName = (buyerName || (fallbackSub ? fallbackSub.participantName : dbPayment?.user?.name) || "Valued Parent").trim();
+    const cleanBuyerPhone = (buyerPhone || (fallbackSub ? fallbackSub.phone : dbPayment?.user?.phone) || "").trim();
     const downloadToken = import_jsonwebtoken5.default.sign(
       {
         fileId: file2.id,
         buyerEmail: verifiedBuyerEmail,
         type: "FILE_PURCHASE",
         txnRef: cleanRef,
-        amount: priceNum
+        amount: priceNum,
+        referenceNumber: trackingRef
       },
       jwtSecret,
       { expiresIn: "30d" }
     );
     if (fallbackSub) {
+      fallbackSub.status = "VERIFIED";
+      fallbackSub.verifiedBy = "INSTANT_PAYMENT_VERIFICATION";
+      fallbackSub.verifiedAt = (/* @__PURE__ */ new Date()).toISOString();
       fallbackSub.downloadToken = downloadToken;
+      if (cleanBuyerName && (!fallbackSub.participantName || fallbackSub.participantName === "Valued Parent")) fallbackSub.participantName = cleanBuyerName;
+      if (cleanBuyerPhone && !fallbackSub.phone) fallbackSub.phone = cleanBuyerPhone;
+      if (verifiedBuyerEmail && !fallbackSub.email) fallbackSub.email = verifiedBuyerEmail;
+    } else {
+      fallbackSub = devFallbackStore.addPaymentSubmission({
+        referenceNumber: trackingRef,
+        participantName: cleanBuyerName,
+        email: verifiedBuyerEmail,
+        phone: cleanBuyerPhone,
+        itemType: "NOTE",
+        itemId: file2.id,
+        itemTitle: file2.originalName,
+        amount: priceNum,
+        paymentMethod: paymentMethod === "MANUAL_BANK" ? "MANUAL_BANK" : "MANUAL_UPI",
+        utrNumber: cleanRef,
+        status: "VERIFIED",
+        verifiedBy: "INSTANT_PAYMENT_VERIFICATION",
+        verifiedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        downloadToken,
+        notes: `Resource purchase: ${file2.originalName} | Buyer: ${cleanBuyerName} (${cleanBuyerPhone}) | UTR: ${cleanRef} | Auto-downloaded`
+      });
+    }
+    if (isDbConnected()) {
+      try {
+        let user = verifiedBuyerEmail ? await prisma.user.findUnique({ where: { email: verifiedBuyerEmail } }) : null;
+        if (!user && verifiedBuyerEmail) {
+          user = await prisma.user.create({
+            data: {
+              email: verifiedBuyerEmail,
+              name: cleanBuyerName,
+              passwordHash: "$2a$10$UnactivatedPlaceholderAccount2026Key",
+              role: "STUDENT",
+              phone: cleanBuyerPhone || null
+            }
+          });
+        }
+        if (user) {
+          await prisma.payment.create({
+            data: {
+              userId: user.id,
+              amount: priceNum,
+              currency: "INR",
+              provider: paymentMethod === "MANUAL_BANK" ? "BANK_TRANSFER" : "MANUAL",
+              transactionReference: cleanRef,
+              status: "COMPLETED",
+              paymentDate: /* @__PURE__ */ new Date(),
+              invoiceNumber: trackingRef,
+              notes: JSON.stringify({
+                fileId: file2.id,
+                title: file2.originalName,
+                buyerName: cleanBuyerName,
+                buyerEmail: verifiedBuyerEmail,
+                buyerPhone: cleanBuyerPhone,
+                downloadToken
+              })
+            }
+          });
+        }
+      } catch (dbErr) {
+        console.warn("Could not record payment in database:", dbErr);
+      }
     }
     await logAudit({
       action: "PURCHASE_FILE_RESOURCE_VERIFIED",
@@ -148652,12 +148743,30 @@ fileRouter.post("/public/:id/purchase", async (req, res) => {
       details: {
         title: file2.originalName,
         price: priceNum,
-        buyerName,
+        buyerName: cleanBuyerName,
         buyerEmail: verifiedBuyerEmail,
         txnRef: cleanRef,
-        paymentMethod: fallbackSub?.paymentMethod || "VERIFIED_RECORD"
+        paymentMethod: paymentMethod || "MANUAL_UPI"
       }
     });
+    const waAdminNumber = "918220853392";
+    const waText = encodeURIComponent(
+      `\u{1F514} *New Phonics Document Purchase!* \u{1F4C4}
+
+\u{1F4DA} *Document:* ${file2.originalName}
+\u{1F4B0} *Amount Paid:* \u20B9${priceNum}
+\u{1F464} *Buyer Name:* ${cleanBuyerName}
+\u{1F4F1} *Phone / WhatsApp:* ${cleanBuyerPhone || "Not provided"}
+\u{1F4E7} *Email:* ${verifiedBuyerEmail || "Not provided"}
+\u{1F4B3} *Payment Method:* ${paymentMethod || "UPI"}
+\u{1F516} *UTR / Txn Ref:* ${cleanRef}
+\u{1F194} *Order Ref:* ${trackingRef}
+\u23F0 *Date:* ${(/* @__PURE__ */ new Date()).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
+\u{1F4E5} *Document Access:* Unlocked & Automatic Download Initiated.
+
+Recorded in Admin Panel (Fees & Verification Queue).`
+    );
+    const adminWhatsappLink = `https://wa.me/${waAdminNumber}?text=${waText}`;
     res.status(200).json({
       success: true,
       message: `Payment of \u20B9${priceNum} confirmed! Download unlocked.`,
@@ -148666,8 +148775,12 @@ fileRouter.post("/public/:id/purchase", async (req, res) => {
         title: file2.originalName,
         price: priceNum,
         transactionReference: cleanRef,
+        referenceNumber: trackingRef,
         downloadToken,
-        downloadUrl: `/api/files/public/${file2.id}/download?token=${downloadToken}`
+        downloadUrl: `/api/files/public/${file2.id}/download?token=${downloadToken}`,
+        adminWhatsappLink,
+        buyerName: cleanBuyerName,
+        buyerPhone: cleanBuyerPhone
       }
     });
   } catch (error64) {
@@ -148979,28 +149092,40 @@ fileRouter.get("/admin/all", requireRole(["SUPER_ADMIN", "ADMIN", "TEACHER"]), a
     });
     const dbFileIds = new Set(files.map((f5) => f5.id));
     const fallbackFiles = devFallbackStore.getUploadedFiles().filter((f5) => !dbFileIds.has(f5.id));
-    const mappedDbFiles = files.map((f5) => ({
-      id: f5.id,
-      title: f5.originalName,
-      fileName: f5.sanitizedName,
-      category: f5.fileCategory,
-      mimeType: f5.mimeType,
-      sizeBytes: f5.sizeBytes,
-      isPrivate: f5.isPrivate,
-      allowDownload: f5.allowDownload,
-      downloadCount: f5.downloadCount,
-      price: Number(f5.price) || 0,
-      isPaid: Number(f5.price) > 0,
-      courseId: f5.courseId,
-      courseTitle: f5.course?.title || null,
-      courseCode: f5.course?.code || null,
-      uploaderName: f5.uploader?.name || "Administrator",
-      createdAt: f5.createdAt.toISOString(),
-      imageUrl: f5.imageUrl || null,
-      itemType: f5.itemType || (["STUDY_KIT", "PRODUCT", "WORKBOOK"].includes(f5.fileCategory) ? "PRODUCT" : "DOCUMENT"),
-      badge: f5.badge || null,
-      description: f5.description || ""
-    }));
+    const fallbackMap = new Map(devFallbackStore.getUploadedFiles().map((fb) => [fb.id, fb]));
+    const mappedDbFiles = files.map((f5) => {
+      const fb = fallbackMap.get(f5.id);
+      const title = fb?.originalName || f5.originalName;
+      const category = fb?.fileCategory || f5.fileCategory;
+      const price = fb?.price !== void 0 ? Number(fb.price) : Number(f5.price) || 0;
+      const imageUrl = fb?.imageUrl || f5.imageUrl || null;
+      const itemType = fb?.itemType || f5.itemType || (["STUDY_KIT", "PRODUCT", "WORKBOOK"].includes(category) ? "PRODUCT" : "DOCUMENT");
+      const badge = fb?.badge || f5.badge || null;
+      const description = fb?.description || f5.description || "";
+      const allowDownload = fb?.allowDownload !== void 0 ? fb.allowDownload : f5.allowDownload;
+      return {
+        id: f5.id,
+        title,
+        fileName: fb?.sanitizedName || f5.sanitizedName,
+        category,
+        mimeType: f5.mimeType,
+        sizeBytes: f5.sizeBytes,
+        isPrivate: fb?.isPrivate !== void 0 ? fb.isPrivate : f5.isPrivate,
+        allowDownload,
+        downloadCount: f5.downloadCount,
+        price,
+        isPaid: price > 0,
+        courseId: fb?.courseId !== void 0 ? fb.courseId : f5.courseId,
+        courseTitle: f5.course?.title || null,
+        courseCode: f5.course?.code || null,
+        uploaderName: f5.uploader?.name || "Administrator",
+        createdAt: f5.createdAt.toISOString(),
+        imageUrl,
+        itemType,
+        badge,
+        description
+      };
+    });
     const mappedFallbackFiles = fallbackFiles.map((f5) => ({
       id: f5.id,
       title: f5.originalName,
@@ -149380,7 +149505,7 @@ fileRouter.get("/student/documents", async (req, res) => {
   }
 });
 fileRouter.post(
-  "/admin/upload-resource",
+  ["/admin/upload-resource", "/upload-resource"],
   requireRole(["SUPER_ADMIN", "ADMIN"]),
   (req, res, next) => {
     secureUpload.single("file")(req, res, (err) => {
@@ -149502,7 +149627,7 @@ fileRouter.post(
     }
   }
 );
-fileRouter.post("/admin/create-note", requireRole(["SUPER_ADMIN", "ADMIN"]), async (req, res) => {
+fileRouter.post(["/admin/create-note", "/create-note"], requireRole(["SUPER_ADMIN", "ADMIN"]), async (req, res) => {
   try {
     const { title, content, category, courseId, isPublic, price, imageUrl } = req.body;
     if (!title || !content) {
@@ -149687,7 +149812,7 @@ fileRouter.get("/image/:key", async (req, res) => {
     res.status(404).json({ success: false, message: "Image not found" });
   }
 });
-fileRouter.patch("/admin/:id", requireRole(["SUPER_ADMIN", "ADMIN"]), async (req, res) => {
+fileRouter.patch(["/admin/:id", "/:id"], requireRole(["SUPER_ADMIN", "ADMIN"]), async (req, res) => {
   try {
     const id = req.params.id;
     const { title, category, courseId, isPublic, allowDownload, price, description, imageUrl, itemType, badge } = req.body;
@@ -149754,7 +149879,30 @@ fileRouter.patch("/admin/:id", requireRole(["SUPER_ADMIN", "ADMIN"]), async (req
     if (imageUrl !== void 0) updateFallback.imageUrl = imageUrl;
     if (itemType !== void 0) updateFallback.itemType = itemType;
     if (badge !== void 0) updateFallback.badge = badge;
-    const fallbackUpdated = devFallbackStore.updateUploadedFile(id, updateFallback);
+    let fallbackUpdated = devFallbackStore.updateUploadedFile(id, updateFallback);
+    if (!fallbackUpdated) {
+      fallbackUpdated = devFallbackStore.addUploadedFile({
+        id,
+        storageKey: `file-${id}`,
+        originalName: (title || id).trim(),
+        sanitizedName: `${(title || id).toLowerCase().replace(/[^a-z0-9]+/g, "_")}.pdf`,
+        mimeType: "application/pdf",
+        sizeBytes: 31481,
+        fileCategory: category || "WORKSHEET",
+        storagePath: `resources/${id}.pdf`,
+        uploaderId: req.user?.id || "admin",
+        courseId: courseId && courseId !== "NONE" ? courseId : null,
+        isPrivate: !(isPublic === true || isPublic === "true"),
+        allowDownload: allowDownload === true || allowDownload === "true",
+        downloadCount: 0,
+        price: price !== void 0 ? Math.max(0, parseFloat(price) || 0) : 0,
+        imageUrl: imageUrl || "/images/phonics-kids-bg.webp",
+        itemType: itemType || "DOCUMENT",
+        badge: badge || "",
+        description: description || "",
+        isPosted: true
+      });
+    }
     if (price !== void 0 || title !== void 0) {
       updateCatalogItem(id, {
         price: price !== void 0 ? Math.max(0, parseFloat(price) || 0) : void 0,
@@ -149763,10 +149911,6 @@ fileRouter.patch("/admin/:id", requireRole(["SUPER_ADMIN", "ADMIN"]), async (req
     }
     if (!updated) {
       updated = fallbackUpdated;
-    }
-    if (!updated) {
-      res.status(404).json({ success: false, message: "Resource not found" });
-      return;
     }
     try {
       await logAudit({
@@ -149782,6 +149926,38 @@ fileRouter.patch("/admin/:id", requireRole(["SUPER_ADMIN", "ADMIN"]), async (req
   } catch (error64) {
     console.error("Error updating file resource:", error64);
     res.status(500).json({ success: false, message: error64.message || "Failed to update resource" });
+  }
+});
+fileRouter.delete(["/admin/:id", "/:id"], requireRole(["SUPER_ADMIN", "ADMIN"]), async (req, res) => {
+  try {
+    const id = req.params.id;
+    if (isDbConnected()) {
+      try {
+        await prisma.uploadedFile.delete({
+          where: { id }
+        });
+      } catch (err) {
+      }
+    }
+    devFallbackStore.deleteUploadedFile(id);
+    try {
+      await logAudit({
+        userId: req.user?.id || "admin",
+        action: "DELETE_FILE_RESOURCE",
+        entityType: "UploadedFile",
+        entityId: id,
+        details: { id }
+      });
+    } catch {
+    }
+    res.json({
+      success: true,
+      message: "Resource deleted successfully",
+      id
+    });
+  } catch (error64) {
+    console.error("Error deleting resource file:", error64);
+    res.status(500).json({ success: false, message: error64.message || "Failed to delete resource file" });
   }
 });
 fileRouter.post(

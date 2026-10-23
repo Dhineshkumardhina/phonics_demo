@@ -46,51 +46,10 @@ export const PhonicsPage: React.FC = () => {
   const fallbackGrammar = PhonicsService.getCourses().find(c => c.level === 'GRAMMAR') || PhonicsService.getCourses()[2];
   const fallbackTamil = PhonicsService.getCourses().find(c => c.level === 'TAMIL_PHONICS') || PhonicsService.getCourses()[3];
 
-  const level1Raw = courses.find(c => c.level === 'LEVEL_1') || fallbackLevel1;
-  const level2Raw = courses.find(c => c.level === 'LEVEL_2') || fallbackLevel2;
-  const grammarCourseRaw = courses.find(c => c.level === 'GRAMMAR') || fallbackGrammar;
-  const tamilCourseRaw = courses.find(c => c.level === 'TAMIL_PHONICS') || fallbackTamil;
-
-  const level1: PhonicsCourse = {
-    ...level1Raw,
-    title: 'Basic Phonics',
-    subtitle: level1Raw.subtitle || '42 Letter Sounds & Foundation Reading'
-  };
-
-  const level2: PhonicsCourse = {
-    ...level2Raw,
-    title: 'Advanced Phonics',
-    subtitle: (level2Raw.subtitle && !level2Raw.subtitle.includes('Fluency')) ? level2Raw.subtitle : 'Alternative Sounds & Spelling Rules'
-  };
-
-  const grammarCourse: PhonicsCourse = {
-    ...grammarCourseRaw,
-    title: 'Advanced Grammar',
-    subtitle: (grammarCourseRaw.subtitle && !grammarCourseRaw.subtitle.includes('Fluency')) ? grammarCourseRaw.subtitle : 'English Grammar, Vocabulary & Writing Mastery',
-    targetAge: grammarCourseRaw.targetAge && grammarCourseRaw.targetAge !== 'Above 6 years' ? grammarCourseRaw.targetAge : '6 to 17 years',
-    duration: grammarCourseRaw.duration && grammarCourseRaw.duration !== '5 to 6 months' ? grammarCourseRaw.duration : '8 to 10 months',
-    topics: (grammarCourseRaw.topics && grammarCourseRaw.topics.length > 4) ? grammarCourseRaw.topics : fallbackGrammar.topics
-  };
-
-  const tamilCourse: PhonicsCourse = {
-    ...tamilCourseRaw,
-    title: 'Tamil Phonics for Kids',
-    subtitle: 'Tamil Phonics Online Class (உயிர், மெய், உயிர்மெய் எழுத்துகள்)',
-    targetAge: 'Kids (2 to 6+ yrs)',
-    duration: '6 to 8 months',
-    weeklySchedule: 'Weekly 2 classes',
-    sessionDuration: '1 hour session',
-    fee: '₹4,000 INR per month (8 sessions)',
-    classFormat: 'One to one session',
-    topics: [
-      '1. உயிர்எழுத்துகள்',
-      '2. மெய்எழுத்துகள்',
-      '3. உயிர்மெய் எழுத்துகள்',
-      '4. Letter and sound recognition',
-      '5. Word reading and writing',
-      '6. Revision and assessment'
-    ]
-  };
+  const level1 = courses.find(c => c.level === 'LEVEL_1' || c.id === 'phonics-level-1' || c.id === 'course-level-1') || fallbackLevel1;
+  const level2 = courses.find(c => c.level === 'LEVEL_2' || c.id === 'phonics-level-2' || c.id === 'course-level-2') || fallbackLevel2;
+  const grammarCourse = courses.find(c => c.level === 'GRAMMAR' || c.id === 'course-grammar-kids') || fallbackGrammar;
+  const tamilCourse = courses.find(c => c.level === 'TAMIL_PHONICS' || c.id === 'course-tamil-phonics-kids') || fallbackTamil;
 
   const openDemoModalFor = (level: PhonicsLevel) => {
     setDemoLevel(level);
@@ -105,16 +64,27 @@ export const PhonicsPage: React.FC = () => {
   const openRegistrationModalFor = openAdmissionModalFor;
 
   // Additional dynamically created kids courses from Admin Panel
-  const standardKidsIds = new Set(['phonics-level-1', 'phonics-level-2', 'course-grammar-kids', 'course-tamil-phonics-kids']);
+  const standardKidsIds = new Set([
+    level1.id,
+    level2.id,
+    grammarCourse.id,
+    tamilCourse.id,
+    'phonics-level-1',
+    'course-level-1',
+    'phonics-level-2',
+    'course-level-2',
+    'course-grammar-kids',
+    'course-tamil-phonics-kids'
+  ]);
 
   const additionalKidsCourses = courses.filter(
     (c) =>
       c.audience !== 'ADULTS' &&
       !standardKidsIds.has(c.id) &&
-      c.title !== 'Basic Phonics' &&
-      c.title !== 'Advanced Phonics' &&
-      c.title !== 'Advanced Grammar' &&
-      c.title !== 'Tamil Phonics for Kids'
+      c.id !== level1.id &&
+      c.id !== level2.id &&
+      c.id !== grammarCourse.id &&
+      c.id !== tamilCourse.id
   );
 
   const scrollToCourses = () => {
@@ -317,7 +287,7 @@ export const PhonicsPage: React.FC = () => {
                   <div className="flex flex-wrap justify-between items-center gap-2 mb-2 pb-2 border-b border-brand-yellow/20">
                     <div>
                       <p className="text-[11px] sm:text-xs text-slate-500 font-medium">Monthly Fee Starts At</p>
-                      <p className="text-xl sm:text-2xl font-black text-brand-navy">₹1,000 <span className="text-xs font-semibold text-slate-500">/ mo</span></p>
+                      <p className="text-xl sm:text-2xl font-black text-brand-navy">{level1.fee || `₹${level1.feeAmount?.toLocaleString('en-IN') || 1000} / mo`}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-[11px] sm:text-xs text-slate-500 font-medium">Suitable Age</p>
@@ -417,7 +387,7 @@ export const PhonicsPage: React.FC = () => {
                   <div className="flex flex-wrap justify-between items-center gap-2 mb-2 pb-2 border-b border-brand-blue/20">
                     <div>
                       <p className="text-[11px] sm:text-xs text-slate-500 font-medium">Monthly Fee Starts At</p>
-                      <p className="text-xl sm:text-2xl font-black text-brand-navy">₹1,000 <span className="text-xs font-semibold text-slate-500">/ mo</span></p>
+                      <p className="text-xl sm:text-2xl font-black text-brand-navy">{level2.fee || `₹${level2.feeAmount?.toLocaleString('en-IN') || 1000} / mo`}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-[11px] sm:text-xs text-slate-500 font-medium">Suitable Age</p>
@@ -516,7 +486,7 @@ export const PhonicsPage: React.FC = () => {
                   <div className="flex flex-wrap justify-between items-center gap-2 mb-2 pb-2 border-b border-emerald-100">
                     <div>
                       <p className="text-[11px] sm:text-xs text-slate-500 font-medium">Monthly Fee Starts At</p>
-                      <p className="text-xl sm:text-2xl font-black text-brand-navy">₹1,000 <span className="text-xs font-semibold text-slate-500">/ mo</span></p>
+                      <p className="text-xl sm:text-2xl font-black text-brand-navy">{grammarCourse.fee || `₹${grammarCourse.feeAmount?.toLocaleString('en-IN') || 1000} / mo`}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-[11px] sm:text-xs text-slate-500 font-medium">Suitable Age</p>
@@ -615,8 +585,8 @@ export const PhonicsPage: React.FC = () => {
                 <div className="my-5 sm:my-6 p-3.5 sm:p-4 bg-amber-50/70 rounded-2xl border border-amber-200">
                   <div className="flex flex-wrap justify-between items-center gap-2 mb-2 pb-2 border-b border-amber-200/60">
                     <div>
-                      <p className="text-[11px] sm:text-xs text-slate-500 font-medium">Monthly Fee (8 Sessions)</p>
-                      <p className="text-xl sm:text-2xl font-black text-brand-navy">₹4,000 <span className="text-xs font-semibold text-slate-500">/ mo</span></p>
+                      <p className="text-[11px] sm:text-xs text-slate-500 font-medium">Course Fee</p>
+                      <p className="text-xl sm:text-2xl font-black text-brand-navy">{tamilCourse.fee || `₹${tamilCourse.feeAmount?.toLocaleString('en-IN') || 4000} / mo`}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-[11px] sm:text-xs text-slate-500 font-medium">Suitable Age</p>
@@ -624,9 +594,9 @@ export const PhonicsPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="space-y-1 text-[11px] text-slate-700 font-medium">
-                    <div className="flex justify-between"><span>• Session Format:</span> <strong className="text-slate-800">One to one session</strong></div>
-                    <div className="flex justify-between"><span>• Weekly Schedule:</span> <strong className="text-slate-800">Weekly 2 classes (1 hour session)</strong></div>
-                    <div className="flex justify-between"><span>• Monthly Classes:</span> <strong className="text-slate-800">8 sessions per month</strong></div>
+                    <div className="flex justify-between"><span>• Session Format:</span> <strong className="text-slate-800">{tamilCourse.classFormat}</strong></div>
+                    <div className="flex justify-between"><span>• Weekly Schedule:</span> <strong className="text-slate-800">{tamilCourse.weeklySchedule}</strong></div>
+                    <div className="flex justify-between"><span>• Session Duration:</span> <strong className="text-slate-800">{tamilCourse.sessionDuration}</strong></div>
                   </div>
                 </div>
 

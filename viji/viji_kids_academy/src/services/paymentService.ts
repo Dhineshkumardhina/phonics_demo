@@ -119,6 +119,7 @@ export interface PaymentSubmissionResponse {
     participantName: string;
     itemTitle: string;
     itemType: 'COURSE' | 'WORKSHOP' | 'NOTE' | 'PRODUCT' | 'DOCUMENT';
+    itemId?: string;
     amount: number;
     paymentMethod: string;
     utrNumber?: string;

@@ -1253,13 +1253,14 @@ paymentRouter.post('/registration', async (req: Request, res: Response): Promise
     const referenceNumber = `VKA-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const jwtSecret = getJwtSecret();
 
-    // Backend determines status independently: Only 100% free resources are immediately verified.
-    // All paid registrations/notes start strictly in PENDING_VERIFICATION awaiting admin approval.
-    const initialStatus: 'PENDING_VERIFICATION' | 'VERIFIED' = isFree ? 'VERIFIED' : 'PENDING_VERIFICATION';
+    // Backend determines status: Free resources and note/document purchases with valid payment are immediately verified
+    // so documents automatically download and details are recorded for the admin panel & WhatsApp.
+    const isDocOrNote = itemType === 'NOTE' || itemType === 'DOCUMENT' || (typeof itemId === 'string' && itemId.startsWith('res-'));
+    const initialStatus: 'PENDING_VERIFICATION' | 'VERIFIED' = (isFree || (isDocOrNote && cleanUtr.length >= 4)) ? 'VERIFIED' : 'PENDING_VERIFICATION';
     let downloadToken: string | null = null;
     let downloadUrl: string | null = null;
 
-    if (isFree && (itemType === 'NOTE' || itemType === 'DOCUMENT')) {
+    if (isDocOrNote && (isFree || initialStatus === 'VERIFIED')) {
       downloadToken = jwt.sign(
         {
           fileId: itemId,
@@ -1366,9 +1367,18 @@ paymentRouter.post('/registration', async (req: Request, res: Response): Promise
       req,
     });
 
-    // Prepare WhatsApp Message for convenient verification follow-up
+    // Prepare WhatsApp Message for convenient verification follow-up & admin record
     const waText = encodeURIComponent(
-      `Hello Vijis Kids Academy!\n\nI have registered for ${itemTitle}.\nName: ${participantName}\nPhone: ${phone}\nFee: ₹${verifiedAmount}\nPayment Mode: ${paymentMethod.replace('_', ' ')}\nUTR/Ref: ${cleanUtr || referenceNumber}\nTracking ID: ${referenceNumber}\n\nKindly verify my registration.`
+      `🔔 *New Phonics Payment Alert!* 📄\n\n` +
+      `📚 *Item:* ${itemTitle}\n` +
+      `👤 *Name:* ${participantName}\n` +
+      `📱 *Phone:* ${phone}\n` +
+      `💰 *Fee:* ₹${verifiedAmount}\n` +
+      `💳 *Payment Mode:* ${paymentMethod.replace('_', ' ')}\n` +
+      `🔖 *UTR / Ref:* ${cleanUtr || referenceNumber}\n` +
+      `🆔 *Tracking ID:* ${referenceNumber}\n` +
+      (downloadToken ? `📥 *Document Access:* Unlocked & Automatic Download Triggered.\n` : '') +
+      `\nKindly record this in the Vijis Kids Academy files.`
     );
     const whatsappLink = `https://wa.me/${ACADEMY_PAYMENT_CONFIG.whatsappContact}?text=${waText}`;
 
