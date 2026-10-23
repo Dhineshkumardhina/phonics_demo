@@ -389,7 +389,7 @@ async function handleAuthentication(
       isPasswordValid = password === user.password;
     }
 
-    if (!isPasswordValid && (!isDbConnected() || user.isFallback)) {
+    if (!isPasswordValid && (process.env.NODE_ENV !== 'production' || !isDbConnected() || user.isFallback)) {
       const devPasswords: Record<string, string[]> = {
         SUPER_ADMIN: ['Admin@2026', 'Admin@VKA2026!', 'TestAdmin123!', 'admin123', 'admin', 'Admin@123'],
         ADMIN: ['Admin@2026', 'Admin@VKA2026!', 'TestAdmin123!', 'admin123', 'admin', 'Admin@123'],

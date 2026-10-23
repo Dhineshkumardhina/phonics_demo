@@ -1694,8 +1694,8 @@ export const AdminResourcesManagement: React.FC = () => {
       {/* ======================================================================= */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
-            <div className="p-6 bg-brand-yellow text-brand-navy flex justify-between items-center">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden max-h-[92vh] flex flex-col">
+            <div className="p-5 bg-brand-yellow text-brand-navy flex justify-between items-center shrink-0">
               <div>
                 <h3 className="text-lg font-black">Upload Phonics Document / File</h3>
                 <p className="text-xs text-brand-navy/80 font-semibold">Make practice sheets and guides available for public download</p>
@@ -1705,133 +1705,136 @@ export const AdminResourcesManagement: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleUploadSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Select File (PDF, Images, DOC, MP3) *</label>
-                <input
-                  type="file"
-                  required
-                  onChange={e => {
-                    const f = e.target.files?.[0] || null;
-                    setSelectedFile(f);
-                    if (f && !uploadForm.title) {
-                      setUploadForm({ ...uploadForm, title: f.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ') });
-                    }
-                  }}
-                  className="w-full p-2.5 text-xs rounded-xl border border-dashed border-slate-300 bg-slate-50 focus:outline-none cursor-pointer"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Display Title *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Group 1-7 Phonics Sound Blending Practice Sheet"
-                  value={uploadForm.title}
-                  onChange={e => setUploadForm({ ...uploadForm, title: e.target.value })}
-                  className="w-full p-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-yellow"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <form onSubmit={handleUploadSubmit} className="flex flex-col flex-1 overflow-hidden">
+              <div className="p-6 space-y-4 overflow-y-auto flex-1">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Resource Category *</label>
-                  <select
-                    value={uploadForm.category}
-                    onChange={e => setUploadForm({ ...uploadForm, category: e.target.value })}
-                    className="w-full p-2.5 text-xs rounded-xl border border-slate-200 bg-white font-medium"
-                  >
-                    <option value="WORKSHEET">Practice Worksheet</option>
-                    <option value="STUDY_NOTE">Study Notes &amp; Guides</option>
-                    <option value="PHONICS_CHART">Phonics Sound Chart</option>
-                    <option value="FLASHCARD">Flashcard Printable</option>
-                    <option value="SYLLABUS">Syllabus &amp; Curriculum</option>
-                    <option value="OTHER">General Material</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Associate with Course</label>
-                  <select
-                    value={uploadForm.courseId}
-                    onChange={e => setUploadForm({ ...uploadForm, courseId: e.target.value })}
-                    className="w-full p-2.5 text-xs rounded-xl border border-slate-200 bg-white font-medium"
-                  >
-                    <option value="NONE">Universal (All Courses)</option>
-                    {courses.map(c => (
-                      <option key={c.id} value={c.id}>{c.title}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Description / Parent Notes</label>
-                <textarea
-                  rows={2}
-                  placeholder="Optional notes for parents on how to use this sheet"
-                  value={uploadForm.description}
-                  onChange={e => setUploadForm({ ...uploadForm, description: e.target.value })}
-                  className="w-full p-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-yellow"
-                />
-              </div>
-
-              {/* Document Cover Image Picker */}
-              <DocumentImagePicker
-                value={uploadForm.imageUrl || ''}
-                onChange={url => setUploadForm({ ...uploadForm, imageUrl: url })}
-                label="Document Cover Image"
-              />
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Price / Amount (₹ INR) *</label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Select File (PDF, Images, DOC, MP3) *</label>
                   <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    placeholder="0 for Free, or enter amount (e.g. 99, 149)"
-                    value={uploadForm.price}
-                    onChange={e => setUploadForm({ ...uploadForm, price: Math.max(0, parseFloat(e.target.value) || 0) })}
-                    className="w-full pl-8 pr-3 py-2.5 text-xs rounded-xl border border-slate-200 font-bold focus:outline-none focus:ring-2 focus:ring-brand-yellow"
+                    type="file"
+                    required
+                    onChange={e => {
+                      const f = e.target.files?.[0] || null;
+                      setSelectedFile(f);
+                      if (f && !uploadForm.title) {
+                        setUploadForm({ ...uploadForm, title: f.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ') });
+                      }
+                    }}
+                    className="w-full p-2.5 text-xs rounded-xl border border-dashed border-slate-300 bg-slate-50 focus:outline-none cursor-pointer"
                   />
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Set to <strong>0</strong> for Free download. Set an amount (e.g. ₹99) to require user payment before downloading.
-                </p>
-              </div>
 
-              <div className="flex items-center gap-2 pt-2">
-                <input
-                  type="checkbox"
-                  id="pub-check"
-                  checked={uploadForm.isPublic}
-                  onChange={e => setUploadForm({ ...uploadForm, isPublic: e.target.checked })}
-                  className="w-4 h-4 rounded text-brand-yellow focus:ring-brand-yellow"
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Display Title *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Group 1-7 Phonics Sound Blending Practice Sheet"
+                    value={uploadForm.title}
+                    onChange={e => setUploadForm({ ...uploadForm, title: e.target.value })}
+                    className="w-full p-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-yellow"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Resource Category *</label>
+                    <select
+                      value={uploadForm.category}
+                      onChange={e => setUploadForm({ ...uploadForm, category: e.target.value })}
+                      className="w-full p-2.5 text-xs rounded-xl border border-slate-200 bg-white font-medium"
+                    >
+                      <option value="WORKSHEET">Practice Worksheet</option>
+                      <option value="STUDY_NOTE">Study Notes &amp; Guides</option>
+                      <option value="PHONICS_CHART">Phonics Sound Chart</option>
+                      <option value="FLASHCARD">Flashcard Printable</option>
+                      <option value="SYLLABUS">Syllabus &amp; Curriculum</option>
+                      <option value="OTHER">General Material</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Associate with Course</label>
+                    <select
+                      value={uploadForm.courseId}
+                      onChange={e => setUploadForm({ ...uploadForm, courseId: e.target.value })}
+                      className="w-full p-2.5 text-xs rounded-xl border border-slate-200 bg-white font-medium"
+                    >
+                      <option value="NONE">Universal (All Courses)</option>
+                      {courses.map(c => (
+                        <option key={c.id} value={c.id}>{c.title}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Description / Parent Notes</label>
+                  <textarea
+                    rows={2}
+                    placeholder="Optional notes for parents on how to use this sheet"
+                    value={uploadForm.description}
+                    onChange={e => setUploadForm({ ...uploadForm, description: e.target.value })}
+                    className="w-full p-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-yellow"
+                  />
+                </div>
+
+                {/* Document Cover Image Picker */}
+                <DocumentImagePicker
+                  value={uploadForm.imageUrl || ''}
+                  onChange={url => setUploadForm({ ...uploadForm, imageUrl: url })}
+                  label="Document Cover Image"
                 />
-                <label htmlFor="pub-check" className="text-xs font-bold text-slate-700 cursor-pointer">
-                  Publish to Public Downloads Dashboard (No login needed)
-                </label>
-              </div>
 
-              <div className="p-3 bg-brand-light rounded-2xl border border-brand-navy/15 flex items-start gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-brand-navy shrink-0 mt-0.5" />
-                <div className="text-[11px] text-brand-navy leading-relaxed">
-                  <p className="font-bold">Web-Only Protection Active</p>
-                  <p className="text-slate-600 text-[10px] mt-0.5">
-                    Posted documents are strictly locked for in-browser web viewing. Teachers and assigned students can read and study the document, but cannot download the raw file.
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Price / Amount (₹ INR) *</label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder="0 for Free, or enter amount (e.g. 99, 149)"
+                      value={uploadForm.price}
+                      onChange={e => setUploadForm({ ...uploadForm, price: Math.max(0, parseFloat(e.target.value) || 0) })}
+                      className="w-full pl-8 pr-3 py-2.5 text-xs rounded-xl border border-slate-200 font-bold focus:outline-none focus:ring-2 focus:ring-brand-yellow"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Set to <strong>0</strong> for Free download. Set an amount (e.g. ₹99) to require user payment before downloading.
                   </p>
+                </div>
+
+                <div className="flex items-center gap-2 pt-2">
+                  <input
+                    type="checkbox"
+                    id="pub-check"
+                    checked={uploadForm.isPublic}
+                    onChange={e => setUploadForm({ ...uploadForm, isPublic: e.target.checked })}
+                    className="w-4 h-4 rounded text-brand-yellow focus:ring-brand-yellow"
+                  />
+                  <label htmlFor="pub-check" className="text-xs font-bold text-slate-700 cursor-pointer">
+                    Publish to Public Downloads Dashboard (No login needed)
+                  </label>
+                </div>
+
+                <div className="p-3 bg-brand-light rounded-2xl border border-brand-navy/15 flex items-start gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-brand-navy shrink-0 mt-0.5" />
+                  <div className="text-[11px] text-brand-navy leading-relaxed">
+                    <p className="font-bold">Web-Only Protection Active</p>
+                    <p className="text-slate-600 text-[10px] mt-0.5">
+                      Posted documents are strictly locked for in-browser web viewing. Teachers and assigned students can read and study the document, but cannot download the raw file.
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="pt-4 flex justify-end gap-3 border-t border-slate-100">
+              {/* Sticky Action Footer */}
+              <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-3 shrink-0">
                 <Button type="button" variant="outline" onClick={() => setShowUploadModal(false)} className="rounded-xl text-xs font-bold">
                   Cancel
                 </Button>
-                <Button type="submit" disabled={actionLoading} className="bg-brand-navy hover:bg-slate-800 text-white rounded-xl text-xs font-black shadow-md flex items-center gap-1.5">
-                  <Upload className="w-3.5 h-3.5 text-brand-yellow" />
+                <Button type="submit" disabled={actionLoading} className="bg-brand-navy hover:bg-slate-800 text-white rounded-xl text-xs font-black shadow-md flex items-center gap-1.5 px-5 py-2.5 cursor-pointer">
+                  <Upload className="w-4 h-4 text-brand-yellow" />
                   {actionLoading ? 'Uploading...' : 'Upload & Post Document'}
                 </Button>
               </div>
