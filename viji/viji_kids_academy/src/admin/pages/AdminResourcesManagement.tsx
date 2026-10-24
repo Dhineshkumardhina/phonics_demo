@@ -766,7 +766,7 @@ export const AdminResourcesManagement: React.FC = () => {
   // ---------------------------------------------------------------------------
   const filteredCourses = courses.filter(c => {
     const term = searchTerm.toLowerCase();
-    const isAdult = c.targetAge?.toLowerCase().includes('adult') || c.level === 'ADULT_PHONICS' || c.level === 'ADULT_GRAMMAR' || (c.level as string) === 'MASTERCLASS';
+    const isAdult = c.audience === 'ADULTS' || c.targetAge?.toLowerCase().includes('adult') || c.level === 'ADULT_PHONICS' || c.level === 'ADULT_GRAMMAR' || (c.level as string) === 'MASTERCLASS';
     const matchesAudience = 
       courseAudienceFilter === 'ALL' ||
       (courseAudienceFilter === 'ADULTS' && isAdult) ||
@@ -1031,7 +1031,7 @@ export const AdminResourcesManagement: React.FC = () => {
                     courseAudienceFilter === 'KIDS' ? 'bg-white text-brand-blue shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Kids ({courses.filter(c => !c.targetAge?.toLowerCase().includes('adult') && c.level !== 'ADULT_PHONICS' && c.level !== 'ADULT_GRAMMAR' && (c.level as string) !== 'MASTERCLASS').length})
+                  Kids ({courses.filter(c => c.audience !== 'ADULTS' && !c.targetAge?.toLowerCase().includes('adult') && c.level !== 'ADULT_PHONICS' && c.level !== 'ADULT_GRAMMAR' && (c.level as string) !== 'MASTERCLASS').length})
                 </button>
                 <button
                   type="button"
@@ -1040,7 +1040,7 @@ export const AdminResourcesManagement: React.FC = () => {
                     courseAudienceFilter === 'ADULTS' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Adults ({courses.filter(c => c.targetAge?.toLowerCase().includes('adult') || c.level === 'ADULT_PHONICS' || c.level === 'ADULT_GRAMMAR' || (c.level as string) === 'MASTERCLASS').length})
+                  Adults ({courses.filter(c => c.audience === 'ADULTS' || c.targetAge?.toLowerCase().includes('adult') || c.level === 'ADULT_PHONICS' || c.level === 'ADULT_GRAMMAR' || (c.level as string) === 'MASTERCLASS').length})
                 </button>
               </div>
               {!isTeacher && (

@@ -568,6 +568,7 @@ export class PhonicsService {
         });
 
         // Merge remote courses with local courses, preserving any local edits made by admin
+        const matchedLocalIds = new Set<string>();
         const finalMerged = mappedRemote.map(remoteCourse => {
           const matchedLocal = localCourses.find(lc => 
             lc.id === remoteCourse.id ||
@@ -578,28 +579,56 @@ export class PhonicsService {
             (lc.level === remoteCourse.level && lc.audience === remoteCourse.audience) ||
             lc.title.trim().toLowerCase() === remoteCourse.title.trim().toLowerCase()
           );
-          if (matchedLocal && (matchedLocal as any)._updatedAt) {
-            return {
-              ...remoteCourse,
-              ...matchedLocal,
-              id: remoteCourse.id || matchedLocal.id,
-            };
+          if (matchedLocal) {
+            matchedLocalIds.add(matchedLocal.id);
+            if ((matchedLocal as any)._updatedAt) {
+              return {
+                ...remoteCourse,
+                ...matchedLocal,
+                id: remoteCourse.id || matchedLocal.id,
+              };
+            }
           }
           return remoteCourse;
         });
 
-        // Add any local courses not found in remote
+        // Add any local courses not found in remote and not already matched
         const existingRemoteIds = new Set(finalMerged.map(c => c.id));
         const existingRemoteTitles = new Set(finalMerged.map(c => c.title.trim().toLowerCase()));
 
         for (const lc of localCourses) {
-          if (!existingRemoteIds.has(lc.id) && !existingRemoteTitles.has(lc.title.trim().toLowerCase())) {
+          if (
+            !matchedLocalIds.has(lc.id) &&
+            !existingRemoteIds.has(lc.id) &&
+            !existingRemoteTitles.has(lc.title.trim().toLowerCase())
+          ) {
+            // Avoid adding initial default courses if equivalent category already exists in remote
+            const isInitial = INITIAL_COURSES.some(ic => ic.id === lc.id);
+            if (isInitial) {
+              const alreadyHasCategory = finalMerged.some(fc => 
+                (lc.audience === 'ADULTS' && fc.audience === 'ADULTS' && lc.level === fc.level) ||
+                (lc.level === fc.level && lc.audience === fc.audience)
+              );
+              if (alreadyHasCategory) continue;
+            }
             finalMerged.push(lc);
           }
         }
 
-        localStorage.setItem(LOCAL_COURSES_KEY, JSON.stringify(finalMerged));
-        return finalMerged;
+        // Final deduplication safety pass
+        const seenFinalIds = new Set<string>();
+        const seenFinalTitles = new Set<string>();
+        const deduplicatedMerged: PhonicsCourse[] = [];
+        for (const c of finalMerged) {
+          const t = c.title.trim().toLowerCase();
+          if (seenFinalIds.has(c.id) || (t && seenFinalTitles.has(t))) continue;
+          seenFinalIds.add(c.id);
+          if (t) seenFinalTitles.add(t);
+          deduplicatedMerged.push(c);
+        }
+
+        localStorage.setItem(LOCAL_COURSES_KEY, JSON.stringify(deduplicatedMerged));
+        return deduplicatedMerged;
       }
     } catch {
       // Fast fallback to instant cached courses
@@ -616,16 +645,45 @@ export class PhonicsService {
     try {
       let parsed: PhonicsCourse[] = JSON.parse(data);
 
+      // Clean any existing duplicates by ID or Title in stored data
+      const seenStoredIds = new Set<string>();
+      const seenStoredTitles = new Set<string>();
+      let cleanParsed: PhonicsCourse[] = [];
+      let hadDuplicates = false;
+      for (const c of parsed) {
+        const t = c.title?.trim().toLowerCase() || '';
+        if (seenStoredIds.has(c.id) || (t && seenStoredTitles.has(t))) {
+          hadDuplicates = true;
+          continue;
+        }
+        seenStoredIds.add(c.id);
+        if (t) seenStoredTitles.add(t);
+        cleanParsed.push(c);
+      }
+      parsed = cleanParsed;
+
       // Ensure adult and tamil phonics courses are always included in the courses list
       const adultPhonics = INITIAL_COURSES.find(c => c.id === 'course-adult-phonics')!;
       const adultGrammar = INITIAL_COURSES.find(c => c.id === 'course-adult-grammar')!;
       const tamilPhonics = INITIAL_COURSES.find(c => c.id === 'course-tamil-phonics-kids')!;
 
-      const hasAdultPhonics = parsed.some(c => c.id === 'course-adult-phonics' || c.level === 'ADULT_PHONICS');
-      const hasAdultGrammar = parsed.some(c => c.id === 'course-adult-grammar' || c.level === 'ADULT_GRAMMAR');
-      const hasTamilPhonics = parsed.some(c => c.id === 'course-tamil-phonics-kids' || c.level === 'TAMIL_PHONICS');
+      const hasAdultPhonics = parsed.some(c => 
+        c.id === 'course-adult-phonics' || 
+        c.level === 'ADULT_PHONICS' || 
+        (c.audience === 'ADULTS' && c.title.toLowerCase().includes('phonics'))
+      );
+      const hasAdultGrammar = parsed.some(c => 
+        c.id === 'course-adult-grammar' || 
+        c.level === 'ADULT_GRAMMAR' || 
+        (c.audience === 'ADULTS' && c.title.toLowerCase().includes('grammar'))
+      );
+      const hasTamilPhonics = parsed.some(c => 
+        c.id === 'course-tamil-phonics-kids' || 
+        c.level === 'TAMIL_PHONICS' ||
+        c.title.toLowerCase().includes('tamil')
+      );
 
-      let updated = false;
+      let updated = hadDuplicates;
       if (!hasTamilPhonics && tamilPhonics) {
         parsed.push(tamilPhonics);
         updated = true;

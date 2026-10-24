@@ -49,14 +49,56 @@ export const PhonicsMasterclassPage: React.FC = () => {
     };
   }, []);
 
-  const adultPhonics = courses.find(c => c.level === 'ADULT_PHONICS' || c.id === 'course-adult-phonics') || courses.find(c => c.id === 'course-masterclass') || courses[4];
-  const adultGrammar = courses.find(c => c.level === 'ADULT_GRAMMAR' || c.id === 'course-adult-grammar') || courses[5];
+  const [selectedCustomCourse, setSelectedCustomCourse] = useState<PhonicsCourse | null>(null);
 
-  const standardAdultIds = new Set([adultPhonics?.id, adultGrammar?.id, 'course-adult-phonics', 'course-adult-grammar', 'course-masterclass'].filter(Boolean));
-  const customAdultCourses = courses.filter(c => c.audience === 'ADULTS' && !standardAdultIds.has(c.id));
+  // 1. Gather all adult courses
+  const allAdultCourses = courses.filter(c =>
+    c.audience === 'ADULTS' ||
+    c.level === 'ADULT_PHONICS' ||
+    c.level === 'ADULT_GRAMMAR' ||
+    (c.level as string) === 'MASTERCLASS' ||
+    c.targetAge?.toLowerCase().includes('adult')
+  );
 
-  const openRegisterModal = (prog: 'PHONICS' | 'GRAMMAR' = 'PHONICS') => {
+  // 2. Select Adult Phonics course (Featured Card 1)
+  const adultPhonics = 
+    allAdultCourses.find(c => c.level === 'ADULT_PHONICS' || c.id === 'course-adult-phonics') ||
+    allAdultCourses.find(c => c.title.toLowerCase().includes('phonics') && !c.title.toLowerCase().includes('grammar')) ||
+    allAdultCourses.find(c => (c.level as string) === 'MASTERCLASS') ||
+    allAdultCourses[0];
+
+  // 3. Select Adult Grammar course (Featured Card 2)
+  const adultGrammar =
+    allAdultCourses.find(c => (c.level === 'ADULT_GRAMMAR' || c.id === 'course-adult-grammar' || c.title.toLowerCase().includes('grammar')) && c.id !== adultPhonics?.id) ||
+    allAdultCourses.find(c => c.id !== adultPhonics?.id) ||
+    courses[5];
+
+  // 4. Gather any additional adult courses (Custom/New from Admin Panel) with strict deduplication
+  const displayedCardIds = new Set([adultPhonics?.id, adultGrammar?.id].filter(Boolean));
+  const displayedTitles = new Set([
+    adultPhonics?.title?.trim().toLowerCase(), 
+    adultGrammar?.title?.trim().toLowerCase()
+  ].filter(Boolean));
+
+  const additionalAdultCourses: PhonicsCourse[] = [];
+  const seenAdditionalKeys = new Set<string>();
+
+  for (const c of allAdultCourses) {
+    const titleKey = c.title?.trim().toLowerCase();
+    if (displayedCardIds.has(c.id) || (titleKey && displayedTitles.has(titleKey))) {
+      continue;
+    }
+    if (seenAdditionalKeys.has(c.id) || (titleKey && seenAdditionalKeys.has(titleKey))) {
+      continue;
+    }
+    seenAdditionalKeys.add(c.id);
+    if (titleKey) seenAdditionalKeys.add(titleKey);
+    additionalAdultCourses.push(c);
+  }
+
+  const openRegisterModal = (prog: 'PHONICS' | 'GRAMMAR' = 'PHONICS', customCourse?: PhonicsCourse) => {
     setSelectedProgram(prog);
+    setSelectedCustomCourse(customCourse || null);
     setIsRegisterModalOpen(true);
   };
 
@@ -91,8 +133,12 @@ export const PhonicsMasterclassPage: React.FC = () => {
         phone,
         email,
         participantType,
-        courseTitle: selectedProgram === 'GRAMMAR' ? 'Grammar for Adults (8-Day Session)' : 'Phonics Masterclass for Parents & Tutors (10-Day Session)',
-        totalFee: selectedProgram === 'GRAMMAR' ? grammarInfo.totalFee : info.totalFee
+        courseTitle: selectedCustomCourse
+          ? selectedCustomCourse.title
+          : (selectedProgram === 'GRAMMAR' ? 'Grammar for Adults (8-Day Session)' : 'Phonics Masterclass for Parents & Tutors (10-Day Session)'),
+        totalFee: selectedCustomCourse
+          ? (selectedCustomCourse.feeAmount || 5500)
+          : (selectedProgram === 'GRAMMAR' ? grammarInfo.totalFee : info.totalFee)
       });
       setIsSubmitting(false);
       setIsSuccess(true);
@@ -102,6 +148,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
   const resetModal = () => {
     setIsRegisterModalOpen(false);
     setIsSuccess(false);
+    setSelectedCustomCourse(null);
     setFullName('');
     setPhone('');
     setEmail('');
@@ -532,7 +579,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
             </div>
 
             {/* Additional Dynamically Added Adult Courses from Admin Panel */}
-            {courses.filter(c => c.audience === 'ADULTS' && c.id !== 'course-adult-phonics' && c.id !== 'course-adult-grammar' && !c.title.includes('Teacher Training') && !c.title.includes('Grammar for Adults')).map((course) => (
+            {additionalAdultCourses.map((course) => (
               <div key={course.id} className="bg-slate-800/90 rounded-3xl p-5 sm:p-7 md:p-8 border-2 border-purple-500/50 hover:border-purple-400 transition-all shadow-2xl flex flex-col justify-between group">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -603,7 +650,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
                 <div className="space-y-3 pt-5 sm:pt-6 border-t border-slate-700/70">
                   <div className="flex gap-2">
                     <Button
-                      onClick={() => openRegisterModal('PHONICS')}
+                      onClick={() => openRegisterModal('PHONICS', course)}
                       className="flex-1 rounded-xl bg-purple-500 text-white hover:bg-purple-600 font-black h-11 sm:h-12 text-xs sm:text-sm px-2 sm:px-4 shadow-lg transition-transform hover:scale-[1.02] cursor-pointer"
                     >
                       Register
@@ -808,8 +855,8 @@ export const PhonicsMasterclassPage: React.FC = () => {
 
                 {/* Course Summary */}
                 <div className="p-3 bg-brand-light rounded-xl border border-brand-yellow/50 text-xs font-semibold text-slate-800 flex justify-between items-center">
-                  <span>Program: <strong>{selectedProgram === 'GRAMMAR' ? 'Grammar for Adults (8 Days)' : 'Phonics Masterclass (10 Days)'}</strong></span>
-                  <span className="text-brand-navy font-bold">Fee: ₹5,500 INR</span>
+                  <span>Program: <strong>{selectedCustomCourse ? selectedCustomCourse.title : (selectedProgram === 'GRAMMAR' ? 'Grammar for Adults (8 Days)' : 'Phonics Masterclass (10 Days)')}</strong></span>
+                  <span className="text-brand-navy font-bold">Fee: {selectedCustomCourse ? (selectedCustomCourse.fee || `₹${selectedCustomCourse.feeAmount?.toLocaleString('en-IN') || 5500} INR`) : '₹5,500 INR'}</span>
                 </div>
 
                 {/* Participant Type */}
