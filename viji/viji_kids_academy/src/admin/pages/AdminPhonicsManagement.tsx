@@ -298,7 +298,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
       const isAdult = newCourse.audience === 'ADULTS';
 
       if (editingCourse) {
-        await ResourceService.updateCourse(editingCourse.id, {
+        const apiRes = await ResourceService.updateCourse(editingCourse.id, {
           title: newCourse.title,
           subtitle: newCourse.description,
           description: newCourse.description,
@@ -309,10 +309,11 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
           weeklySchedule: newCourse.weeklySchedule,
           classFormat: newCourse.classFormat,
           topics: topicArray,
-        }).catch(() => {});
+        }).catch(() => null);
 
         const updatedCourseObj: PhonicsCourse = {
           ...editingCourse,
+          id: apiRes?.id || editingCourse.id,
           title: newCourse.title,
           subtitle: newCourse.description || editingCourse.subtitle,
           level: newCourse.level as any,
@@ -328,8 +329,9 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
         PhonicsService.updateCourse(updatedCourseObj);
         alert(`Course "${newCourse.title}" updated successfully!`);
       } else {
-        await ResourceService.createCourse({
-          code: newCourse.code,
+        const cleanCode = newCourse.code?.trim().toUpperCase() || `CRSE-${Date.now().toString().slice(-4)}`;
+        const apiRes = await ResourceService.createCourse({
+          code: cleanCode,
           title: newCourse.title,
           level: newCourse.level,
           audience: newCourse.audience,
@@ -340,12 +342,12 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
           classFormat: newCourse.classFormat,
           topics: topicArray,
           description: newCourse.description,
-        }).catch(() => {});
+        }).catch(() => null);
 
         // Update local cache for immediate feedback
         const newCourseObj: PhonicsCourse = {
-          id: `course-${Date.now()}`,
-          level: newCourse.level as any,
+          id: apiRes?.id || `course-${Date.now()}`,
+          level: (newCourse.level as any) || (isAdult ? 'ADULT_PHONICS' : 'LEVEL_1'),
           title: newCourse.title,
           subtitle: newCourse.description || (isAdult ? 'Adult Phonics & Pedagogy Training' : 'Comprehensive Phonics Training'),
           targetAge: newCourse.targetAge,

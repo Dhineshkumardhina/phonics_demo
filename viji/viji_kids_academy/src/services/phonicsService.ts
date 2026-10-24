@@ -569,16 +569,20 @@ export class PhonicsService {
 
         // Merge remote courses with local courses, preserving any local edits made by admin
         const matchedLocalIds = new Set<string>();
-        const finalMerged = mappedRemote.map(remoteCourse => {
+        const finalMerged: PhonicsCourse[] = mappedRemote.map(remoteCourse => {
           const matchedLocal = localCourses.find(lc => 
             lc.id === remoteCourse.id ||
-            (lc.id === 'phonics-level-1' && remoteCourse.id === 'course-level-1') ||
-            (lc.id === 'course-level-1' && remoteCourse.id === 'phonics-level-1') ||
-            (lc.id === 'phonics-level-2' && remoteCourse.id === 'course-level-2') ||
-            (lc.id === 'course-level-2' && remoteCourse.id === 'phonics-level-2') ||
-            (lc.level === remoteCourse.level && lc.audience === remoteCourse.audience) ||
+            ((remoteCourse as any).code && (remoteCourse as any).code === (lc as any).code) ||
+            (lc.id === 'phonics-level-1' && (remoteCourse.id === 'course-level-1' || (remoteCourse as any).code === 'PHONICS-L1')) ||
+            (lc.id === 'course-level-1' && (remoteCourse.id === 'phonics-level-1' || (remoteCourse as any).code === 'PHONICS-L1')) ||
+            (lc.id === 'phonics-level-2' && (remoteCourse.id === 'course-level-2' || (remoteCourse as any).code === 'PHONICS-L2')) ||
+            (lc.id === 'course-level-2' && (remoteCourse.id === 'phonics-level-2' || (remoteCourse as any).code === 'PHONICS-L2')) ||
+            (lc.id === 'course-grammar-kids' && (remoteCourse as any).code === 'GRAMMAR-KIDS') ||
+            (lc.id === 'course-adult-phonics' && (remoteCourse as any).code === 'MASTERCLASS-01') ||
+            (lc.id === 'course-adult-grammar' && (remoteCourse as any).code === 'GRAMMAR-ADULTS') ||
             lc.title.trim().toLowerCase() === remoteCourse.title.trim().toLowerCase()
           );
+
           if (matchedLocal) {
             matchedLocalIds.add(matchedLocal.id);
             if ((matchedLocal as any)._updatedAt) {
@@ -597,21 +601,15 @@ export class PhonicsService {
         const existingRemoteTitles = new Set(finalMerged.map(c => c.title.trim().toLowerCase()));
 
         for (const lc of localCourses) {
+          const t = lc.title.trim().toLowerCase();
           if (
             !matchedLocalIds.has(lc.id) &&
             !existingRemoteIds.has(lc.id) &&
-            !existingRemoteTitles.has(lc.title.trim().toLowerCase())
+            !existingRemoteTitles.has(t)
           ) {
-            // Avoid adding initial default courses if equivalent category already exists in remote
-            const isInitial = INITIAL_COURSES.some(ic => ic.id === lc.id);
-            if (isInitial) {
-              const alreadyHasCategory = finalMerged.some(fc => 
-                (lc.audience === 'ADULTS' && fc.audience === 'ADULTS' && lc.level === fc.level) ||
-                (lc.level === fc.level && lc.audience === fc.audience)
-              );
-              if (alreadyHasCategory) continue;
-            }
             finalMerged.push(lc);
+            existingRemoteIds.add(lc.id);
+            existingRemoteTitles.add(t);
           }
         }
 
@@ -720,11 +718,14 @@ export class PhonicsService {
     const courseWithMeta = { ...course, _updatedAt: Date.now() };
     const index = courses.findIndex(c =>
       c.id === course.id ||
-      (c.id === 'phonics-level-1' && course.id === 'course-level-1') ||
-      (c.id === 'course-level-1' && course.id === 'phonics-level-1') ||
-      (c.id === 'phonics-level-2' && course.id === 'course-level-2') ||
-      (c.id === 'course-level-2' && course.id === 'phonics-level-2') ||
-      (c.level === course.level && c.audience === course.audience) ||
+      ((course as any).code && (c as any).code === (course as any).code) ||
+      (c.id === 'phonics-level-1' && (course.id === 'course-level-1' || (course as any).code === 'PHONICS-L1')) ||
+      (c.id === 'course-level-1' && (course.id === 'phonics-level-1' || (course as any).code === 'PHONICS-L1')) ||
+      (c.id === 'phonics-level-2' && (course.id === 'course-level-2' || (course as any).code === 'PHONICS-L2')) ||
+      (c.id === 'course-level-2' && (course.id === 'phonics-level-2' || (course as any).code === 'PHONICS-L2')) ||
+      (c.id === 'course-grammar-kids' && (course as any).code === 'GRAMMAR-KIDS') ||
+      (c.id === 'course-adult-phonics' && (course as any).code === 'MASTERCLASS-01') ||
+      (c.id === 'course-adult-grammar' && (course as any).code === 'GRAMMAR-ADULTS') ||
       c.title.trim().toLowerCase() === course.title.trim().toLowerCase()
     );
     if (index !== -1) {
@@ -735,7 +736,7 @@ export class PhonicsService {
     localStorage.setItem(LOCAL_COURSES_KEY, JSON.stringify(courses));
 
     // Also sync Masterclass info if adult courses are edited
-    if (course.level === 'ADULT_PHONICS' || course.id === 'course-adult-phonics') {
+    if (course.level === 'ADULT_PHONICS' || course.id === 'course-adult-phonics' || course.title.toLowerCase().includes('phonics teacher')) {
       const mc = this.getMasterclassInfo();
       mc.title = course.title;
       mc.duration = course.duration || mc.duration;
@@ -743,7 +744,7 @@ export class PhonicsService {
       mc.sessionDuration = course.sessionDuration || mc.sessionDuration;
       mc.timing = course.weeklySchedule || mc.timing;
       localStorage.setItem('vka_masterclass_info', JSON.stringify(mc));
-    } else if (course.level === 'ADULT_GRAMMAR' || course.id === 'course-adult-grammar') {
+    } else if (course.level === 'ADULT_GRAMMAR' || course.id === 'course-adult-grammar' || course.title.toLowerCase().includes('grammar for adults')) {
       const g = this.getGrammarAdultsInfo();
       g.title = course.title;
       g.duration = course.duration || g.duration;
@@ -759,10 +760,14 @@ export class PhonicsService {
   }
 
   static deleteCourse(courseId: string): void {
-    const courses = this.getCourses().filter(c => c.id !== courseId);
+    const courses = this.getCourses().filter(c => 
+      c.id !== courseId && 
+      (c as any).code !== courseId && 
+      c.title.trim().toLowerCase() !== courseId.trim().toLowerCase()
+    );
     localStorage.setItem(LOCAL_COURSES_KEY, JSON.stringify(courses));
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('vka_courses_updated'));
+      window.dispatchEvent(new CustomEvent('vka_courses_updated', { detail: { id: courseId, deleted: true } }));
     }
   }
 

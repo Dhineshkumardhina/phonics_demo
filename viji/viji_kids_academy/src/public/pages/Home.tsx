@@ -33,9 +33,20 @@ export const Home: React.FC = () => {
     };
   }, []);
 
-  const phonicsCourse = courses.find((c) => c.level === 'LEVEL_1' || c.id === 'phonics-level-1' || c.id === 'course-level-1');
-  const tamilCourse = courses.find((c) => c.level === 'TAMIL_PHONICS' || c.id === 'course-tamil-phonics-kids');
-  const masterclassCourse = courses.find((c) => c.level === 'ADULT_PHONICS' || c.id === 'course-adult-phonics');
+  const phonicsCourse = courses.find((c) => 
+    c.id === 'phonics-level-1' || c.id === 'course-level-1' || (c as any).code === 'PHONICS-L1' || 
+    c.title.trim().toLowerCase() === 'basic phonics'
+  ) || courses.find(c => c.level === 'LEVEL_1');
+
+  const tamilCourse = courses.find((c) => 
+    c.id === 'course-tamil-phonics-kids' || (c as any).code?.includes('TAMIL') || 
+    c.title.toLowerCase().includes('tamil')
+  );
+
+  const masterclassCourse = courses.find((c) => 
+    c.id === 'course-adult-phonics' || (c as any).code === 'MASTERCLASS-01' || 
+    (c.audience === 'ADULTS' && c.title.toLowerCase().includes('phonics'))
+  );
 
   const mainCourseIds = new Set([
     phonicsCourse?.id,
@@ -47,7 +58,16 @@ export const Home: React.FC = () => {
     'course-adult-phonics'
   ].filter(Boolean));
 
-  const otherCourses = courses.filter((c) => !mainCourseIds.has(c.id));
+  const mainTitles = new Set([
+    phonicsCourse?.title?.trim().toLowerCase(),
+    tamilCourse?.title?.trim().toLowerCase(),
+    masterclassCourse?.title?.trim().toLowerCase(),
+  ].filter(Boolean));
+
+  const otherCourses = courses.filter((c) => 
+    !mainCourseIds.has(c.id) && 
+    !mainTitles.has(c.title?.trim().toLowerCase())
+  );
 
   return (
     <div className="bg-brand-light relative font-sans">

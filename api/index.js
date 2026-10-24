@@ -145014,19 +145014,39 @@ courseRouter.get("/courses", optionalAuth, async (req, res) => {
     res.json({ success: true, data: fallbackCourses });
   }
 });
+function parsePrismaCourseLevel(level) {
+  if (!level) return import_client5.CourseLevel.BEGINNER;
+  const l3 = String(level).toUpperCase();
+  if (l3.includes("ADULT") || l3.includes("MASTERCLASS")) return import_client5.CourseLevel.MASTERCLASS;
+  if (l3.includes("LEVEL_2") || l3.includes("INTERMEDIATE") || l3.includes("ADVANCED")) return import_client5.CourseLevel.INTERMEDIATE;
+  return import_client5.CourseLevel.BEGINNER;
+}
 courseRouter.get("/courses/:id", optionalAuth, async (req, res) => {
   try {
-    const id = req.params.id;
+    const rawId = req.params.id;
     const role = req.user?.role;
     const context = await resolveAuthContext(req);
-    const baseCourse = await prisma.course.findUnique({
-      where: { id },
-      select: { teacherId: true }
+    const baseCourse = await prisma.course.findFirst({
+      where: {
+        OR: [
+          { id: rawId },
+          { code: rawId.toUpperCase() },
+          { slug: rawId.toLowerCase() },
+          { code: rawId === "phonics-level-1" ? "PHONICS-L1" : rawId === "phonics-level-2" ? "PHONICS-L2" : rawId === "course-grammar-kids" ? "GRAMMAR-KIDS" : rawId === "course-adult-phonics" ? "MASTERCLASS-01" : rawId === "course-adult-grammar" ? "GRAMMAR-ADULTS" : rawId }
+        ]
+      },
+      select: { id: true, teacherId: true }
     });
     if (!baseCourse) {
+      const fallback2 = devFallbackStore.findCourseById(rawId);
+      if (fallback2) {
+        res.json({ success: true, data: fallback2 });
+        return;
+      }
       res.status(404).json({ success: false, message: "Course not found" });
       return;
     }
+    const id = baseCourse.id;
     const isCourseTeacher = role === "TEACHER" && baseCourse.teacherId === context.teacherProfileId;
     const canSeeDrafts = role === "SUPER_ADMIN" || isCourseTeacher;
     const course = await prisma.course.findUnique({
@@ -145140,16 +145160,18 @@ courseRouter.post(
         res.status(400).json({ success: false, message: "Course code, title, and fee are required" });
         return;
       }
+      const cleanCode = code.trim().toUpperCase();
       const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
+      const safeLevel = parsePrismaCourseLevel(level);
       const course = await prisma.course.create({
         data: {
-          code: code.trim().toUpperCase(),
+          code: cleanCode,
           title: title.trim(),
           slug,
           subtitle: subtitle || null,
           description: description || null,
           thumbnail: thumbnail || null,
-          level: level || import_client5.CourseLevel.BEGINNER,
+          level: safeLevel,
           status: status || import_client5.CourseStatus.PUBLISHED,
           fee,
           currency: currency || "INR",
@@ -145168,11 +145190,12 @@ courseRouter.post(
         action: "CREATE_COURSE",
         entityType: "Course",
         entityId: course.id,
-        details: { code, title }
+        details: { code: cleanCode, title }
       });
       devFallbackStore.createCourse({
         ...req.body,
-        id: course.id
+        id: course.id,
+        code: cleanCode
       });
       invalidatePublicCoursesCache();
       res.status(201).json({ success: true, data: course });
@@ -145189,8 +145212,19 @@ courseRouter.patch(
   authenticateToken,
   async (req, res) => {
     try {
-      const id = req.params.id;
-      const check2 = await verifyCourseAccess(req, id, true);
+      const rawId = req.params.id;
+      const existing = await prisma.course.findFirst({
+        where: {
+          OR: [
+            { id: rawId },
+            { code: rawId.toUpperCase() },
+            { slug: rawId.toLowerCase() },
+            { code: rawId === "phonics-level-1" ? "PHONICS-L1" : rawId === "phonics-level-2" ? "PHONICS-L2" : rawId === "course-grammar-kids" ? "GRAMMAR-KIDS" : rawId === "course-adult-phonics" ? "MASTERCLASS-01" : rawId === "course-adult-grammar" ? "GRAMMAR-ADULTS" : rawId }
+          ]
+        }
+      });
+      const targetId = existing ? existing.id : rawId;
+      const check2 = await verifyCourseAccess(req, targetId, true);
       if (!check2.allowed) {
         res.status(403).json({ success: false, code: "FORBIDDEN_COURSE_EDIT", message: check2.reason });
         return;
@@ -145216,7 +145250,7 @@ courseRouter.patch(
       if (subtitle !== void 0) updateData.subtitle = subtitle;
       if (description !== void 0) updateData.description = description;
       if (thumbnail !== void 0) updateData.thumbnail = thumbnail;
-      if (level !== void 0) updateData.level = level;
+      if (level !== void 0) updateData.level = parsePrismaCourseLevel(level);
       if (targetAge !== void 0) updateData.targetAge = targetAge;
       if (duration3 !== void 0) updateData.duration = duration3;
       if (weeklySchedule !== void 0) updateData.weeklySchedule = weeklySchedule;
@@ -145231,10 +145265,11 @@ courseRouter.patch(
           updateData.isPublished = status === import_client5.CourseStatus.PUBLISHED;
         }
       }
-      devFallbackStore.updateCourse(id, updateData);
+      devFallbackStore.updateCourse(targetId, updateData);
+      devFallbackStore.updateCourse(rawId, updateData);
       invalidatePublicCoursesCache();
       const updated = await prisma.course.update({
-        where: { id },
+        where: { id: targetId },
         data: updateData,
         include: { teacher: { include: { user: { select: { name: true } } } } }
       });
@@ -145242,7 +145277,7 @@ courseRouter.patch(
         userId: req.user.id,
         action: "UPDATE_COURSE",
         entityType: "Course",
-        entityId: id,
+        entityId: targetId,
         details: updateData
       });
       res.json({ success: true, data: updated, message: "Course updated successfully" });
@@ -145260,15 +145295,27 @@ courseRouter.delete(
   requirePermission(Permissions.MANAGE_COURSES),
   async (req, res) => {
     try {
-      const id = req.params.id;
-      devFallbackStore.deleteCourse(id);
+      const rawId = req.params.id;
+      const existing = await prisma.course.findFirst({
+        where: {
+          OR: [
+            { id: rawId },
+            { code: rawId.toUpperCase() },
+            { slug: rawId.toLowerCase() },
+            { code: rawId === "phonics-level-1" ? "PHONICS-L1" : rawId === "phonics-level-2" ? "PHONICS-L2" : rawId === "course-grammar-kids" ? "GRAMMAR-KIDS" : rawId === "course-adult-phonics" ? "MASTERCLASS-01" : rawId === "course-adult-grammar" ? "GRAMMAR-ADULTS" : rawId }
+          ]
+        }
+      });
+      const targetId = existing ? existing.id : rawId;
+      devFallbackStore.deleteCourse(targetId);
+      devFallbackStore.deleteCourse(rawId);
       invalidatePublicCoursesCache();
-      await prisma.course.delete({ where: { id } });
+      await prisma.course.delete({ where: { id: targetId } });
       await logAudit({
         userId: req.user.id,
         action: "DELETE_COURSE",
         entityType: "Course",
-        entityId: id
+        entityId: targetId
       });
       res.json({ success: true, message: "Course deleted successfully" });
     } catch (error64) {

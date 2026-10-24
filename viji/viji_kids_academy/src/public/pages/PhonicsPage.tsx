@@ -46,10 +46,25 @@ export const PhonicsPage: React.FC = () => {
   const fallbackGrammar = PhonicsService.getCourses().find(c => c.level === 'GRAMMAR') || PhonicsService.getCourses()[2];
   const fallbackTamil = PhonicsService.getCourses().find(c => c.level === 'TAMIL_PHONICS') || PhonicsService.getCourses()[3];
 
-  const level1 = courses.find(c => c.level === 'LEVEL_1' || c.id === 'phonics-level-1' || c.id === 'course-level-1') || fallbackLevel1;
-  const level2 = courses.find(c => c.level === 'LEVEL_2' || c.id === 'phonics-level-2' || c.id === 'course-level-2') || fallbackLevel2;
-  const grammarCourse = courses.find(c => c.level === 'GRAMMAR' || c.id === 'course-grammar-kids') || fallbackGrammar;
-  const tamilCourse = courses.find(c => c.level === 'TAMIL_PHONICS' || c.id === 'course-tamil-phonics-kids') || fallbackTamil;
+  const level1 = courses.find(c => 
+    c.id === 'phonics-level-1' || c.id === 'course-level-1' || (c as any).code === 'PHONICS-L1' || 
+    c.title.trim().toLowerCase() === 'basic phonics'
+  ) || courses.find(c => c.level === 'LEVEL_1') || fallbackLevel1;
+
+  const level2 = courses.find(c => 
+    c.id === 'phonics-level-2' || c.id === 'course-level-2' || (c as any).code === 'PHONICS-L2' || 
+    c.title.toLowerCase().includes('advanced phonics')
+  ) || courses.find(c => c.level === 'LEVEL_2') || fallbackLevel2;
+
+  const grammarCourse = courses.find(c => 
+    c.id === 'course-grammar-kids' || (c as any).code === 'GRAMMAR-KIDS' || 
+    (c.audience !== 'ADULTS' && c.title.toLowerCase().includes('grammar'))
+  ) || fallbackGrammar;
+
+  const tamilCourse = courses.find(c => 
+    c.id === 'course-tamil-phonics-kids' || (c as any).code?.includes('TAMIL') || 
+    c.title.toLowerCase().includes('tamil')
+  ) || fallbackTamil;
 
   const openDemoModalFor = (level: PhonicsLevel) => {
     setDemoLevel(level);
@@ -76,15 +91,22 @@ export const PhonicsPage: React.FC = () => {
     'course-grammar-kids',
     'course-tamil-phonics-kids'
   ]);
+  const standardKidsTitles = new Set([
+    level1.title.trim().toLowerCase(),
+    level2.title.trim().toLowerCase(),
+    grammarCourse.title.trim().toLowerCase(),
+    tamilCourse.title.trim().toLowerCase(),
+  ]);
 
   const additionalKidsCourses = courses.filter(
     (c) =>
       c.audience !== 'ADULTS' &&
+      !c.targetAge?.toLowerCase().includes('adult') &&
+      c.level !== 'ADULT_PHONICS' &&
+      c.level !== 'ADULT_GRAMMAR' &&
+      (c.level as string) !== 'MASTERCLASS' &&
       !standardKidsIds.has(c.id) &&
-      c.id !== level1.id &&
-      c.id !== level2.id &&
-      c.id !== grammarCourse.id &&
-      c.id !== tamilCourse.id
+      !standardKidsTitles.has(c.title.trim().toLowerCase())
   );
 
   const scrollToCourses = () => {

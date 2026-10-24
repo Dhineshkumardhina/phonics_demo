@@ -338,7 +338,7 @@ export const AdminResourcesManagement: React.FC = () => {
     try {
       const [resList, courseList] = await Promise.all([
         ResourceService.fetchAdminResources(),
-        Promise.resolve(PhonicsService.getCourses()),
+        PhonicsService.fetchCourses(),
       ]);
       if (resList && resList.length > 0) setResources(resList);
       if (courseList && courseList.length > 0) setCourses(courseList);
@@ -458,7 +458,7 @@ export const AdminResourcesManagement: React.FC = () => {
 
       if (editingCourse) {
         // UPDATE COURSE
-        await ResourceService.updateCourse(editingCourse.id, {
+        const apiRes = await ResourceService.updateCourse(editingCourse.id, {
           title: courseForm.title,
           subtitle: courseForm.subtitle || courseForm.description,
           description: courseForm.description,
@@ -469,14 +469,13 @@ export const AdminResourcesManagement: React.FC = () => {
           weeklySchedule: courseForm.weeklySchedule,
           classFormat: courseForm.classFormat,
           topics: topicArray,
-        }).catch(() => {
-          // Fallback update
-        });
+        }).catch(() => null);
 
         // Update local state
         const isAdult = courseForm.audience === 'ADULTS' || courseForm.targetAge?.toLowerCase().includes('adult') || courseForm.level === 'ADULT_PHONICS' || courseForm.level === 'ADULT_GRAMMAR';
         const updatedCourseObj: PhonicsCourse = {
           ...editingCourse,
+          id: apiRes?.id || editingCourse.id,
           title: courseForm.title,
           subtitle: courseForm.subtitle || courseForm.description || '',
           level: courseForm.level as any,
@@ -493,16 +492,19 @@ export const AdminResourcesManagement: React.FC = () => {
         alert(`Course "${courseForm.title}" updated successfully!`);
       } else {
         // CREATE NEW COURSE
-        await ResourceService.createCourse({
+        const cleanCode = courseForm.code?.trim() || `CRSE-${Date.now().toString().slice(-4)}`;
+        const isAdult = courseForm.audience === 'ADULTS' || courseForm.targetAge?.toLowerCase().includes('adult') || courseForm.level === 'ADULT_PHONICS' || courseForm.level === 'ADULT_GRAMMAR';
+        
+        const apiRes = await ResourceService.createCourse({
           ...courseForm,
+          code: cleanCode,
           fee: Number(courseForm.fee),
           topics: topicArray,
-        }).catch(() => {});
+        }).catch(() => null);
 
-        const isAdult = courseForm.audience === 'ADULTS' || courseForm.targetAge?.toLowerCase().includes('adult') || courseForm.level === 'ADULT_PHONICS' || courseForm.level === 'ADULT_GRAMMAR';
         const newCourseObj: PhonicsCourse = {
-          id: `course-${Date.now()}`,
-          level: courseForm.level as any,
+          id: apiRes?.id || `course-${Date.now()}`,
+          level: (courseForm.level as any) || (isAdult ? 'ADULT_PHONICS' : 'LEVEL_1'),
           title: courseForm.title,
           subtitle: courseForm.description || (isAdult ? 'Adult Phonics & Pedagogy Training' : 'Comprehensive Phonics Training'),
           targetAge: courseForm.targetAge || (isAdult ? 'Adults (Parents, Teachers & Tutors)' : '4.5 - 6 Years'),

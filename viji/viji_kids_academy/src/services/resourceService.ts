@@ -180,7 +180,10 @@ const DELETED_RESOURCES_KEY = 'vka_deleted_resource_ids';
 export const ResourceService = {
   // Token helper
   getAuthHeaders(): Record<string, string> {
-    const token = getMemoryToken();
+    const token = 
+      getMemoryToken() || 
+      (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('vka_auth_token') : null) || 
+      (typeof localStorage !== 'undefined' ? localStorage.getItem('vka_auth_token') || localStorage.getItem('token') || localStorage.getItem('access_token') : null);
     return {
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     };
