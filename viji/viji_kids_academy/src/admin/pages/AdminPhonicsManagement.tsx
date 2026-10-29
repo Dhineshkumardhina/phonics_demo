@@ -299,6 +299,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
 
       if (editingCourse) {
         const apiRes = await ResourceService.updateCourse(editingCourse.id, {
+          code: newCourse.code,
           title: newCourse.title,
           subtitle: newCourse.description,
           description: newCourse.description,
@@ -309,11 +310,13 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
           weeklySchedule: newCourse.weeklySchedule,
           classFormat: newCourse.classFormat,
           topics: topicArray,
+          audience: newCourse.audience,
         }).catch(() => null);
 
         const updatedCourseObj: PhonicsCourse = {
           ...editingCourse,
           id: apiRes?.id || editingCourse.id,
+          code: newCourse.code || (editingCourse as any).code,
           title: newCourse.title,
           subtitle: newCourse.description || editingCourse.subtitle,
           level: newCourse.level as any,
@@ -327,6 +330,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
           audience: newCourse.audience
         };
         PhonicsService.updateCourse(updatedCourseObj);
+        refreshData();
         alert(`Course "${newCourse.title}" updated successfully!`);
       } else {
         const cleanCode = newCourse.code?.trim().toUpperCase() || `CRSE-${Date.now().toString().slice(-4)}`;

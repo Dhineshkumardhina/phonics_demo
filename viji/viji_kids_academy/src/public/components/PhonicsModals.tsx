@@ -130,7 +130,7 @@ export const CourseDetailsModal: React.FC<CourseDetailsModalProps> = ({
         <div className="sticky top-0 bg-white px-6 py-5 border-b border-slate-100 flex items-center justify-between z-10">
           <div>
             <span className="inline-block px-3 py-1 bg-brand-yellow/20 text-brand-navy font-bold text-xs rounded-full mb-1">
-              {course.level === 'GRAMMAR' ? 'ADVANCED GRAMMAR' : course.level === 'LEVEL_1' ? 'BASIC PHONICS' : 'ADVANCED PHONICS'}
+              {course.level === 'GRAMMAR' ? 'ADVANCED GRAMMAR' : course.level === 'LEVEL_1' ? 'BASIC PHONICS' : course.level === 'ADULT_PHONICS' ? 'PHONICS MASTERCLASS (ADULTS)' : course.level === 'ADULT_GRAMMAR' ? 'GRAMMAR FOR ADULTS' : course.level === 'TAMIL_PHONICS' ? 'TAMIL PHONICS' : 'ADVANCED PHONICS'}
             </span>
             <h2 className="text-2xl font-extrabold text-brand-navy">{course.title}</h2>
           </div>
@@ -169,7 +169,7 @@ export const CourseDetailsModal: React.FC<CourseDetailsModalProps> = ({
               <p className="text-sm font-bold text-brand-navy mt-0.5">{course.weeklySchedule}</p>
             </div>
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-              <p className="text-xs text-slate-500 font-medium">Monthly Fee</p>
+              <p className="text-xs text-slate-500 font-medium">{course.audience === 'ADULTS' ? 'Course Fee' : 'Monthly Fee'}</p>
               <p className="text-sm font-bold text-brand-orange mt-0.5">{course.fee}</p>
             </div>
           </div>

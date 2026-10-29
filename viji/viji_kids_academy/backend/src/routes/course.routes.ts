@@ -24,6 +24,8 @@ import {
   EnrollmentStatus,
 } from '@prisma/client';
 
+import { updateCatalogItem } from './payment.routes';
+
 export const courseRouter = Router();
 
 /**
@@ -103,6 +105,53 @@ courseRouter.get('/courses', optionalAuth, async (req: SecurityContextRequest, r
       orderBy: [{ level: 'asc' }, { createdAt: 'desc' }],
     });
 
+    // Ensure baseline adult courses exist in Prisma
+    const hasAdultPhonicsInDb = courses.some(c =>
+      c.code === 'MASTERCLASS-01' ||
+      c.code === 'PHON-MC' ||
+      c.id === 'course-adult-phonics' ||
+      (c.level === CourseLevel.MASTERCLASS && c.title.toLowerCase().includes('phonics'))
+    );
+    if (!hasAdultPhonicsInDb && (!role || role === 'SUPER_ADMIN' || role === 'ADMIN' || whereCondition.isPublished)) {
+      try {
+        const fallback = devFallbackStore.getCourseById('course-adult-phonics');
+        const autoSeeded = await prisma.course.upsert({
+          where: { code: 'MASTERCLASS-01' },
+          update: {},
+          create: {
+            code: 'MASTERCLASS-01',
+            title: fallback?.title || 'Phonics Teacher Training (Adults)',
+            slug: 'phonics-masterclass',
+            description: fallback?.description || 'Phonics Masterclass for Parents & Tutors',
+            subtitle: fallback?.subtitle || 'Phonics Masterclass for Parents & Tutors',
+            level: CourseLevel.MASTERCLASS,
+            fee: fallback?.fee || 5500,
+            currency: 'INR',
+            status: CourseStatus.PUBLISHED,
+            isPublished: true,
+            targetAge: fallback?.targetAge || 'Adults (Parents, Teachers & Tutors)',
+            duration: fallback?.duration || '10 Days',
+            weeklySchedule: fallback?.weeklySchedule || 'Daily (7:00 PM – 8:00 PM IST)',
+            classFormat: fallback?.classFormat || 'Group session',
+            topics: fallback?.topics || [],
+            features: fallback?.features || [],
+          },
+          include: {
+            teacher: { include: { user: { select: { name: true, email: true } } } },
+            _count: {
+              select: {
+                modules: { where: { isPublished: true } },
+                enrollments: { where: { status: EnrollmentStatus.ACTIVE } },
+              },
+            },
+          },
+        });
+        courses.push(autoSeeded as any);
+      } catch (autoSeedErr) {
+        console.warn('Auto-seed MASTERCLASS-01 warning:', autoSeedErr);
+      }
+    }
+
     // If student is logged in, attach their enrollment status & progress
     let enrolledCourseIds: string[] = [];
     let progressMap: Record<string, number> = {};
@@ -135,32 +184,39 @@ courseRouter.get('/courses', optionalAuth, async (req: SecurityContextRequest, r
       }
     }
 
-    const data = courses.map((c) => ({
-      id: c.id,
-      code: c.code,
-      title: c.title,
-      slug: c.slug,
-      subtitle: c.subtitle,
-      description: c.description,
-      thumbnail: c.thumbnail,
-      level: c.level,
-      status: c.status,
-      fee: Number(c.fee),
-      currency: c.currency,
-      isPublished: c.isPublished,
-      targetAge: c.targetAge || '4.5 - 6 years',
-      duration: c.duration || '6 to 7 months',
-      weeklySchedule: c.weeklySchedule || '2 days a week',
-      classFormat: c.classFormat === 'One-to-one session' ? 'Zoom (1-on-1 & Group)' : (c.classFormat || 'Zoom (1-on-1 & Group)'),
-      topics: c.topics,
-      features: c.features,
-      teacher: c.teacher ? { id: c.teacher.id, name: c.teacher.user.name } : null,
-      moduleCount: c._count.modules,
-      enrolledCount: c._count.enrollments,
-      isEnrolled: enrolledCourseIds.includes(c.id),
-      progressPercentage: progressMap[c.id] ?? 0,
-      createdAt: c.createdAt.toISOString(),
-    }));
+    const data = courses.map((c) => {
+      const isAdult = c.level === CourseLevel.MASTERCLASS || 
+        (c.targetAge && c.targetAge.toLowerCase().includes('adult')) || 
+        (c.code && (c.code.includes('ADULT') || c.code.includes('MASTERCLASS'))) ||
+        (c.title && c.title.toLowerCase().includes('adult'));
+      return {
+        id: c.id,
+        code: c.code,
+        title: c.title,
+        slug: c.slug,
+        subtitle: c.subtitle,
+        description: c.description,
+        thumbnail: c.thumbnail,
+        level: c.level,
+        status: c.status,
+        fee: Number(c.fee),
+        currency: c.currency,
+        isPublished: c.isPublished,
+        targetAge: c.targetAge || (isAdult ? 'Adults (Parents, Teachers & Tutors)' : '4.5 - 6 years'),
+        duration: c.duration || (isAdult ? '10 Days' : '6 to 7 months'),
+        weeklySchedule: c.weeklySchedule || (isAdult ? 'Daily (7:00 PM – 8:00 PM IST)' : '2 days a week'),
+        classFormat: c.classFormat === 'One-to-one session' ? 'Zoom (1-on-1 & Group)' : (c.classFormat || (isAdult ? 'Group session' : 'Zoom (1-on-1 & Group)')),
+        topics: c.topics,
+        features: c.features,
+        audience: isAdult ? 'ADULTS' : 'KIDS',
+        teacher: c.teacher ? { id: c.teacher.id, name: c.teacher.user.name } : null,
+        moduleCount: c._count.modules,
+        enrolledCount: c._count.enrollments,
+        isEnrolled: enrolledCourseIds.includes(c.id),
+        progressPercentage: progressMap[c.id] ?? 0,
+        createdAt: c.createdAt.toISOString(),
+      };
+    });
 
     if (!role) {
       publicCoursesCache = { data, timestamp: Date.now() };
@@ -205,7 +261,7 @@ courseRouter.get('/courses/:id', optionalAuth, async (req: SecurityContextReques
     });
 
     if (!baseCourse) {
-      const fallback = devFallbackStore.findCourseById(rawId);
+      const fallback = devFallbackStore.getCourseById(rawId);
       if (fallback) {
         res.json({ success: true, data: fallback });
         return;
@@ -469,29 +525,79 @@ courseRouter.patch(
         }
       }
 
+      let updated: any;
+      if (existing) {
+        updated = await prisma.course.update({
+          where: { id: existing.id },
+          data: updateData,
+          include: { teacher: { include: { user: { select: { name: true } } } } },
+        });
+      } else {
+        const isAdult = req.body.audience === 'ADULTS' || req.body.targetAge?.toLowerCase().includes('adult') || req.body.level === 'ADULT_PHONICS' || req.body.level === 'ADULT_GRAMMAR' || req.body.level === 'MASTERCLASS';
+        const code = (rawId === 'course-adult-phonics' ? 'MASTERCLASS-01' : rawId === 'course-adult-grammar' ? 'GRAMMAR-ADULTS' : (req.body.code || rawId)).toUpperCase();
+        updated = await prisma.course.create({
+          data: {
+            code,
+            title: updateData.title || (isAdult ? 'Phonics Teacher Training (Adults)' : 'Course'),
+            slug: (updateData.title || rawId).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            description: updateData.description || updateData.subtitle || '',
+            subtitle: updateData.subtitle || '',
+            level: updateData.level || (isAdult ? CourseLevel.MASTERCLASS : CourseLevel.BEGINNER),
+            fee: updateData.fee !== undefined ? updateData.fee : (isAdult ? 5500 : 1000),
+            currency: 'INR',
+            status: CourseStatus.PUBLISHED,
+            isPublished: true,
+            targetAge: updateData.targetAge || (isAdult ? 'Adults (Parents, Teachers & Tutors)' : '4.5 - 6 years'),
+            duration: updateData.duration || (isAdult ? '10 Days' : '6 to 7 months'),
+            weeklySchedule: updateData.weeklySchedule || (isAdult ? 'Daily (7:00 PM – 8:00 PM IST)' : '2 days a week'),
+            classFormat: updateData.classFormat || (isAdult ? 'Group session' : 'Zoom (1-on-1 & Group)'),
+            topics: updateData.topics || [],
+            features: updateData.features || [],
+          },
+          include: { teacher: { include: { user: { select: { name: true } } } } },
+        });
+      }
+
       devFallbackStore.updateCourse(targetId, updateData);
       devFallbackStore.updateCourse(rawId, updateData);
+      if (updated?.code) devFallbackStore.updateCourse(updated.code, updateData);
       invalidatePublicCoursesCache();
 
-      const updated = await prisma.course.update({
-        where: { id: targetId },
-        data: updateData,
-        include: { teacher: { include: { user: { select: { name: true } } } } },
-      });
+      // Sync payment catalog
+      if (updateData.fee !== undefined) {
+        updateCatalogItem(rawId, { price: Number(updateData.fee), title: updateData.title });
+        if (updated?.id) updateCatalogItem(updated.id, { price: Number(updateData.fee), title: updateData.title });
+        if (updated?.code) updateCatalogItem(updated.code, { price: Number(updateData.fee), title: updateData.title });
+        if (rawId === 'course-adult-phonics' || updated?.code === 'MASTERCLASS-01') {
+          updateCatalogItem('ADULT_PHONICS', { price: Number(updateData.fee), title: updateData.title });
+        }
+        if (rawId === 'course-adult-grammar' || updated?.code === 'GRAMMAR-ADULTS') {
+          updateCatalogItem('ADULT_GRAMMAR', { price: Number(updateData.fee), title: updateData.title });
+        }
+      }
 
       await logAudit({
         userId: req.user!.id,
         action: 'UPDATE_COURSE',
         entityType: 'Course',
-        entityId: targetId,
+        entityId: updated.id,
         details: updateData,
       });
 
       res.json({ success: true, data: updated, message: 'Course updated successfully' });
     } catch (error) {
-      console.warn('Database unavailable during course update, updated dev fallback store successfully');
+      console.warn('Database error during course update, updated dev fallback store successfully', error);
       const fallbackUpdated = devFallbackStore.updateCourse(req.params.id as string, req.body);
       invalidatePublicCoursesCache();
+      if (req.body.fee !== undefined) {
+        updateCatalogItem(req.params.id as string, { price: Number(req.body.fee), title: req.body.title });
+        if (req.params.id === 'course-adult-phonics') {
+          updateCatalogItem('ADULT_PHONICS', { price: Number(req.body.fee), title: req.body.title });
+        }
+        if (req.params.id === 'course-adult-grammar') {
+          updateCatalogItem('ADULT_GRAMMAR', { price: Number(req.body.fee), title: req.body.title });
+        }
+      }
       res.json({ success: true, data: fallbackUpdated, message: 'Course updated successfully' });
     }
   }

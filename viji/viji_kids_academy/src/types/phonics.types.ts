@@ -23,6 +23,7 @@ export type ParticipantType = 'Parent' | 'Teacher' | 'Tutor' | 'Other';
 export type MaterialCategory = 'CERTIFICATE' | 'BOOK' | 'WORKBOOK' | 'ACTIVITY' | 'PDF' | 'FLASHCARD' | 'GAME' | 'RECORDING' | 'OTHER';
 
 export interface PhonicsCourse {
+  code?: string;
   id: string;
   level: PhonicsLevel;
   title: string;

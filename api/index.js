@@ -144898,1188 +144898,432 @@ rbacRouter.get(
 );
 
 // backend/src/routes/course.routes.ts
-var import_express5 = __toESM(require_express2());
-var import_jsonwebtoken3 = __toESM(require_jsonwebtoken());
+var import_express6 = __toESM(require_express2());
+var import_jsonwebtoken4 = __toESM(require_jsonwebtoken());
 init_devFallbackStore();
-var import_client5 = __toESM(require_default2());
-var courseRouter = (0, import_express5.Router)();
-function optionalAuth(req, res, next) {
-  const authHeader = req.headers["authorization"];
-  const token = authHeader && authHeader.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
-  if (!token) {
-    return next();
+var import_client73 = __toESM(require_default2());
+
+// backend/src/routes/payment.routes.ts
+var import_express5 = __toESM(require_express2());
+var import_fs4 = __toESM(require("fs"));
+var import_path4 = __toESM(require("path"));
+var import_crypto6 = __toESM(require("crypto"));
+var import_jsonwebtoken3 = __toESM(require_jsonwebtoken());
+var import_multer2 = __toESM(require_multer());
+init_devFallbackStore();
+
+// backend/src/services/payu.service.ts
+var import_crypto3 = __toESM(require("crypto"));
+var PayUService = class {
+  /**
+   * Generate a PayU Request Hash (SHA-512).
+   * Exact PayU Sequence:
+   * key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||SALT
+   */
+  static generateHash(payload, salt) {
+    const parts = [
+      payload.key,
+      payload.txnid,
+      payload.amount,
+      payload.productinfo,
+      payload.firstname,
+      payload.email,
+      payload.udf1 ?? "",
+      payload.udf2 ?? "",
+      payload.udf3 ?? "",
+      payload.udf4 ?? "",
+      payload.udf5 ?? "",
+      "",
+      "",
+      "",
+      "",
+      ""
+      // udf6 to udf10 placeholders (PayU expects 11 pipes after email)
+    ];
+    const dataToHash = parts.join("|") + "|" + salt;
+    return import_crypto3.default.createHash("sha512").update(dataToHash).digest("hex");
   }
-  try {
-    const decoded = import_jsonwebtoken3.default.verify(token, getJwtSecret());
-    req.user = decoded;
-  } catch {
+  /**
+   * Validate PayU Response (Reverse) Hash.
+   * Standard sequence:
+   * SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key
+   * If additionalCharges is present:
+   * additionalCharges|SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key
+   */
+  static verifyResponseHash(response, salt) {
+    if (!salt || typeof salt !== "string" || salt.trim() === "") return false;
+    if (!response || !response.hash || typeof response.hash !== "string") return false;
+    const parts = [
+      salt,
+      response.status,
+      "",
+      "",
+      "",
+      "",
+      "",
+      // udf10 to udf6
+      response.udf5 ?? "",
+      response.udf4 ?? "",
+      response.udf3 ?? "",
+      response.udf2 ?? "",
+      response.udf1 ?? "",
+      response.email ?? "",
+      response.firstname ?? "",
+      response.productinfo ?? "",
+      response.amount,
+      response.txnid,
+      response.key
+    ];
+    let dataToHash = parts.join("|");
+    if (response.additionalCharges) {
+      dataToHash = `${response.additionalCharges}|${dataToHash}`;
+    }
+    const calculatedHash = import_crypto3.default.createHash("sha512").update(dataToHash).digest("hex").toLowerCase();
+    const providedHash = response.hash.toLowerCase();
+    if (calculatedHash.length !== providedHash.length) return false;
+    try {
+      return import_crypto3.default.timingSafeEqual(Buffer.from(calculatedHash, "utf8"), Buffer.from(providedHash, "utf8"));
+    } catch {
+      return false;
+    }
   }
-  next();
-}
-var publicCoursesCache = null;
-var CACHE_TTL_MS = 60 * 1e3;
-var invalidatePublicCoursesCache = () => {
-  publicCoursesCache = null;
 };
-courseRouter.get("/courses", optionalAuth, async (req, res) => {
-  try {
-    let whereCondition = {};
-    const role = req.user?.role;
-    if (!role && publicCoursesCache && Date.now() - publicCoursesCache.timestamp < CACHE_TTL_MS) {
-      res.json({ success: true, data: publicCoursesCache.data });
-      return;
-    }
-    if (!role || role === "STUDENT" || role === "PARENT") {
-      whereCondition = { isPublished: true, status: import_client5.CourseStatus.PUBLISHED };
-    } else if (role === "TEACHER") {
-      const context = await resolveAuthContext(req);
-      whereCondition = {
-        OR: [
-          { isPublished: true, status: import_client5.CourseStatus.PUBLISHED },
-          { teacherId: context.teacherProfileId }
-        ]
-      };
-    }
-    const courses = await prisma.course.findMany({
-      where: whereCondition,
-      include: {
-        teacher: { include: { user: { select: { name: true, email: true } } } },
-        _count: {
-          select: {
-            modules: { where: { isPublished: true } },
-            enrollments: { where: { status: import_client5.EnrollmentStatus.ACTIVE } }
-          }
-        }
-      },
-      orderBy: [{ level: "asc" }, { createdAt: "desc" }]
-    });
-    let enrolledCourseIds = [];
-    let progressMap = {};
-    if (req.user?.role === "STUDENT") {
-      const context = await resolveAuthContext(req);
-      if (context.studentProfileId) {
-        const enrollments = await prisma.enrollment.findMany({
-          where: { studentId: context.studentProfileId, status: import_client5.EnrollmentStatus.ACTIVE },
-          select: { courseId: true }
-        });
-        enrolledCourseIds = enrollments.map((e5) => e5.courseId);
-        for (const cid of enrolledCourseIds) {
-          const totalLessons = await prisma.lesson.count({
-            where: { module: { courseId: cid, isPublished: true }, isPublished: true }
-          });
-          const completedLessons = await prisma.lessonProgress.count({
-            where: {
-              studentId: context.studentProfileId,
-              isCompleted: true,
-              lesson: { module: { courseId: cid, isPublished: true }, isPublished: true }
-            }
-          });
-          progressMap[cid] = totalLessons > 0 ? Math.round(completedLessons / totalLessons * 100) : 0;
-        }
-      }
-    }
-    const data = courses.map((c5) => ({
-      id: c5.id,
-      code: c5.code,
-      title: c5.title,
-      slug: c5.slug,
-      subtitle: c5.subtitle,
-      description: c5.description,
-      thumbnail: c5.thumbnail,
-      level: c5.level,
-      status: c5.status,
-      fee: Number(c5.fee),
-      currency: c5.currency,
-      isPublished: c5.isPublished,
-      targetAge: c5.targetAge || "4.5 - 6 years",
-      duration: c5.duration || "6 to 7 months",
-      weeklySchedule: c5.weeklySchedule || "2 days a week",
-      classFormat: c5.classFormat === "One-to-one session" ? "Zoom (1-on-1 & Group)" : c5.classFormat || "Zoom (1-on-1 & Group)",
-      topics: c5.topics,
-      features: c5.features,
-      teacher: c5.teacher ? { id: c5.teacher.id, name: c5.teacher.user.name } : null,
-      moduleCount: c5._count.modules,
-      enrolledCount: c5._count.enrollments,
-      isEnrolled: enrolledCourseIds.includes(c5.id),
-      progressPercentage: progressMap[c5.id] ?? 0,
-      createdAt: c5.createdAt.toISOString()
-    }));
-    if (!role) {
-      publicCoursesCache = { data, timestamp: Date.now() };
-    }
-    res.json({ success: true, data });
-  } catch {
-    console.warn("Database query unavailable for courses, returning fallback course catalog from store");
-    const fallbackCourses = devFallbackStore.getCourses();
-    res.json({ success: true, data: fallbackCourses });
-  }
-});
-function parsePrismaCourseLevel(level) {
-  if (!level) return import_client5.CourseLevel.BEGINNER;
-  const l3 = String(level).toUpperCase();
-  if (l3.includes("ADULT") || l3.includes("MASTERCLASS")) return import_client5.CourseLevel.MASTERCLASS;
-  if (l3.includes("LEVEL_2") || l3.includes("INTERMEDIATE") || l3.includes("ADVANCED")) return import_client5.CourseLevel.INTERMEDIATE;
-  return import_client5.CourseLevel.BEGINNER;
+function isPayUGatewayConfigured() {
+  return Boolean(
+    process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT && process.env.PAYU_MERCHANT_KEY.trim() !== "" && process.env.PAYU_MERCHANT_SALT.trim() !== ""
+  );
 }
-courseRouter.get("/courses/:id", optionalAuth, async (req, res) => {
-  try {
-    const rawId = req.params.id;
-    const role = req.user?.role;
-    const context = await resolveAuthContext(req);
-    const baseCourse = await prisma.course.findFirst({
-      where: {
-        OR: [
-          { id: rawId },
-          { code: rawId.toUpperCase() },
-          { slug: rawId.toLowerCase() },
-          { code: rawId === "phonics-level-1" ? "PHONICS-L1" : rawId === "phonics-level-2" ? "PHONICS-L2" : rawId === "course-grammar-kids" ? "GRAMMAR-KIDS" : rawId === "course-adult-phonics" ? "MASTERCLASS-01" : rawId === "course-adult-grammar" ? "GRAMMAR-ADULTS" : rawId }
-        ]
-      },
-      select: { id: true, teacherId: true }
-    });
-    if (!baseCourse) {
-      const fallback2 = devFallbackStore.findCourseById(rawId);
-      if (fallback2) {
-        res.json({ success: true, data: fallback2 });
-        return;
-      }
-      res.status(404).json({ success: false, message: "Course not found" });
-      return;
-    }
-    const id = baseCourse.id;
-    const isCourseTeacher = role === "TEACHER" && baseCourse.teacherId === context.teacherProfileId;
-    const canSeeDrafts = role === "SUPER_ADMIN" || isCourseTeacher;
-    const course = await prisma.course.findUnique({
-      where: { id },
-      include: {
-        teacher: { include: { user: { select: { name: true, email: true } } } },
-        modules: {
-          where: canSeeDrafts ? {} : { isPublished: true },
-          orderBy: { orderIndex: "asc" },
-          include: {
-            lessons: {
-              where: canSeeDrafts ? {} : { isPublished: true },
-              orderBy: { orderIndex: "asc" },
-              select: {
-                id: true,
-                title: true,
-                type: true,
-                content: true,
-                videoUrl: true,
-                audioUrl: true,
-                documentUrl: true,
-                allowDownload: true,
-                quizData: true,
-                durationMinutes: true,
-                orderIndex: true,
-                isFreePreview: true,
-                isPublished: true
-              }
-            }
-          }
-        }
-      }
-    });
-    if (!course) {
-      res.status(404).json({ success: false, message: "Course not found" });
-      return;
-    }
-    let isEnrolled = false;
-    let completedLessonIds = [];
-    if (role === "STUDENT" && context.studentProfileId) {
-      const enrollment = await prisma.enrollment.findUnique({
-        where: { studentId_courseId: { studentId: context.studentProfileId, courseId: course.id } }
-      });
-      isEnrolled = enrollment?.status === import_client5.EnrollmentStatus.ACTIVE;
-      if (isEnrolled) {
-        const completedProgress = await prisma.lessonProgress.findMany({
-          where: { studentId: context.studentProfileId, isCompleted: true },
-          select: { lessonId: true }
-        });
-        completedLessonIds = completedProgress.map((p4) => p4.lessonId);
-      }
-    }
-    const sanitizedModules = course.modules.map((m4) => ({
-      ...m4,
-      lessons: m4.lessons.map((l3) => {
-        const canAccessFull = role === "SUPER_ADMIN" || role === "TEACHER" && course.teacherId === context.teacherProfileId || isEnrolled || l3.isFreePreview;
-        return {
-          ...l3,
-          // Hide full media URLs and quiz answers if un-enrolled and not preview
-          videoUrl: canAccessFull ? l3.videoUrl : null,
-          documentUrl: canAccessFull ? l3.documentUrl : null,
-          content: canAccessFull ? l3.content : l3.content ? l3.content.slice(0, 100) + "..." : null,
-          isLocked: !canAccessFull,
-          isCompleted: completedLessonIds.includes(l3.id)
-        };
-      })
-    }));
-    const totalLessons = course.modules.reduce((acc, m4) => acc + m4.lessons.length, 0);
-    const progressPercentage = totalLessons > 0 ? Math.round(completedLessonIds.length / totalLessons * 100) : 0;
-    res.json({
-      success: true,
-      data: {
-        ...course,
-        fee: Number(course.fee),
-        modules: sanitizedModules,
-        isEnrolled,
-        completedLessonIds,
-        progressPercentage
-      }
-    });
-  } catch (error64) {
-    console.error("Error fetching course details:", error64);
-    res.status(500).json({ success: false, message: "Failed to fetch course details" });
-  }
-});
-courseRouter.post(
-  "/courses",
-  authenticateToken,
-  requirePermission(Permissions.MANAGE_COURSES),
-  async (req, res) => {
-    try {
-      const {
-        code,
-        title,
-        subtitle,
-        description,
-        thumbnail,
-        level,
-        status,
-        fee,
-        currency,
-        targetAge,
-        duration: duration3,
-        weeklySchedule,
-        classFormat,
-        topics,
-        features,
-        teacherId
-      } = req.body;
-      if (!code || !title || fee === void 0) {
-        res.status(400).json({ success: false, message: "Course code, title, and fee are required" });
-        return;
-      }
-      const cleanCode = code.trim().toUpperCase();
-      const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
-      const safeLevel = parsePrismaCourseLevel(level);
-      const course = await prisma.course.create({
-        data: {
-          code: cleanCode,
-          title: title.trim(),
-          slug,
-          subtitle: subtitle || null,
-          description: description || null,
-          thumbnail: thumbnail || null,
-          level: safeLevel,
-          status: status || import_client5.CourseStatus.PUBLISHED,
-          fee,
-          currency: currency || "INR",
-          isPublished: status === import_client5.CourseStatus.ARCHIVED ? false : true,
-          targetAge: targetAge || null,
-          duration: duration3 || null,
-          weeklySchedule: weeklySchedule || null,
-          classFormat: classFormat || null,
-          topics: topics || [],
-          features: features || [],
-          teacherId: teacherId || null
-        }
-      });
-      await logAudit({
-        userId: req.user.id,
-        action: "CREATE_COURSE",
-        entityType: "Course",
-        entityId: course.id,
-        details: { code: cleanCode, title }
-      });
-      devFallbackStore.createCourse({
-        ...req.body,
-        id: course.id,
-        code: cleanCode
-      });
-      invalidatePublicCoursesCache();
-      res.status(201).json({ success: true, data: course });
-    } catch (error64) {
-      console.warn("Database error creating course, providing in-memory fallback course:", error64.message);
-      const fallbackCourse = devFallbackStore.createCourse(req.body);
-      invalidatePublicCoursesCache();
-      res.status(201).json({ success: true, data: fallbackCourse });
-    }
-  }
-);
-courseRouter.patch(
-  "/courses/:id",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const rawId = req.params.id;
-      const existing = await prisma.course.findFirst({
-        where: {
-          OR: [
-            { id: rawId },
-            { code: rawId.toUpperCase() },
-            { slug: rawId.toLowerCase() },
-            { code: rawId === "phonics-level-1" ? "PHONICS-L1" : rawId === "phonics-level-2" ? "PHONICS-L2" : rawId === "course-grammar-kids" ? "GRAMMAR-KIDS" : rawId === "course-adult-phonics" ? "MASTERCLASS-01" : rawId === "course-adult-grammar" ? "GRAMMAR-ADULTS" : rawId }
-          ]
-        }
-      });
-      const targetId = existing ? existing.id : rawId;
-      const check2 = await verifyCourseAccess(req, targetId, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, code: "FORBIDDEN_COURSE_EDIT", message: check2.reason });
-        return;
-      }
-      const {
-        title,
-        subtitle,
-        description,
-        thumbnail,
-        level,
-        status,
-        fee,
-        targetAge,
-        duration: duration3,
-        weeklySchedule,
-        classFormat,
-        topics,
-        features,
-        teacherId
-      } = req.body;
-      const updateData = {};
-      if (title !== void 0) updateData.title = title.trim();
-      if (subtitle !== void 0) updateData.subtitle = subtitle;
-      if (description !== void 0) updateData.description = description;
-      if (thumbnail !== void 0) updateData.thumbnail = thumbnail;
-      if (level !== void 0) updateData.level = parsePrismaCourseLevel(level);
-      if (targetAge !== void 0) updateData.targetAge = targetAge;
-      if (duration3 !== void 0) updateData.duration = duration3;
-      if (weeklySchedule !== void 0) updateData.weeklySchedule = weeklySchedule;
-      if (classFormat !== void 0) updateData.classFormat = classFormat;
-      if (topics !== void 0) updateData.topics = topics;
-      if (features !== void 0) updateData.features = features;
-      if (req.user.role === "SUPER_ADMIN" || req.user.role === "ADMIN") {
-        if (teacherId !== void 0) updateData.teacherId = teacherId || null;
-        if (fee !== void 0) updateData.fee = fee;
-        if (status !== void 0) {
-          updateData.status = status;
-          updateData.isPublished = status === import_client5.CourseStatus.PUBLISHED;
-        }
-      }
-      devFallbackStore.updateCourse(targetId, updateData);
-      devFallbackStore.updateCourse(rawId, updateData);
-      invalidatePublicCoursesCache();
-      const updated = await prisma.course.update({
-        where: { id: targetId },
-        data: updateData,
-        include: { teacher: { include: { user: { select: { name: true } } } } }
-      });
-      await logAudit({
-        userId: req.user.id,
-        action: "UPDATE_COURSE",
-        entityType: "Course",
-        entityId: targetId,
-        details: updateData
-      });
-      res.json({ success: true, data: updated, message: "Course updated successfully" });
-    } catch (error64) {
-      console.warn("Database unavailable during course update, updated dev fallback store successfully");
-      const fallbackUpdated = devFallbackStore.updateCourse(req.params.id, req.body);
-      invalidatePublicCoursesCache();
-      res.json({ success: true, data: fallbackUpdated, message: "Course updated successfully" });
-    }
-  }
-);
-courseRouter.delete(
-  "/courses/:id",
-  authenticateToken,
-  requirePermission(Permissions.MANAGE_COURSES),
-  async (req, res) => {
-    try {
-      const rawId = req.params.id;
-      const existing = await prisma.course.findFirst({
-        where: {
-          OR: [
-            { id: rawId },
-            { code: rawId.toUpperCase() },
-            { slug: rawId.toLowerCase() },
-            { code: rawId === "phonics-level-1" ? "PHONICS-L1" : rawId === "phonics-level-2" ? "PHONICS-L2" : rawId === "course-grammar-kids" ? "GRAMMAR-KIDS" : rawId === "course-adult-phonics" ? "MASTERCLASS-01" : rawId === "course-adult-grammar" ? "GRAMMAR-ADULTS" : rawId }
-          ]
-        }
-      });
-      const targetId = existing ? existing.id : rawId;
-      devFallbackStore.deleteCourse(targetId);
-      devFallbackStore.deleteCourse(rawId);
-      invalidatePublicCoursesCache();
-      await prisma.course.delete({ where: { id: targetId } });
-      await logAudit({
-        userId: req.user.id,
-        action: "DELETE_COURSE",
-        entityType: "Course",
-        entityId: targetId
-      });
-      res.json({ success: true, message: "Course deleted successfully" });
-    } catch (error64) {
-      console.warn("Database unavailable during course deletion, removed from dev fallback store successfully");
-      devFallbackStore.deleteCourse(req.params.id);
-      invalidatePublicCoursesCache();
-      res.json({ success: true, message: "Course deleted successfully" });
-    }
-  }
-);
-courseRouter.patch(
-  "/courses/:id/publish",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const check2 = await verifyCourseAccess(req, id, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, message: check2.reason });
-        return;
-      }
-      const { isPublished } = req.body;
-      const publishVal = isPublished !== void 0 ? Boolean(isPublished) : true;
-      const updated = await prisma.course.update({
-        where: { id },
-        data: {
-          isPublished: publishVal,
-          status: publishVal ? import_client5.CourseStatus.PUBLISHED : import_client5.CourseStatus.DRAFT
-        }
-      });
-      res.json({ success: true, data: updated, message: `Course ${publishVal ? "published" : "unpublished"}` });
-    } catch (error64) {
-      console.error("Error toggling course publish state:", error64);
-      res.status(500).json({ success: false, message: "Failed to update publish state" });
-    }
-  }
-);
-courseRouter.patch(
-  "/courses/:id/archive",
-  authenticateToken,
-  requireRole(["SUPER_ADMIN", "ADMIN"]),
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const updated = await prisma.course.update({
-        where: { id },
-        data: { status: import_client5.CourseStatus.ARCHIVED, isPublished: false }
-      });
-      res.json({ success: true, data: updated, message: "Course archived successfully" });
-    } catch (error64) {
-      console.error("Error archiving course:", error64);
-      res.status(500).json({ success: false, message: "Failed to archive course" });
-    }
-  }
-);
-courseRouter.get("/courses/:courseId/modules", optionalAuth, async (req, res) => {
-  try {
-    const courseId = req.params.courseId;
-    const modules = await prisma.courseModule.findMany({
-      where: { courseId, ...req.user?.role === "SUPER_ADMIN" ? {} : { isPublished: true } },
-      include: {
-        _count: { select: { lessons: true } }
-      },
-      orderBy: { orderIndex: "asc" }
-    });
-    res.json({ success: true, data: modules });
-  } catch (error64) {
-    console.error("Error fetching modules:", error64);
-    res.status(500).json({ success: false, message: "Failed to fetch course modules" });
-  }
-});
-courseRouter.post(
-  "/courses/:courseId/modules",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const courseId = req.params.courseId;
-      const check2 = await verifyCourseAccess(req, courseId, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, message: check2.reason });
-        return;
-      }
-      const { title, description, orderIndex, isPublished } = req.body;
-      if (!title) {
-        res.status(400).json({ success: false, message: "Module title is required" });
-        return;
-      }
-      let nextIndex = orderIndex;
-      if (nextIndex === void 0) {
-        const lastMod = await prisma.courseModule.findFirst({
-          where: { courseId },
-          orderBy: { orderIndex: "desc" }
-        });
-        nextIndex = (lastMod?.orderIndex || 0) + 1;
-      }
-      const moduleItem = await prisma.courseModule.create({
-        data: {
-          courseId,
-          title: title.trim(),
-          description: description || null,
-          orderIndex: nextIndex,
-          isPublished: isPublished !== void 0 ? Boolean(isPublished) : true
-        }
-      });
-      res.status(201).json({ success: true, data: moduleItem, message: "Module created successfully" });
-    } catch (error64) {
-      console.error("Error creating module:", error64);
-      res.status(500).json({ success: false, message: "Failed to create module" });
-    }
-  }
-);
-courseRouter.patch(
-  "/modules/:id",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const existing = await prisma.courseModule.findUnique({ where: { id } });
-      if (!existing) {
-        res.status(404).json({ success: false, message: "Module not found" });
-        return;
-      }
-      const check2 = await verifyCourseAccess(req, existing.courseId, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, message: check2.reason });
-        return;
-      }
-      const { title, description, orderIndex, isPublished } = req.body;
-      const updated = await prisma.courseModule.update({
-        where: { id },
-        data: {
-          title: title !== void 0 ? title.trim() : void 0,
-          description: description !== void 0 ? description : void 0,
-          orderIndex: orderIndex !== void 0 ? orderIndex : void 0,
-          isPublished: isPublished !== void 0 ? Boolean(isPublished) : void 0
-        }
-      });
-      res.json({ success: true, data: updated, message: "Module updated successfully" });
-    } catch (error64) {
-      console.error("Error updating module:", error64);
-      res.status(500).json({ success: false, message: "Failed to update module" });
-    }
-  }
-);
-courseRouter.delete(
-  "/modules/:id",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const existing = await prisma.courseModule.findUnique({ where: { id } });
-      if (!existing) {
-        res.status(404).json({ success: false, message: "Module not found" });
-        return;
-      }
-      const check2 = await verifyCourseAccess(req, existing.courseId, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, message: check2.reason });
-        return;
-      }
-      await prisma.courseModule.delete({ where: { id } });
-      res.json({ success: true, message: "Module deleted successfully" });
-    } catch (error64) {
-      console.error("Error deleting module:", error64);
-      res.status(500).json({ success: false, message: "Failed to delete module" });
-    }
-  }
-);
-courseRouter.put(
-  "/courses/:courseId/modules/reorder",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const courseId = req.params.courseId;
-      const check2 = await verifyCourseAccess(req, courseId, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, message: check2.reason });
-        return;
-      }
-      const { orderedModuleIds } = req.body;
-      if (!Array.isArray(orderedModuleIds)) {
-        res.status(400).json({ success: false, message: "orderedModuleIds must be an array of IDs" });
-        return;
-      }
-      await prisma.$transaction(
-        orderedModuleIds.map(
-          (modId, index) => prisma.courseModule.update({
-            where: { id: modId },
-            data: { orderIndex: index + 1 }
-          })
-        )
-      );
-      res.json({ success: true, message: "Modules reordered successfully" });
-    } catch (error64) {
-      console.error("Error reordering modules:", error64);
-      res.status(500).json({ success: false, message: "Failed to reorder modules" });
-    }
-  }
-);
-courseRouter.get("/lessons/:id", optionalAuth, async (req, res) => {
-  try {
-    const id = req.params.id;
-    const lesson = await prisma.lesson.findUnique({
-      where: { id },
-      include: {
-        module: {
-          include: {
-            course: {
-              include: { teacher: { include: { user: { select: { name: true } } } } }
-            }
-          }
-        }
-      }
-    });
-    if (!lesson) {
-      res.status(404).json({ success: false, message: "Lesson not found" });
-      return;
-    }
-    const courseId = lesson.module.courseId;
-    const role = req.user?.role;
-    const context = await resolveAuthContext(req);
-    if (!lesson.isPublished) {
-      const isOwner = role === "SUPER_ADMIN" || role === "TEACHER" && lesson.module.course.teacherId === context.teacherProfileId;
-      if (!isOwner) {
-        res.status(403).json({ success: false, message: "This lesson is currently a draft and unpublished" });
-        return;
-      }
-    }
-    const canAccessFull = lesson.isFreePreview || role === "SUPER_ADMIN" || role === "TEACHER" && lesson.module.course.teacherId === context.teacherProfileId || role === "STUDENT" && context.enrolledCourseIds?.includes(courseId) || role === "PARENT" && context.enrolledCourseIds?.includes(courseId);
-    if (!canAccessFull) {
-      res.status(403).json({
-        success: false,
-        code: "ENROLLMENT_REQUIRED",
-        message: "Active enrollment is required to access this lesson material"
-      });
-      return;
-    }
-    let isCompleted = false;
-    if (role === "STUDENT" && context.studentProfileId) {
-      const progress = await prisma.lessonProgress.findUnique({
-        where: { studentId_lessonId: { studentId: context.studentProfileId, lessonId: lesson.id } }
-      });
-      isCompleted = progress?.isCompleted || false;
-      await prisma.lessonProgress.upsert({
-        where: { studentId_lessonId: { studentId: context.studentProfileId, lessonId: lesson.id } },
-        update: { lastViewedAt: /* @__PURE__ */ new Date() },
-        create: { studentId: context.studentProfileId, lessonId: lesson.id, isCompleted: false }
-      });
-    }
-    res.json({
-      success: true,
-      data: {
-        ...lesson,
-        isCompleted
-      }
-    });
-  } catch (error64) {
-    console.error("Error fetching lesson:", error64);
-    res.status(500).json({ success: false, message: "Failed to fetch lesson" });
-  }
-});
-courseRouter.post(
-  "/modules/:moduleId/lessons",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const moduleId = req.params.moduleId;
-      const mod = await prisma.courseModule.findUnique({ where: { id: moduleId } });
-      if (!mod) {
-        res.status(404).json({ success: false, message: "Module not found" });
-        return;
-      }
-      const check2 = await verifyCourseAccess(req, mod.courseId, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, message: check2.reason });
-        return;
-      }
-      const {
-        title,
-        type,
-        content,
-        videoUrl,
-        audioUrl,
-        documentUrl,
-        allowDownload,
-        quizData,
-        assignmentId,
-        durationMinutes,
-        orderIndex,
-        isFreePreview,
-        isPublished
-      } = req.body;
-      if (!title) {
-        res.status(400).json({ success: false, message: "Lesson title is required" });
-        return;
-      }
-      const validTypes = Object.values(import_client5.LessonType);
-      const lessonType = type || import_client5.LessonType.VIDEO;
-      if (!validTypes.includes(lessonType)) {
-        res.status(400).json({ success: false, message: `Invalid lesson type. Must be one of: ${validTypes.join(", ")}` });
-        return;
-      }
-      let nextIndex = orderIndex;
-      if (nextIndex === void 0) {
-        const lastLesson = await prisma.lesson.findFirst({
-          where: { moduleId },
-          orderBy: { orderIndex: "desc" }
-        });
-        nextIndex = (lastLesson?.orderIndex || 0) + 1;
-      }
-      const lesson = await prisma.lesson.create({
-        data: {
-          moduleId,
-          title: title.trim(),
-          type: lessonType,
-          content: content || null,
-          videoUrl: videoUrl || null,
-          audioUrl: audioUrl || null,
-          documentUrl: documentUrl || null,
-          allowDownload: allowDownload !== void 0 ? Boolean(allowDownload) : true,
-          quizData: quizData || null,
-          assignmentId: assignmentId || null,
-          durationMinutes: durationMinutes ? parseInt(durationMinutes, 10) : 20,
-          orderIndex: nextIndex,
-          isFreePreview: Boolean(isFreePreview),
-          isPublished: isPublished !== void 0 ? Boolean(isPublished) : true
-        }
-      });
-      await logAudit({
-        userId: req.user.id,
-        action: "CREATE_LESSON",
-        entityType: "Lesson",
-        entityId: lesson.id,
-        details: { moduleId, title, type: lessonType }
-      });
-      res.status(201).json({ success: true, data: lesson, message: "Lesson created successfully" });
-    } catch (error64) {
-      console.error("Error creating lesson:", error64);
-      res.status(500).json({ success: false, message: "Failed to create lesson" });
-    }
-  }
-);
-courseRouter.patch(
-  "/lessons/:id",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const lesson = await prisma.lesson.findUnique({
-        where: { id },
-        include: { module: true }
-      });
-      if (!lesson) {
-        res.status(404).json({ success: false, message: "Lesson not found" });
-        return;
-      }
-      const check2 = await verifyCourseAccess(req, lesson.module.courseId, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, message: check2.reason });
-        return;
-      }
-      const {
-        title,
-        type,
-        content,
-        videoUrl,
-        audioUrl,
-        documentUrl,
-        allowDownload,
-        quizData,
-        assignmentId,
-        durationMinutes,
-        orderIndex,
-        isFreePreview,
-        isPublished
-      } = req.body;
-      const updated = await prisma.lesson.update({
-        where: { id },
-        data: {
-          title: title !== void 0 ? title.trim() : void 0,
-          type: type !== void 0 ? type : void 0,
-          content: content !== void 0 ? content : void 0,
-          videoUrl: videoUrl !== void 0 ? videoUrl : void 0,
-          audioUrl: audioUrl !== void 0 ? audioUrl : void 0,
-          documentUrl: documentUrl !== void 0 ? documentUrl : void 0,
-          allowDownload: allowDownload !== void 0 ? Boolean(allowDownload) : void 0,
-          quizData: quizData !== void 0 ? quizData : void 0,
-          assignmentId: assignmentId !== void 0 ? assignmentId : void 0,
-          durationMinutes: durationMinutes !== void 0 ? parseInt(durationMinutes, 10) : void 0,
-          orderIndex: orderIndex !== void 0 ? orderIndex : void 0,
-          isFreePreview: isFreePreview !== void 0 ? Boolean(isFreePreview) : void 0,
-          isPublished: isPublished !== void 0 ? Boolean(isPublished) : void 0
-        }
-      });
-      await logAudit({
-        userId: req.user.id,
-        action: "UPDATE_LESSON",
-        entityType: "Lesson",
-        entityId: id,
-        details: { title: updated.title, moduleId: updated.moduleId }
-      });
-      res.json({ success: true, data: updated, message: "Lesson updated successfully" });
-    } catch (error64) {
-      console.error("Error updating lesson:", error64);
-      res.status(500).json({ success: false, message: "Failed to update lesson" });
-    }
-  }
-);
-courseRouter.delete(
-  "/lessons/:id",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const lesson = await prisma.lesson.findUnique({
-        where: { id },
-        include: { module: true }
-      });
-      if (!lesson) {
-        res.status(404).json({ success: false, message: "Lesson not found" });
-        return;
-      }
-      const check2 = await verifyCourseAccess(req, lesson.module.courseId, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, message: check2.reason });
-        return;
-      }
-      await prisma.lesson.delete({ where: { id } });
-      await logAudit({
-        userId: req.user.id,
-        action: "DELETE_LESSON",
-        entityType: "Lesson",
-        entityId: id,
-        details: { title: lesson.title, moduleId: lesson.moduleId }
-      });
-      res.json({ success: true, message: "Lesson deleted successfully" });
-    } catch (error64) {
-      console.error("Error deleting lesson:", error64);
-      res.status(500).json({ success: false, message: "Failed to delete lesson" });
-    }
-  }
-);
-courseRouter.patch(
-  "/lessons/:id/publish",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const lesson = await prisma.lesson.findUnique({
-        where: { id },
-        include: { module: true }
-      });
-      if (!lesson) {
-        res.status(404).json({ success: false, message: "Lesson not found" });
-        return;
-      }
-      const check2 = await verifyCourseAccess(req, lesson.module.courseId, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, message: check2.reason });
-        return;
-      }
-      const { isPublished } = req.body;
-      const publishVal = isPublished !== void 0 ? Boolean(isPublished) : !lesson.isPublished;
-      const updated = await prisma.lesson.update({
-        where: { id },
-        data: { isPublished: publishVal }
-      });
-      await logAudit({
-        userId: req.user.id,
-        action: publishVal ? "PUBLISH_LESSON" : "UNPUBLISH_LESSON",
-        entityType: "Lesson",
-        entityId: id,
-        details: { title: updated.title, isPublished: publishVal }
-      });
-      res.json({ success: true, data: updated, message: `Lesson ${publishVal ? "published" : "unpublished"}` });
-    } catch (error64) {
-      console.error("Error toggling lesson publish state:", error64);
-      res.status(500).json({ success: false, message: "Failed to update lesson publish state" });
-    }
-  }
-);
-courseRouter.put(
-  "/modules/:moduleId/lessons/reorder",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const moduleId = req.params.moduleId;
-      const mod = await prisma.courseModule.findUnique({ where: { id: moduleId } });
-      if (!mod) {
-        res.status(404).json({ success: false, message: "Module not found" });
-        return;
-      }
-      const check2 = await verifyCourseAccess(req, mod.courseId, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, message: check2.reason });
-        return;
-      }
-      const { orderedLessonIds } = req.body;
-      if (!Array.isArray(orderedLessonIds)) {
-        res.status(400).json({ success: false, message: "orderedLessonIds must be an array of IDs" });
-        return;
-      }
-      await prisma.$transaction(
-        orderedLessonIds.map(
-          (lessonId, index) => prisma.lesson.update({
-            where: { id: lessonId },
-            data: { orderIndex: index + 1 }
-          })
-        )
-      );
-      res.json({ success: true, message: "Lessons reordered successfully" });
-    } catch (error64) {
-      console.error("Error reordering lessons:", error64);
-      res.status(500).json({ success: false, message: "Failed to reorder lessons" });
-    }
-  }
-);
-courseRouter.post(
-  "/courses/:courseId/enroll",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const courseId = req.params.courseId;
-      const course = await prisma.course.findUnique({ where: { id: courseId } });
-      if (!course) {
-        res.status(404).json({ success: false, message: "Course not found" });
-        return;
-      }
-      const context = await resolveAuthContext(req);
-      const role = req.user.role;
-      let targetStudentId = req.body.studentId;
-      if (role === "STUDENT") {
-        targetStudentId = context.studentProfileId;
-      } else if (role === "PARENT") {
-        if (!targetStudentId || !context.childStudentIds?.includes(targetStudentId)) {
-          res.status(403).json({ success: false, message: "You can only enroll your own registered child" });
-          return;
-        }
-      } else if (role !== "SUPER_ADMIN" && role !== "ADMIN") {
-        res.status(403).json({ success: false, message: "Only students, parents, and administrators can create enrollments" });
-        return;
-      }
-      if (!targetStudentId) {
-        res.status(400).json({ success: false, message: "Valid studentId is required" });
-        return;
-      }
-      const enrollment = await prisma.enrollment.upsert({
-        where: { studentId_courseId: { studentId: targetStudentId, courseId } },
-        update: { status: import_client5.EnrollmentStatus.ACTIVE },
-        create: {
-          studentId: targetStudentId,
-          courseId,
-          status: import_client5.EnrollmentStatus.ACTIVE
-        },
-        include: { course: true, student: { include: { user: true } } }
-      });
-      await logAudit({
-        userId: req.user.id,
-        action: "ENROLL_STUDENT",
-        entityType: "Enrollment",
-        entityId: enrollment.id,
-        details: { courseId, studentId: targetStudentId }
-      });
-      res.status(201).json({
-        success: true,
-        data: enrollment,
-        message: `Successfully enrolled in ${course.title}`
-      });
-    } catch (error64) {
-      console.error("Error creating enrollment:", error64);
-      res.status(500).json({ success: false, message: "Failed to create enrollment" });
-    }
-  }
-);
-courseRouter.get(
-  "/courses/:courseId/enrollments",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const courseId = req.params.courseId;
-      const check2 = await verifyCourseAccess(req, courseId, true);
-      if (!check2.allowed) {
-        res.status(403).json({ success: false, message: check2.reason });
-        return;
-      }
-      const enrollments = await prisma.enrollment.findMany({
-        where: { courseId, status: import_client5.EnrollmentStatus.ACTIVE },
-        include: {
-          student: {
-            include: {
-              user: { select: { id: true, name: true, email: true, phone: true } },
-              parent: { include: { user: { select: { name: true, phone: true } } } }
-            }
-          }
-        }
-      });
-      const totalLessons = await prisma.lesson.count({
-        where: { module: { courseId, isPublished: true }, isPublished: true }
-      });
-      const data = await Promise.all(
-        enrollments.map(async (e5) => {
-          const completed = await prisma.lessonProgress.count({
-            where: {
-              studentId: e5.student.id,
-              isCompleted: true,
-              lesson: { module: { courseId, isPublished: true }, isPublished: true }
-            }
-          });
-          return {
-            id: e5.id,
-            studentId: e5.student.id,
-            studentIdNumber: e5.student.studentIdNumber,
-            name: e5.student.user.name,
-            email: e5.student.user.email,
-            phone: e5.student.user.phone,
-            parentName: e5.student.parent?.user?.name || "N/A",
-            enrolledAt: e5.enrolledAt.toISOString(),
-            status: e5.status,
-            completedLessons: completed,
-            totalLessons,
-            progressPercentage: totalLessons > 0 ? Math.round(completed / totalLessons * 100) : 0
-          };
-        })
-      );
-      res.json({ success: true, data });
-    } catch (error64) {
-      console.error("Error fetching course enrollments:", error64);
-      res.status(500).json({ success: false, message: "Failed to fetch course enrollments" });
-    }
-  }
-);
-courseRouter.post(
-  "/lessons/:id/progress",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const lesson = await prisma.lesson.findUnique({
-        where: { id },
-        include: { module: true }
-      });
-      if (!lesson) {
-        res.status(404).json({ success: false, message: "Lesson not found" });
-        return;
-      }
-      const context = await resolveAuthContext(req);
-      if (!context.studentProfileId && req.user.role !== "SUPER_ADMIN") {
-        res.status(403).json({ success: false, message: "Only enrolled students can record lesson progress" });
-        return;
-      }
-      const studentId = context.studentProfileId;
-      const enrollment = await prisma.enrollment.findUnique({
-        where: { studentId_courseId: { studentId, courseId: lesson.module.courseId } }
-      });
-      if (enrollment?.status !== import_client5.EnrollmentStatus.ACTIVE && req.user.role !== "SUPER_ADMIN") {
-        res.status(403).json({ success: false, message: "Student is not actively enrolled in this course" });
-        return;
-      }
-      const { isCompleted } = req.body;
-      const completedVal = isCompleted !== void 0 ? Boolean(isCompleted) : true;
-      const progress = await prisma.lessonProgress.upsert({
-        where: { studentId_lessonId: { studentId, lessonId: id } },
-        update: {
-          isCompleted: completedVal,
-          completedAt: completedVal ? /* @__PURE__ */ new Date() : null,
-          lastViewedAt: /* @__PURE__ */ new Date()
-        },
-        create: {
-          studentId,
-          lessonId: id,
-          isCompleted: completedVal,
-          completedAt: completedVal ? /* @__PURE__ */ new Date() : null,
-          lastViewedAt: /* @__PURE__ */ new Date()
-        }
-      });
-      const totalLessons = await prisma.lesson.count({
-        where: { module: { courseId: lesson.module.courseId, isPublished: true }, isPublished: true }
-      });
-      const completedCount = await prisma.lessonProgress.count({
-        where: {
-          studentId,
-          isCompleted: true,
-          lesson: { module: { courseId: lesson.module.courseId, isPublished: true }, isPublished: true }
-        }
-      });
-      const courseProgress = totalLessons > 0 ? Math.round(completedCount / totalLessons * 100) : 0;
-      res.json({
-        success: true,
-        data: {
-          progress,
-          courseProgress,
-          completedCount,
-          totalLessons
-        },
-        message: completedVal ? "Lesson marked as completed!" : "Lesson progress updated"
-      });
-    } catch (error64) {
-      console.error("Error recording lesson progress:", error64);
-      res.status(500).json({ success: false, message: "Failed to record lesson progress" });
-    }
-  }
-);
-courseRouter.get(
-  "/courses/:courseId/my-progress",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const courseId = req.params.courseId;
-      const context = await resolveAuthContext(req);
-      if (!context.studentProfileId && req.user.role !== "SUPER_ADMIN") {
-        res.status(403).json({ success: false, message: "Student profile required" });
-        return;
-      }
-      const studentId = context.studentProfileId;
-      const [totalLessons, completedRecords] = await Promise.all([
-        prisma.lesson.count({
-          where: { module: { courseId, isPublished: true }, isPublished: true }
-        }),
-        prisma.lessonProgress.findMany({
-          where: {
-            studentId,
-            isCompleted: true,
-            lesson: { module: { courseId, isPublished: true }, isPublished: true }
-          },
-          select: { lessonId: true, completedAt: true }
-        })
-      ]);
-      const percentage = totalLessons > 0 ? Math.round(completedRecords.length / totalLessons * 100) : 0;
-      res.json({
-        success: true,
-        data: {
-          courseId,
-          totalLessons,
-          completedCount: completedRecords.length,
-          percentage,
-          completedLessons: completedRecords
-        }
-      });
-    } catch (error64) {
-      console.error("Error fetching course progress:", error64);
-      res.status(500).json({ success: false, message: "Failed to fetch course progress" });
-    }
-  }
-);
-
-// backend/src/routes/file.routes.ts
-var import_express7 = __toESM(require_express2());
-var import_fs5 = __toESM(require("fs"));
-var import_path5 = __toESM(require("path"));
-var import_jsonwebtoken5 = __toESM(require_jsonwebtoken());
-
-// backend/src/middleware/fileSecurity.ts
-var import_path3 = __toESM(require("path"));
-var import_fs3 = __toESM(require("fs"));
-var import_crypto4 = __toESM(require("crypto"));
-var import_multer = __toESM(require_multer());
 
 // backend/src/services/storage.service.ts
 var import_client_s3 = __toESM(require_dist_cjs16());
 var import_s3_request_presigner = __toESM(require_dist_cjs17());
-var import_fs2 = __toESM(require("fs"));
-var import_path2 = __toESM(require("path"));
-var import_crypto3 = __toESM(require("crypto"));
+var import_fs3 = __toESM(require("fs"));
+var import_path3 = __toESM(require("path"));
+var import_crypto5 = __toESM(require("crypto"));
 var import_stream2 = require("stream");
+
+// backend/src/middleware/fileSecurity.ts
+var import_path2 = __toESM(require("path"));
+var import_fs2 = __toESM(require("fs"));
+var import_crypto4 = __toESM(require("crypto"));
+var import_multer = __toESM(require_multer());
+var isServerless = !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.CF_PAGES || typeof globalThis.WebSocketPair !== "undefined");
+var baseDir = typeof process !== "undefined" && process.cwd ? process.cwd() : "/tmp";
+var UPLOAD_STORAGE_DIR = isServerless ? import_path2.default.join("/tmp", "uploads") : import_path2.default.resolve(baseDir, "storage/uploads");
+try {
+  if (import_fs2.default.existsSync && !import_fs2.default.existsSync(UPLOAD_STORAGE_DIR)) {
+    import_fs2.default.mkdirSync(UPLOAD_STORAGE_DIR, { recursive: true });
+  }
+} catch {
+}
+var FILE_SIZE_LIMITS = {
+  IMAGE: 10 * 1024 * 1024,
+  // 10 MB
+  PDF: 25 * 1024 * 1024,
+  // 25 MB
+  DOCUMENT: 25 * 1024 * 1024,
+  // 25 MB
+  VIDEO: 100 * 1024 * 1024,
+  // 100 MB
+  MAX_OVERALL: 100 * 1024 * 1024
+  // 100 MB
+};
+var DANGEROUS_EXTENSIONS = /* @__PURE__ */ new Set([
+  ".exe",
+  ".dll",
+  ".bat",
+  ".cmd",
+  ".sh",
+  ".bash",
+  ".bin",
+  ".php",
+  ".phtml",
+  ".php3",
+  ".php4",
+  ".php5",
+  ".phps",
+  ".jsp",
+  ".jspx",
+  ".asp",
+  ".aspx",
+  ".asa",
+  ".asax",
+  ".py",
+  ".pl",
+  ".cgi",
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".vbs",
+  ".vbe",
+  ".ps1",
+  ".ps2",
+  ".scr",
+  ".jar",
+  ".war",
+  ".ear",
+  ".hta",
+  ".svg",
+  ".html",
+  ".htm",
+  ".xhtml",
+  ".shtml",
+  ".com",
+  ".pif",
+  ".msi",
+  ".msp",
+  ".reg",
+  ".wsf",
+  ".wsh"
+]);
+function sanitizeFilename(rawName) {
+  if (!rawName) return "unnamed_file";
+  let clean = rawName.replace(/\0/g, "");
+  clean = import_path2.default.basename(clean);
+  clean = clean.replace(/\.\.+/g, ".").replace(/[:/\\]/g, "_");
+  clean = clean.replace(/[\x00-\x1F\x7F-\x9F]/g, "");
+  clean = clean.replace(/[^a-zA-Z0-9._-]/g, "_");
+  if (clean.length > 100) {
+    const ext = import_path2.default.extname(clean);
+    clean = clean.slice(0, 95) + ext;
+  }
+  return clean || "file";
+}
+function verifyPathSafety(targetPath, rootDir = UPLOAD_STORAGE_DIR) {
+  if (!targetPath) return false;
+  const normalizedTarget = targetPath.replace(/\\/g, "/");
+  const normalizedRoot = rootDir.replace(/\\/g, "/");
+  const resolvedRoot = import_path2.default.resolve(normalizedRoot);
+  const resolvedTarget = import_path2.default.resolve(normalizedTarget);
+  const rootWithSep = resolvedRoot.endsWith(import_path2.default.sep) ? resolvedRoot : resolvedRoot + import_path2.default.sep;
+  return resolvedTarget.startsWith(rootWithSep) || resolvedTarget === resolvedRoot;
+}
+function inspectForDangerousContent(buffer, declaredExt) {
+  if (buffer.length < 2) {
+    return { isDangerous: true, reason: "File payload is empty or too small" };
+  }
+  if (buffer[0] === 77 && buffer[1] === 90) {
+    return { isDangerous: true, reason: "Security alert: Windows executable (PE/MZ) binary detected" };
+  }
+  if (buffer.length >= 4 && buffer[0] === 127 && buffer[1] === 69 && buffer[2] === 76 && buffer[3] === 70) {
+    return { isDangerous: true, reason: "Security alert: Linux ELF executable binary detected" };
+  }
+  if (buffer.length >= 4) {
+    const magic32 = buffer.readUInt32BE(0);
+    if (magic32 === 4277009102 || magic32 === 4277009103 || magic32 === 3405691582) {
+      return { isDangerous: true, reason: "Security alert: Mach-O/Java executable binary detected" };
+    }
+  }
+  if (buffer[0] === 35 && buffer[1] === 33) {
+    return { isDangerous: true, reason: "Security alert: Executable shell script (#!) detected" };
+  }
+  const headSnippet = buffer.slice(0, Math.min(buffer.length, 2048)).toString("utf-8").toLowerCase();
+  const dangerousSignatures = [
+    "<?php",
+    "<?=",
+    "<script",
+    "<iframe",
+    "<object",
+    "<embed",
+    // eslint-disable-next-line no-script-url -- signature check for uploaded malicious files
+    "javascript:",
+    "eval(",
+    "base64_decode(",
+    "system(",
+    "passthru(",
+    "shell_exec("
+  ];
+  for (const sig of dangerousSignatures) {
+    if (headSnippet.includes(sig)) {
+      return { isDangerous: true, reason: `Security alert: Embedded executable script signature [${sig}] detected` };
+    }
+  }
+  const ext = declaredExt.toLowerCase();
+  if (DANGEROUS_EXTENSIONS.has(ext)) {
+    return { isDangerous: true, reason: `Security alert: Dangerous file extension [${ext}] is prohibited` };
+  }
+  return { isDangerous: false };
+}
+function detectMimeAndCategory(buffer, declaredFilename) {
+  const ext = import_path2.default.extname(declaredFilename).toLowerCase();
+  if (buffer.length >= 5 && buffer[0] === 37 && buffer[1] === 80 && buffer[2] === 68 && buffer[3] === 70 && buffer[4] === 45) {
+    if (ext !== ".pdf") {
+      return { isValid: false, reason: "MIME mismatch: PDF file signature does not match declared extension" };
+    }
+    return { isValid: true, category: "PDF", detectedMime: "application/pdf", matchedExt: ".pdf" };
+  }
+  if (buffer.length >= 8 && buffer[0] === 137 && buffer[1] === 80 && buffer[2] === 78 && buffer[3] === 71 && buffer[4] === 13 && buffer[5] === 10 && buffer[6] === 26 && buffer[7] === 10) {
+    if (ext !== ".png") {
+      return { isValid: false, reason: "MIME mismatch: PNG signature does not match declared extension" };
+    }
+    return { isValid: true, category: "IMAGE", detectedMime: "image/png", matchedExt: ".png" };
+  }
+  if (buffer.length >= 3 && buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255) {
+    if (ext !== ".jpg" && ext !== ".jpeg") {
+      return { isValid: false, reason: "MIME mismatch: JPEG signature does not match declared extension" };
+    }
+    return { isValid: true, category: "IMAGE", detectedMime: "image/jpeg", matchedExt: ext };
+  }
+  if (buffer.length >= 12 && buffer[0] === 82 && buffer[1] === 73 && buffer[2] === 70 && buffer[3] === 70 && buffer[8] === 87 && buffer[9] === 69 && buffer[10] === 66 && buffer[11] === 80) {
+    if (ext !== ".webp") {
+      return { isValid: false, reason: "MIME mismatch: WebP signature does not match declared extension" };
+    }
+    return { isValid: true, category: "IMAGE", detectedMime: "image/webp", matchedExt: ".webp" };
+  }
+  if (buffer.length >= 12) {
+    const ftyp = buffer.slice(4, 8).toString("ascii");
+    if (ftyp === "ftyp") {
+      if (ext !== ".mp4" && ext !== ".mov" && ext !== ".m4v") {
+        return { isValid: false, reason: "MIME mismatch: MP4/MOV video signature does not match declared extension" };
+      }
+      return { isValid: true, category: "VIDEO", detectedMime: "video/mp4", matchedExt: ext };
+    }
+  }
+  if (buffer.length >= 4 && buffer[0] === 26 && buffer[1] === 69 && buffer[2] === 223 && buffer[3] === 163) {
+    if (ext !== ".webm") {
+      return { isValid: false, reason: "MIME mismatch: WebM video signature does not match declared extension" };
+    }
+    return { isValid: true, category: "VIDEO", detectedMime: "video/webm", matchedExt: ".webm" };
+  }
+  if (buffer.length >= 4 && buffer[0] === 80 && buffer[1] === 75 && buffer[2] === 3 && buffer[3] === 4) {
+    if (ext === ".docx") {
+      return {
+        isValid: true,
+        category: "DOCUMENT",
+        detectedMime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        matchedExt: ".docx"
+      };
+    }
+    if (ext === ".pptx") {
+      return {
+        isValid: true,
+        category: "DOCUMENT",
+        detectedMime: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        matchedExt: ".pptx"
+      };
+    }
+    if (ext === ".xlsx") {
+      return {
+        isValid: true,
+        category: "DOCUMENT",
+        detectedMime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        matchedExt: ".xlsx"
+      };
+    }
+  }
+  if (ext === ".txt") {
+    let isAscii = true;
+    for (let i5 = 0; i5 < Math.min(buffer.length, 512); i5++) {
+      if (buffer[i5] === 0) {
+        isAscii = false;
+        break;
+      }
+    }
+    if (isAscii) {
+      return { isValid: true, category: "DOCUMENT", detectedMime: "text/plain", matchedExt: ".txt" };
+    }
+  }
+  return {
+    isValid: false,
+    reason: `Unsupported or corrupted file format. Declared extension '${ext}' does not match any allowed learning material signature (PDF, PNG, JPG, WebP, MP4, WebM, DOCX, TXT)`
+  };
+}
+async function validateAndSaveFile(file2, contextSubdir = "materials") {
+  const rawFilename = file2.originalname || "upload";
+  const declaredExt = import_path2.default.extname(rawFilename).toLowerCase();
+  if (DANGEROUS_EXTENSIONS.has(declaredExt)) {
+    return {
+      success: false,
+      statusCode: 400,
+      error: `Security violation: File extension '${declaredExt}' is prohibited.`
+    };
+  }
+  const securityScan = inspectForDangerousContent(file2.buffer, declaredExt);
+  if (securityScan.isDangerous) {
+    return {
+      success: false,
+      statusCode: 400,
+      error: `Security rejection: ${securityScan.reason}`
+    };
+  }
+  const mimeScan = detectMimeAndCategory(file2.buffer, rawFilename);
+  if (!mimeScan.isValid || !mimeScan.category) {
+    return {
+      success: false,
+      statusCode: 400,
+      error: mimeScan.reason || "Invalid file content: Magic byte signature does not match allowed types."
+    };
+  }
+  const category = mimeScan.category;
+  const maxAllowed = FILE_SIZE_LIMITS[category];
+  if (file2.buffer.length > maxAllowed) {
+    const maxMb = Math.round(maxAllowed / (1024 * 1024));
+    return {
+      success: false,
+      statusCode: 413,
+      error: `File size (${(file2.buffer.length / (1024 * 1024)).toFixed(1)} MB) exceeds the limit of ${maxMb} MB for ${category} files.`
+    };
+  }
+  const sanitizedFilename = sanitizeFilename(rawFilename);
+  const randomId = import_crypto4.default.randomUUID();
+  const timestamp = Date.now();
+  const safeExt = mimeScan.matchedExt || declaredExt;
+  const storageKey = `${randomId}-${timestamp}${safeExt}`;
+  const cleanSubdir = contextSubdir.replace(/[^a-zA-Z0-9_-]/g, "");
+  const targetDir = import_path2.default.join(UPLOAD_STORAGE_DIR, cleanSubdir);
+  if (!verifyPathSafety(targetDir)) {
+    return { success: false, statusCode: 400, error: "Path traversal violation detected" };
+  }
+  if (!import_fs2.default.existsSync(targetDir)) {
+    import_fs2.default.mkdirSync(targetDir, { recursive: true });
+  }
+  const relativeStoragePath = import_path2.default.join(cleanSubdir, storageKey);
+  const absoluteStoragePath = import_path2.default.join(targetDir, storageKey);
+  if (!verifyPathSafety(absoluteStoragePath)) {
+    return { success: false, statusCode: 400, error: "Path traversal violation detected" };
+  }
+  if (StorageService.isR2Configured()) {
+    const uploadResult = await StorageService.uploadFile(
+      file2.buffer,
+      rawFilename,
+      mimeScan.detectedMime
+    );
+    return {
+      success: true,
+      data: {
+        category,
+        detectedMime: mimeScan.detectedMime,
+        extension: safeExt,
+        sanitizedFilename,
+        storageKey: uploadResult.storageKey,
+        relativeStoragePath: uploadResult.storageKey,
+        absoluteStoragePath: uploadResult.storageKey
+      }
+    };
+  }
+  await import_fs2.default.promises.writeFile(absoluteStoragePath, file2.buffer);
+  return {
+    success: true,
+    data: {
+      category,
+      detectedMime: mimeScan.detectedMime,
+      extension: safeExt,
+      sanitizedFilename,
+      storageKey,
+      relativeStoragePath,
+      absoluteStoragePath
+    }
+  };
+}
+var secureUpload = (0, import_multer.default)({
+  storage: import_multer.default.memoryStorage(),
+  limits: {
+    fileSize: FILE_SIZE_LIMITS.MAX_OVERALL,
+    files: 1
+  }
+});
+
+// backend/src/services/storage.service.ts
 var StorageService = class {
   static s3Client = null;
   static bucketName = process.env.R2_BUCKET_NAME || "";
@@ -146126,9 +145370,9 @@ var StorageService = class {
    * Generates a collision-resistant, non-predictable storage object key
    */
   static generateObjectKey(originalFilename) {
-    const ext = import_path2.default.extname(originalFilename).toLowerCase();
+    const ext = import_path3.default.extname(originalFilename).toLowerCase();
     const datePrefix = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "/");
-    const randomId = import_crypto3.default.randomUUID();
+    const randomId = import_crypto5.default.randomUUID();
     return `academy/${datePrefix}/${randomId}${ext}`;
   }
   /**
@@ -146180,15 +145424,15 @@ var StorageService = class {
     }
     if (!process.env.CF_WORKER && !process.env.CF_PAGES) {
       try {
-        const localPath = import_path2.default.resolve(UPLOAD_STORAGE_DIR, objectKey);
-        const localDir = import_path2.default.dirname(localPath);
-        if (!import_fs2.default.existsSync(localDir)) {
-          import_fs2.default.mkdirSync(localDir, { recursive: true });
+        const localPath = import_path3.default.resolve(UPLOAD_STORAGE_DIR, objectKey);
+        const localDir = import_path3.default.dirname(localPath);
+        if (!import_fs3.default.existsSync(localDir)) {
+          import_fs3.default.mkdirSync(localDir, { recursive: true });
         }
         if (!verifyPathSafety(localPath)) {
           throw new Error("Path traversal detected in storage path resolution");
         }
-        await import_fs2.default.promises.writeFile(localPath, fileBuffer);
+        await import_fs3.default.promises.writeFile(localPath, fileBuffer);
         return {
           storageKey: objectKey,
           storageProvider: "LOCAL",
@@ -146329,11 +145573,11 @@ var StorageService = class {
         contentType: inMem.mimeType
       };
     }
-    const localPath = import_path2.default.resolve(UPLOAD_STORAGE_DIR, storageKey);
-    if (verifyPathSafety(localPath) && import_fs2.default.existsSync(localPath)) {
-      const stat = await import_fs2.default.promises.stat(localPath);
+    const localPath = import_path3.default.resolve(UPLOAD_STORAGE_DIR, storageKey);
+    if (verifyPathSafety(localPath) && import_fs3.default.existsSync(localPath)) {
+      const stat = await import_fs3.default.promises.stat(localPath);
       return {
-        stream: import_fs2.default.createReadStream(localPath),
+        stream: import_fs3.default.createReadStream(localPath),
         contentLength: stat.size
       };
     }
@@ -146343,7 +145587,7 @@ var StorageService = class {
    * Secure receipt storage directory
    */
   static getReceiptsDir() {
-    return import_path2.default.resolve(UPLOAD_STORAGE_DIR, "receipts");
+    return import_path3.default.resolve(UPLOAD_STORAGE_DIR, "receipts");
   }
   /**
    * Uploads payment receipt/screenshot with multi-tiered persistence:
@@ -146355,7 +145599,7 @@ var StorageService = class {
    */
   static async uploadReceipt(fileBuffer, filename, mimeType) {
     const receiptsDir = this.getReceiptsDir();
-    const localPath = import_path2.default.resolve(receiptsDir, filename);
+    const localPath = import_path3.default.resolve(receiptsDir, filename);
     if (!verifyPathSafety(localPath, receiptsDir) || filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
       throw new Error("Path traversal detected in receipt storage path resolution");
     }
@@ -146404,10 +145648,10 @@ var StorageService = class {
     }
     if (!process.env.CF_WORKER && !process.env.CF_PAGES) {
       try {
-        if (!import_fs2.default.existsSync(receiptsDir)) {
-          import_fs2.default.mkdirSync(receiptsDir, { recursive: true });
+        if (!import_fs3.default.existsSync(receiptsDir)) {
+          import_fs3.default.mkdirSync(receiptsDir, { recursive: true });
         }
-        await import_fs2.default.promises.writeFile(localPath, fileBuffer);
+        await import_fs3.default.promises.writeFile(localPath, fileBuffer);
         return {
           storageKey: objectKey,
           storageProvider: "LOCAL",
@@ -146467,7 +145711,7 @@ var StorageService = class {
    */
   static async getReceiptStream(filename) {
     const receiptsDir = this.getReceiptsDir();
-    const localPath = import_path2.default.resolve(receiptsDir, filename);
+    const localPath = import_path3.default.resolve(receiptsDir, filename);
     if (!verifyPathSafety(localPath, receiptsDir) || filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
       throw new Error("Path traversal detected in receipt storage path resolution");
     }
@@ -146535,9 +145779,9 @@ var StorageService = class {
         contentType: inMem.mimeType
       };
     }
-    if (import_fs2.default.existsSync(localPath)) {
-      const stat = await import_fs2.default.promises.stat(localPath);
-      const ext = import_path2.default.extname(filename).toLowerCase();
+    if (import_fs3.default.existsSync(localPath)) {
+      const stat = await import_fs3.default.promises.stat(localPath);
+      const ext = import_path3.default.extname(filename).toLowerCase();
       const mimeMap = {
         ".png": "image/png",
         ".jpg": "image/jpeg",
@@ -146546,7 +145790,7 @@ var StorageService = class {
         ".pdf": "application/pdf"
       };
       return {
-        stream: import_fs2.default.createReadStream(localPath),
+        stream: import_fs3.default.createReadStream(localPath),
         contentLength: stat.size,
         contentType: mimeMap[ext] || "application/octet-stream"
       };
@@ -146595,10 +145839,10 @@ var StorageService = class {
     }
     this.fileMemoryCache.delete(storageKey);
     this.receiptMemoryCache.delete(rawFilename);
-    const localPath = import_path2.default.resolve(UPLOAD_STORAGE_DIR, storageKey);
-    if (verifyPathSafety(localPath) && import_fs2.default.existsSync(localPath)) {
+    const localPath = import_path3.default.resolve(UPLOAD_STORAGE_DIR, storageKey);
+    if (verifyPathSafety(localPath) && import_fs3.default.existsSync(localPath)) {
       try {
-        await import_fs2.default.promises.unlink(localPath);
+        await import_fs3.default.promises.unlink(localPath);
       } catch {
       }
     }
@@ -146614,419 +145858,8 @@ var StorageService = class {
   }
 };
 
-// backend/src/middleware/fileSecurity.ts
-var isServerless = !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.CF_PAGES || typeof globalThis.WebSocketPair !== "undefined");
-var baseDir = typeof process !== "undefined" && process.cwd ? process.cwd() : "/tmp";
-var UPLOAD_STORAGE_DIR = isServerless ? import_path3.default.join("/tmp", "uploads") : import_path3.default.resolve(baseDir, "storage/uploads");
-try {
-  if (import_fs3.default.existsSync && !import_fs3.default.existsSync(UPLOAD_STORAGE_DIR)) {
-    import_fs3.default.mkdirSync(UPLOAD_STORAGE_DIR, { recursive: true });
-  }
-} catch {
-}
-var FILE_SIZE_LIMITS = {
-  IMAGE: 10 * 1024 * 1024,
-  // 10 MB
-  PDF: 25 * 1024 * 1024,
-  // 25 MB
-  DOCUMENT: 25 * 1024 * 1024,
-  // 25 MB
-  VIDEO: 100 * 1024 * 1024,
-  // 100 MB
-  MAX_OVERALL: 100 * 1024 * 1024
-  // 100 MB
-};
-var DANGEROUS_EXTENSIONS = /* @__PURE__ */ new Set([
-  ".exe",
-  ".dll",
-  ".bat",
-  ".cmd",
-  ".sh",
-  ".bash",
-  ".bin",
-  ".php",
-  ".phtml",
-  ".php3",
-  ".php4",
-  ".php5",
-  ".phps",
-  ".jsp",
-  ".jspx",
-  ".asp",
-  ".aspx",
-  ".asa",
-  ".asax",
-  ".py",
-  ".pl",
-  ".cgi",
-  ".js",
-  ".mjs",
-  ".cjs",
-  ".vbs",
-  ".vbe",
-  ".ps1",
-  ".ps2",
-  ".scr",
-  ".jar",
-  ".war",
-  ".ear",
-  ".hta",
-  ".svg",
-  ".html",
-  ".htm",
-  ".xhtml",
-  ".shtml",
-  ".com",
-  ".pif",
-  ".msi",
-  ".msp",
-  ".reg",
-  ".wsf",
-  ".wsh"
-]);
-function sanitizeFilename(rawName) {
-  if (!rawName) return "unnamed_file";
-  let clean = rawName.replace(/\0/g, "");
-  clean = import_path3.default.basename(clean);
-  clean = clean.replace(/\.\.+/g, ".").replace(/[:/\\]/g, "_");
-  clean = clean.replace(/[\x00-\x1F\x7F-\x9F]/g, "");
-  clean = clean.replace(/[^a-zA-Z0-9._-]/g, "_");
-  if (clean.length > 100) {
-    const ext = import_path3.default.extname(clean);
-    clean = clean.slice(0, 95) + ext;
-  }
-  return clean || "file";
-}
-function verifyPathSafety(targetPath, rootDir = UPLOAD_STORAGE_DIR) {
-  if (!targetPath) return false;
-  const normalizedTarget = targetPath.replace(/\\/g, "/");
-  const normalizedRoot = rootDir.replace(/\\/g, "/");
-  const resolvedRoot = import_path3.default.resolve(normalizedRoot);
-  const resolvedTarget = import_path3.default.resolve(normalizedTarget);
-  const rootWithSep = resolvedRoot.endsWith(import_path3.default.sep) ? resolvedRoot : resolvedRoot + import_path3.default.sep;
-  return resolvedTarget.startsWith(rootWithSep) || resolvedTarget === resolvedRoot;
-}
-function inspectForDangerousContent(buffer, declaredExt) {
-  if (buffer.length < 2) {
-    return { isDangerous: true, reason: "File payload is empty or too small" };
-  }
-  if (buffer[0] === 77 && buffer[1] === 90) {
-    return { isDangerous: true, reason: "Security alert: Windows executable (PE/MZ) binary detected" };
-  }
-  if (buffer.length >= 4 && buffer[0] === 127 && buffer[1] === 69 && buffer[2] === 76 && buffer[3] === 70) {
-    return { isDangerous: true, reason: "Security alert: Linux ELF executable binary detected" };
-  }
-  if (buffer.length >= 4) {
-    const magic32 = buffer.readUInt32BE(0);
-    if (magic32 === 4277009102 || magic32 === 4277009103 || magic32 === 3405691582) {
-      return { isDangerous: true, reason: "Security alert: Mach-O/Java executable binary detected" };
-    }
-  }
-  if (buffer[0] === 35 && buffer[1] === 33) {
-    return { isDangerous: true, reason: "Security alert: Executable shell script (#!) detected" };
-  }
-  const headSnippet = buffer.slice(0, Math.min(buffer.length, 2048)).toString("utf-8").toLowerCase();
-  const dangerousSignatures = [
-    "<?php",
-    "<?=",
-    "<script",
-    "<iframe",
-    "<object",
-    "<embed",
-    // eslint-disable-next-line no-script-url -- signature check for uploaded malicious files
-    "javascript:",
-    "eval(",
-    "base64_decode(",
-    "system(",
-    "passthru(",
-    "shell_exec("
-  ];
-  for (const sig of dangerousSignatures) {
-    if (headSnippet.includes(sig)) {
-      return { isDangerous: true, reason: `Security alert: Embedded executable script signature [${sig}] detected` };
-    }
-  }
-  const ext = declaredExt.toLowerCase();
-  if (DANGEROUS_EXTENSIONS.has(ext)) {
-    return { isDangerous: true, reason: `Security alert: Dangerous file extension [${ext}] is prohibited` };
-  }
-  return { isDangerous: false };
-}
-function detectMimeAndCategory(buffer, declaredFilename) {
-  const ext = import_path3.default.extname(declaredFilename).toLowerCase();
-  if (buffer.length >= 5 && buffer[0] === 37 && buffer[1] === 80 && buffer[2] === 68 && buffer[3] === 70 && buffer[4] === 45) {
-    if (ext !== ".pdf") {
-      return { isValid: false, reason: "MIME mismatch: PDF file signature does not match declared extension" };
-    }
-    return { isValid: true, category: "PDF", detectedMime: "application/pdf", matchedExt: ".pdf" };
-  }
-  if (buffer.length >= 8 && buffer[0] === 137 && buffer[1] === 80 && buffer[2] === 78 && buffer[3] === 71 && buffer[4] === 13 && buffer[5] === 10 && buffer[6] === 26 && buffer[7] === 10) {
-    if (ext !== ".png") {
-      return { isValid: false, reason: "MIME mismatch: PNG signature does not match declared extension" };
-    }
-    return { isValid: true, category: "IMAGE", detectedMime: "image/png", matchedExt: ".png" };
-  }
-  if (buffer.length >= 3 && buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255) {
-    if (ext !== ".jpg" && ext !== ".jpeg") {
-      return { isValid: false, reason: "MIME mismatch: JPEG signature does not match declared extension" };
-    }
-    return { isValid: true, category: "IMAGE", detectedMime: "image/jpeg", matchedExt: ext };
-  }
-  if (buffer.length >= 12 && buffer[0] === 82 && buffer[1] === 73 && buffer[2] === 70 && buffer[3] === 70 && buffer[8] === 87 && buffer[9] === 69 && buffer[10] === 66 && buffer[11] === 80) {
-    if (ext !== ".webp") {
-      return { isValid: false, reason: "MIME mismatch: WebP signature does not match declared extension" };
-    }
-    return { isValid: true, category: "IMAGE", detectedMime: "image/webp", matchedExt: ".webp" };
-  }
-  if (buffer.length >= 12) {
-    const ftyp = buffer.slice(4, 8).toString("ascii");
-    if (ftyp === "ftyp") {
-      if (ext !== ".mp4" && ext !== ".mov" && ext !== ".m4v") {
-        return { isValid: false, reason: "MIME mismatch: MP4/MOV video signature does not match declared extension" };
-      }
-      return { isValid: true, category: "VIDEO", detectedMime: "video/mp4", matchedExt: ext };
-    }
-  }
-  if (buffer.length >= 4 && buffer[0] === 26 && buffer[1] === 69 && buffer[2] === 223 && buffer[3] === 163) {
-    if (ext !== ".webm") {
-      return { isValid: false, reason: "MIME mismatch: WebM video signature does not match declared extension" };
-    }
-    return { isValid: true, category: "VIDEO", detectedMime: "video/webm", matchedExt: ".webm" };
-  }
-  if (buffer.length >= 4 && buffer[0] === 80 && buffer[1] === 75 && buffer[2] === 3 && buffer[3] === 4) {
-    if (ext === ".docx") {
-      return {
-        isValid: true,
-        category: "DOCUMENT",
-        detectedMime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        matchedExt: ".docx"
-      };
-    }
-    if (ext === ".pptx") {
-      return {
-        isValid: true,
-        category: "DOCUMENT",
-        detectedMime: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        matchedExt: ".pptx"
-      };
-    }
-    if (ext === ".xlsx") {
-      return {
-        isValid: true,
-        category: "DOCUMENT",
-        detectedMime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        matchedExt: ".xlsx"
-      };
-    }
-  }
-  if (ext === ".txt") {
-    let isAscii = true;
-    for (let i5 = 0; i5 < Math.min(buffer.length, 512); i5++) {
-      if (buffer[i5] === 0) {
-        isAscii = false;
-        break;
-      }
-    }
-    if (isAscii) {
-      return { isValid: true, category: "DOCUMENT", detectedMime: "text/plain", matchedExt: ".txt" };
-    }
-  }
-  return {
-    isValid: false,
-    reason: `Unsupported or corrupted file format. Declared extension '${ext}' does not match any allowed learning material signature (PDF, PNG, JPG, WebP, MP4, WebM, DOCX, TXT)`
-  };
-}
-async function validateAndSaveFile(file2, contextSubdir = "materials") {
-  const rawFilename = file2.originalname || "upload";
-  const declaredExt = import_path3.default.extname(rawFilename).toLowerCase();
-  if (DANGEROUS_EXTENSIONS.has(declaredExt)) {
-    return {
-      success: false,
-      statusCode: 400,
-      error: `Security violation: File extension '${declaredExt}' is prohibited.`
-    };
-  }
-  const securityScan = inspectForDangerousContent(file2.buffer, declaredExt);
-  if (securityScan.isDangerous) {
-    return {
-      success: false,
-      statusCode: 400,
-      error: `Security rejection: ${securityScan.reason}`
-    };
-  }
-  const mimeScan = detectMimeAndCategory(file2.buffer, rawFilename);
-  if (!mimeScan.isValid || !mimeScan.category) {
-    return {
-      success: false,
-      statusCode: 400,
-      error: mimeScan.reason || "Invalid file content: Magic byte signature does not match allowed types."
-    };
-  }
-  const category = mimeScan.category;
-  const maxAllowed = FILE_SIZE_LIMITS[category];
-  if (file2.buffer.length > maxAllowed) {
-    const maxMb = Math.round(maxAllowed / (1024 * 1024));
-    return {
-      success: false,
-      statusCode: 413,
-      error: `File size (${(file2.buffer.length / (1024 * 1024)).toFixed(1)} MB) exceeds the limit of ${maxMb} MB for ${category} files.`
-    };
-  }
-  const sanitizedFilename = sanitizeFilename(rawFilename);
-  const randomId = import_crypto4.default.randomUUID();
-  const timestamp = Date.now();
-  const safeExt = mimeScan.matchedExt || declaredExt;
-  const storageKey = `${randomId}-${timestamp}${safeExt}`;
-  const cleanSubdir = contextSubdir.replace(/[^a-zA-Z0-9_-]/g, "");
-  const targetDir = import_path3.default.join(UPLOAD_STORAGE_DIR, cleanSubdir);
-  if (!verifyPathSafety(targetDir)) {
-    return { success: false, statusCode: 400, error: "Path traversal violation detected" };
-  }
-  if (!import_fs3.default.existsSync(targetDir)) {
-    import_fs3.default.mkdirSync(targetDir, { recursive: true });
-  }
-  const relativeStoragePath = import_path3.default.join(cleanSubdir, storageKey);
-  const absoluteStoragePath = import_path3.default.join(targetDir, storageKey);
-  if (!verifyPathSafety(absoluteStoragePath)) {
-    return { success: false, statusCode: 400, error: "Path traversal violation detected" };
-  }
-  if (StorageService.isR2Configured()) {
-    const uploadResult = await StorageService.uploadFile(
-      file2.buffer,
-      rawFilename,
-      mimeScan.detectedMime
-    );
-    return {
-      success: true,
-      data: {
-        category,
-        detectedMime: mimeScan.detectedMime,
-        extension: safeExt,
-        sanitizedFilename,
-        storageKey: uploadResult.storageKey,
-        relativeStoragePath: uploadResult.storageKey,
-        absoluteStoragePath: uploadResult.storageKey
-      }
-    };
-  }
-  await import_fs3.default.promises.writeFile(absoluteStoragePath, file2.buffer);
-  return {
-    success: true,
-    data: {
-      category,
-      detectedMime: mimeScan.detectedMime,
-      extension: safeExt,
-      sanitizedFilename,
-      storageKey,
-      relativeStoragePath,
-      absoluteStoragePath
-    }
-  };
-}
-var secureUpload = (0, import_multer.default)({
-  storage: import_multer.default.memoryStorage(),
-  limits: {
-    fileSize: FILE_SIZE_LIMITS.MAX_OVERALL,
-    files: 1
-  }
-});
-
-// backend/src/routes/file.routes.ts
-init_devFallbackStore();
-
 // backend/src/routes/payment.routes.ts
-var import_express6 = __toESM(require_express2());
-var import_fs4 = __toESM(require("fs"));
-var import_path4 = __toESM(require("path"));
-var import_crypto6 = __toESM(require("crypto"));
-var import_jsonwebtoken4 = __toESM(require_jsonwebtoken());
-var import_multer2 = __toESM(require_multer());
-init_devFallbackStore();
-
-// backend/src/services/payu.service.ts
-var import_crypto5 = __toESM(require("crypto"));
-var PayUService = class {
-  /**
-   * Generate a PayU Request Hash (SHA-512).
-   * Exact PayU Sequence:
-   * key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||SALT
-   */
-  static generateHash(payload, salt) {
-    const parts = [
-      payload.key,
-      payload.txnid,
-      payload.amount,
-      payload.productinfo,
-      payload.firstname,
-      payload.email,
-      payload.udf1 ?? "",
-      payload.udf2 ?? "",
-      payload.udf3 ?? "",
-      payload.udf4 ?? "",
-      payload.udf5 ?? "",
-      "",
-      "",
-      "",
-      "",
-      ""
-      // udf6 to udf10 placeholders (PayU expects 11 pipes after email)
-    ];
-    const dataToHash = parts.join("|") + "|" + salt;
-    return import_crypto5.default.createHash("sha512").update(dataToHash).digest("hex");
-  }
-  /**
-   * Validate PayU Response (Reverse) Hash.
-   * Standard sequence:
-   * SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key
-   * If additionalCharges is present:
-   * additionalCharges|SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key
-   */
-  static verifyResponseHash(response, salt) {
-    if (!salt || typeof salt !== "string" || salt.trim() === "") return false;
-    if (!response || !response.hash || typeof response.hash !== "string") return false;
-    const parts = [
-      salt,
-      response.status,
-      "",
-      "",
-      "",
-      "",
-      "",
-      // udf10 to udf6
-      response.udf5 ?? "",
-      response.udf4 ?? "",
-      response.udf3 ?? "",
-      response.udf2 ?? "",
-      response.udf1 ?? "",
-      response.email ?? "",
-      response.firstname ?? "",
-      response.productinfo ?? "",
-      response.amount,
-      response.txnid,
-      response.key
-    ];
-    let dataToHash = parts.join("|");
-    if (response.additionalCharges) {
-      dataToHash = `${response.additionalCharges}|${dataToHash}`;
-    }
-    const calculatedHash = import_crypto5.default.createHash("sha512").update(dataToHash).digest("hex").toLowerCase();
-    const providedHash = response.hash.toLowerCase();
-    if (calculatedHash.length !== providedHash.length) return false;
-    try {
-      return import_crypto5.default.timingSafeEqual(Buffer.from(calculatedHash, "utf8"), Buffer.from(providedHash, "utf8"));
-    } catch {
-      return false;
-    }
-  }
-};
-function isPayUGatewayConfigured() {
-  return Boolean(
-    process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT && process.env.PAYU_MERCHANT_KEY.trim() !== "" && process.env.PAYU_MERCHANT_SALT.trim() !== ""
-  );
-}
-
-// backend/src/routes/payment.routes.ts
-var paymentRouter = (0, import_express6.Router)();
+var paymentRouter = (0, import_express5.Router)();
 var RECEIPTS_STORAGE_DIR = import_path4.default.resolve(UPLOAD_STORAGE_DIR, "receipts");
 try {
   if (!import_fs4.default.existsSync(RECEIPTS_STORAGE_DIR)) {
@@ -147704,7 +146537,7 @@ paymentRouter.post(["/payu/response", "/payu/verify"], async (req, res) => {
       if (isDigital) {
         downloadFileId = resolvedFileId;
         const jwtSecret = getJwtSecret();
-        downloadToken = import_jsonwebtoken4.default.sign(
+        downloadToken = import_jsonwebtoken3.default.sign(
           {
             fileId: downloadFileId,
             buyerEmail: email3 || sub?.email || "buyer@vijiskids.com",
@@ -147863,7 +146696,7 @@ paymentRouter.post("/razorpay/verify-payment", async (req, res) => {
     let downloadUrl = null;
     if (itemType === "NOTE" && itemId) {
       const jwtSecret = getJwtSecret();
-      downloadToken = import_jsonwebtoken4.default.sign(
+      downloadToken = import_jsonwebtoken3.default.sign(
         {
           fileId: itemId,
           buyerEmail: payment?.user?.email || "buyer@vijiskids.com",
@@ -147989,7 +146822,7 @@ paymentRouter.post("/registration", async (req, res) => {
     let downloadToken = null;
     let downloadUrl = null;
     if (isDocOrNote && (isFree || initialStatus === "VERIFIED")) {
-      downloadToken = import_jsonwebtoken4.default.sign(
+      downloadToken = import_jsonwebtoken3.default.sign(
         {
           fileId: itemId,
           buyerEmail: email3 || "guest@vijiskids.com",
@@ -148203,7 +147036,7 @@ paymentRouter.get("/status/:reference", async (req, res) => {
       }
       const jwtSecret = getJwtSecret();
       if (!downloadToken) {
-        downloadToken = import_jsonwebtoken4.default.sign(
+        downloadToken = import_jsonwebtoken3.default.sign(
           {
             fileId: sub.itemId,
             buyerEmail: sub.email || "guest@vijiskids.com",
@@ -148332,7 +147165,7 @@ paymentRouter.patch(
       let downloadToken = null;
       if (status === "VERIFIED" && updated?.itemType === "NOTE") {
         const jwtSecret = getJwtSecret();
-        downloadToken = updated.downloadToken || import_jsonwebtoken4.default.sign(
+        downloadToken = updated.downloadToken || import_jsonwebtoken3.default.sign(
           {
             fileId: updated.itemId,
             buyerEmail: updated.email || "guest@vijiskids.com",
@@ -148388,7 +147221,7 @@ paymentRouter.patch(
             if (!updated) {
               if (status === "VERIFIED" && parsedNotes.itemType === "NOTE" && !downloadToken) {
                 const jwtSecret = getJwtSecret();
-                downloadToken = import_jsonwebtoken4.default.sign(
+                downloadToken = import_jsonwebtoken3.default.sign(
                   {
                     fileId: parsedNotes.itemId,
                     buyerEmail: dbPayment.user?.email || "guest@vijiskids.com",
@@ -148462,7 +147295,1266 @@ paymentRouter.patch(
   }
 );
 
+// backend/src/routes/course.routes.ts
+var courseRouter = (0, import_express6.Router)();
+function optionalAuth(req, res, next) {
+  const authHeader = req.headers["authorization"];
+  const token = authHeader && authHeader.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
+  if (!token) {
+    return next();
+  }
+  try {
+    const decoded = import_jsonwebtoken4.default.verify(token, getJwtSecret());
+    req.user = decoded;
+  } catch {
+  }
+  next();
+}
+var publicCoursesCache = null;
+var CACHE_TTL_MS = 60 * 1e3;
+var invalidatePublicCoursesCache = () => {
+  publicCoursesCache = null;
+};
+courseRouter.get("/courses", optionalAuth, async (req, res) => {
+  try {
+    let whereCondition = {};
+    const role = req.user?.role;
+    if (!role && publicCoursesCache && Date.now() - publicCoursesCache.timestamp < CACHE_TTL_MS) {
+      res.json({ success: true, data: publicCoursesCache.data });
+      return;
+    }
+    if (!role || role === "STUDENT" || role === "PARENT") {
+      whereCondition = { isPublished: true, status: import_client73.CourseStatus.PUBLISHED };
+    } else if (role === "TEACHER") {
+      const context = await resolveAuthContext(req);
+      whereCondition = {
+        OR: [
+          { isPublished: true, status: import_client73.CourseStatus.PUBLISHED },
+          { teacherId: context.teacherProfileId }
+        ]
+      };
+    }
+    const courses = await prisma.course.findMany({
+      where: whereCondition,
+      include: {
+        teacher: { include: { user: { select: { name: true, email: true } } } },
+        _count: {
+          select: {
+            modules: { where: { isPublished: true } },
+            enrollments: { where: { status: import_client73.EnrollmentStatus.ACTIVE } }
+          }
+        }
+      },
+      orderBy: [{ level: "asc" }, { createdAt: "desc" }]
+    });
+    const hasAdultPhonicsInDb = courses.some(
+      (c5) => c5.code === "MASTERCLASS-01" || c5.code === "PHON-MC" || c5.id === "course-adult-phonics" || c5.level === import_client73.CourseLevel.MASTERCLASS && c5.title.toLowerCase().includes("phonics")
+    );
+    if (!hasAdultPhonicsInDb && (!role || role === "SUPER_ADMIN" || role === "ADMIN" || whereCondition.isPublished)) {
+      try {
+        const fallback2 = devFallbackStore.getCourseById("course-adult-phonics");
+        const autoSeeded = await prisma.course.upsert({
+          where: { code: "MASTERCLASS-01" },
+          update: {},
+          create: {
+            code: "MASTERCLASS-01",
+            title: fallback2?.title || "Phonics Teacher Training (Adults)",
+            slug: "phonics-masterclass",
+            description: fallback2?.description || "Phonics Masterclass for Parents & Tutors",
+            subtitle: fallback2?.subtitle || "Phonics Masterclass for Parents & Tutors",
+            level: import_client73.CourseLevel.MASTERCLASS,
+            fee: fallback2?.fee || 5500,
+            currency: "INR",
+            status: import_client73.CourseStatus.PUBLISHED,
+            isPublished: true,
+            targetAge: fallback2?.targetAge || "Adults (Parents, Teachers & Tutors)",
+            duration: fallback2?.duration || "10 Days",
+            weeklySchedule: fallback2?.weeklySchedule || "Daily (7:00 PM \u2013 8:00 PM IST)",
+            classFormat: fallback2?.classFormat || "Group session",
+            topics: fallback2?.topics || [],
+            features: fallback2?.features || []
+          },
+          include: {
+            teacher: { include: { user: { select: { name: true, email: true } } } },
+            _count: {
+              select: {
+                modules: { where: { isPublished: true } },
+                enrollments: { where: { status: import_client73.EnrollmentStatus.ACTIVE } }
+              }
+            }
+          }
+        });
+        courses.push(autoSeeded);
+      } catch (autoSeedErr) {
+        console.warn("Auto-seed MASTERCLASS-01 warning:", autoSeedErr);
+      }
+    }
+    let enrolledCourseIds = [];
+    let progressMap = {};
+    if (req.user?.role === "STUDENT") {
+      const context = await resolveAuthContext(req);
+      if (context.studentProfileId) {
+        const enrollments = await prisma.enrollment.findMany({
+          where: { studentId: context.studentProfileId, status: import_client73.EnrollmentStatus.ACTIVE },
+          select: { courseId: true }
+        });
+        enrolledCourseIds = enrollments.map((e5) => e5.courseId);
+        for (const cid of enrolledCourseIds) {
+          const totalLessons = await prisma.lesson.count({
+            where: { module: { courseId: cid, isPublished: true }, isPublished: true }
+          });
+          const completedLessons = await prisma.lessonProgress.count({
+            where: {
+              studentId: context.studentProfileId,
+              isCompleted: true,
+              lesson: { module: { courseId: cid, isPublished: true }, isPublished: true }
+            }
+          });
+          progressMap[cid] = totalLessons > 0 ? Math.round(completedLessons / totalLessons * 100) : 0;
+        }
+      }
+    }
+    const data = courses.map((c5) => {
+      const isAdult = c5.level === import_client73.CourseLevel.MASTERCLASS || c5.targetAge && c5.targetAge.toLowerCase().includes("adult") || c5.code && (c5.code.includes("ADULT") || c5.code.includes("MASTERCLASS")) || c5.title && c5.title.toLowerCase().includes("adult");
+      return {
+        id: c5.id,
+        code: c5.code,
+        title: c5.title,
+        slug: c5.slug,
+        subtitle: c5.subtitle,
+        description: c5.description,
+        thumbnail: c5.thumbnail,
+        level: c5.level,
+        status: c5.status,
+        fee: Number(c5.fee),
+        currency: c5.currency,
+        isPublished: c5.isPublished,
+        targetAge: c5.targetAge || (isAdult ? "Adults (Parents, Teachers & Tutors)" : "4.5 - 6 years"),
+        duration: c5.duration || (isAdult ? "10 Days" : "6 to 7 months"),
+        weeklySchedule: c5.weeklySchedule || (isAdult ? "Daily (7:00 PM \u2013 8:00 PM IST)" : "2 days a week"),
+        classFormat: c5.classFormat === "One-to-one session" ? "Zoom (1-on-1 & Group)" : c5.classFormat || (isAdult ? "Group session" : "Zoom (1-on-1 & Group)"),
+        topics: c5.topics,
+        features: c5.features,
+        audience: isAdult ? "ADULTS" : "KIDS",
+        teacher: c5.teacher ? { id: c5.teacher.id, name: c5.teacher.user.name } : null,
+        moduleCount: c5._count.modules,
+        enrolledCount: c5._count.enrollments,
+        isEnrolled: enrolledCourseIds.includes(c5.id),
+        progressPercentage: progressMap[c5.id] ?? 0,
+        createdAt: c5.createdAt.toISOString()
+      };
+    });
+    if (!role) {
+      publicCoursesCache = { data, timestamp: Date.now() };
+    }
+    res.json({ success: true, data });
+  } catch {
+    console.warn("Database query unavailable for courses, returning fallback course catalog from store");
+    const fallbackCourses = devFallbackStore.getCourses();
+    res.json({ success: true, data: fallbackCourses });
+  }
+});
+function parsePrismaCourseLevel(level) {
+  if (!level) return import_client73.CourseLevel.BEGINNER;
+  const l3 = String(level).toUpperCase();
+  if (l3.includes("ADULT") || l3.includes("MASTERCLASS")) return import_client73.CourseLevel.MASTERCLASS;
+  if (l3.includes("LEVEL_2") || l3.includes("INTERMEDIATE") || l3.includes("ADVANCED")) return import_client73.CourseLevel.INTERMEDIATE;
+  return import_client73.CourseLevel.BEGINNER;
+}
+courseRouter.get("/courses/:id", optionalAuth, async (req, res) => {
+  try {
+    const rawId = req.params.id;
+    const role = req.user?.role;
+    const context = await resolveAuthContext(req);
+    const baseCourse = await prisma.course.findFirst({
+      where: {
+        OR: [
+          { id: rawId },
+          { code: rawId.toUpperCase() },
+          { slug: rawId.toLowerCase() },
+          { code: rawId === "phonics-level-1" ? "PHONICS-L1" : rawId === "phonics-level-2" ? "PHONICS-L2" : rawId === "course-grammar-kids" ? "GRAMMAR-KIDS" : rawId === "course-adult-phonics" ? "MASTERCLASS-01" : rawId === "course-adult-grammar" ? "GRAMMAR-ADULTS" : rawId }
+        ]
+      },
+      select: { id: true, teacherId: true }
+    });
+    if (!baseCourse) {
+      const fallback2 = devFallbackStore.getCourseById(rawId);
+      if (fallback2) {
+        res.json({ success: true, data: fallback2 });
+        return;
+      }
+      res.status(404).json({ success: false, message: "Course not found" });
+      return;
+    }
+    const id = baseCourse.id;
+    const isCourseTeacher = role === "TEACHER" && baseCourse.teacherId === context.teacherProfileId;
+    const canSeeDrafts = role === "SUPER_ADMIN" || isCourseTeacher;
+    const course = await prisma.course.findUnique({
+      where: { id },
+      include: {
+        teacher: { include: { user: { select: { name: true, email: true } } } },
+        modules: {
+          where: canSeeDrafts ? {} : { isPublished: true },
+          orderBy: { orderIndex: "asc" },
+          include: {
+            lessons: {
+              where: canSeeDrafts ? {} : { isPublished: true },
+              orderBy: { orderIndex: "asc" },
+              select: {
+                id: true,
+                title: true,
+                type: true,
+                content: true,
+                videoUrl: true,
+                audioUrl: true,
+                documentUrl: true,
+                allowDownload: true,
+                quizData: true,
+                durationMinutes: true,
+                orderIndex: true,
+                isFreePreview: true,
+                isPublished: true
+              }
+            }
+          }
+        }
+      }
+    });
+    if (!course) {
+      res.status(404).json({ success: false, message: "Course not found" });
+      return;
+    }
+    let isEnrolled = false;
+    let completedLessonIds = [];
+    if (role === "STUDENT" && context.studentProfileId) {
+      const enrollment = await prisma.enrollment.findUnique({
+        where: { studentId_courseId: { studentId: context.studentProfileId, courseId: course.id } }
+      });
+      isEnrolled = enrollment?.status === import_client73.EnrollmentStatus.ACTIVE;
+      if (isEnrolled) {
+        const completedProgress = await prisma.lessonProgress.findMany({
+          where: { studentId: context.studentProfileId, isCompleted: true },
+          select: { lessonId: true }
+        });
+        completedLessonIds = completedProgress.map((p4) => p4.lessonId);
+      }
+    }
+    const sanitizedModules = course.modules.map((m4) => ({
+      ...m4,
+      lessons: m4.lessons.map((l3) => {
+        const canAccessFull = role === "SUPER_ADMIN" || role === "TEACHER" && course.teacherId === context.teacherProfileId || isEnrolled || l3.isFreePreview;
+        return {
+          ...l3,
+          // Hide full media URLs and quiz answers if un-enrolled and not preview
+          videoUrl: canAccessFull ? l3.videoUrl : null,
+          documentUrl: canAccessFull ? l3.documentUrl : null,
+          content: canAccessFull ? l3.content : l3.content ? l3.content.slice(0, 100) + "..." : null,
+          isLocked: !canAccessFull,
+          isCompleted: completedLessonIds.includes(l3.id)
+        };
+      })
+    }));
+    const totalLessons = course.modules.reduce((acc, m4) => acc + m4.lessons.length, 0);
+    const progressPercentage = totalLessons > 0 ? Math.round(completedLessonIds.length / totalLessons * 100) : 0;
+    res.json({
+      success: true,
+      data: {
+        ...course,
+        fee: Number(course.fee),
+        modules: sanitizedModules,
+        isEnrolled,
+        completedLessonIds,
+        progressPercentage
+      }
+    });
+  } catch (error64) {
+    console.error("Error fetching course details:", error64);
+    res.status(500).json({ success: false, message: "Failed to fetch course details" });
+  }
+});
+courseRouter.post(
+  "/courses",
+  authenticateToken,
+  requirePermission(Permissions.MANAGE_COURSES),
+  async (req, res) => {
+    try {
+      const {
+        code,
+        title,
+        subtitle,
+        description,
+        thumbnail,
+        level,
+        status,
+        fee,
+        currency,
+        targetAge,
+        duration: duration3,
+        weeklySchedule,
+        classFormat,
+        topics,
+        features,
+        teacherId
+      } = req.body;
+      if (!code || !title || fee === void 0) {
+        res.status(400).json({ success: false, message: "Course code, title, and fee are required" });
+        return;
+      }
+      const cleanCode = code.trim().toUpperCase();
+      const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
+      const safeLevel = parsePrismaCourseLevel(level);
+      const course = await prisma.course.create({
+        data: {
+          code: cleanCode,
+          title: title.trim(),
+          slug,
+          subtitle: subtitle || null,
+          description: description || null,
+          thumbnail: thumbnail || null,
+          level: safeLevel,
+          status: status || import_client73.CourseStatus.PUBLISHED,
+          fee,
+          currency: currency || "INR",
+          isPublished: status === import_client73.CourseStatus.ARCHIVED ? false : true,
+          targetAge: targetAge || null,
+          duration: duration3 || null,
+          weeklySchedule: weeklySchedule || null,
+          classFormat: classFormat || null,
+          topics: topics || [],
+          features: features || [],
+          teacherId: teacherId || null
+        }
+      });
+      await logAudit({
+        userId: req.user.id,
+        action: "CREATE_COURSE",
+        entityType: "Course",
+        entityId: course.id,
+        details: { code: cleanCode, title }
+      });
+      devFallbackStore.createCourse({
+        ...req.body,
+        id: course.id,
+        code: cleanCode
+      });
+      invalidatePublicCoursesCache();
+      res.status(201).json({ success: true, data: course });
+    } catch (error64) {
+      console.warn("Database error creating course, providing in-memory fallback course:", error64.message);
+      const fallbackCourse = devFallbackStore.createCourse(req.body);
+      invalidatePublicCoursesCache();
+      res.status(201).json({ success: true, data: fallbackCourse });
+    }
+  }
+);
+courseRouter.patch(
+  "/courses/:id",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const rawId = req.params.id;
+      const existing = await prisma.course.findFirst({
+        where: {
+          OR: [
+            { id: rawId },
+            { code: rawId.toUpperCase() },
+            { slug: rawId.toLowerCase() },
+            { code: rawId === "phonics-level-1" ? "PHONICS-L1" : rawId === "phonics-level-2" ? "PHONICS-L2" : rawId === "course-grammar-kids" ? "GRAMMAR-KIDS" : rawId === "course-adult-phonics" ? "MASTERCLASS-01" : rawId === "course-adult-grammar" ? "GRAMMAR-ADULTS" : rawId }
+          ]
+        }
+      });
+      const targetId = existing ? existing.id : rawId;
+      const check2 = await verifyCourseAccess(req, targetId, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, code: "FORBIDDEN_COURSE_EDIT", message: check2.reason });
+        return;
+      }
+      const {
+        title,
+        subtitle,
+        description,
+        thumbnail,
+        level,
+        status,
+        fee,
+        targetAge,
+        duration: duration3,
+        weeklySchedule,
+        classFormat,
+        topics,
+        features,
+        teacherId
+      } = req.body;
+      const updateData = {};
+      if (title !== void 0) updateData.title = title.trim();
+      if (subtitle !== void 0) updateData.subtitle = subtitle;
+      if (description !== void 0) updateData.description = description;
+      if (thumbnail !== void 0) updateData.thumbnail = thumbnail;
+      if (level !== void 0) updateData.level = parsePrismaCourseLevel(level);
+      if (targetAge !== void 0) updateData.targetAge = targetAge;
+      if (duration3 !== void 0) updateData.duration = duration3;
+      if (weeklySchedule !== void 0) updateData.weeklySchedule = weeklySchedule;
+      if (classFormat !== void 0) updateData.classFormat = classFormat;
+      if (topics !== void 0) updateData.topics = topics;
+      if (features !== void 0) updateData.features = features;
+      if (req.user.role === "SUPER_ADMIN" || req.user.role === "ADMIN") {
+        if (teacherId !== void 0) updateData.teacherId = teacherId || null;
+        if (fee !== void 0) updateData.fee = fee;
+        if (status !== void 0) {
+          updateData.status = status;
+          updateData.isPublished = status === import_client73.CourseStatus.PUBLISHED;
+        }
+      }
+      let updated;
+      if (existing) {
+        updated = await prisma.course.update({
+          where: { id: existing.id },
+          data: updateData,
+          include: { teacher: { include: { user: { select: { name: true } } } } }
+        });
+      } else {
+        const isAdult = req.body.audience === "ADULTS" || req.body.targetAge?.toLowerCase().includes("adult") || req.body.level === "ADULT_PHONICS" || req.body.level === "ADULT_GRAMMAR" || req.body.level === "MASTERCLASS";
+        const code = (rawId === "course-adult-phonics" ? "MASTERCLASS-01" : rawId === "course-adult-grammar" ? "GRAMMAR-ADULTS" : req.body.code || rawId).toUpperCase();
+        updated = await prisma.course.create({
+          data: {
+            code,
+            title: updateData.title || (isAdult ? "Phonics Teacher Training (Adults)" : "Course"),
+            slug: (updateData.title || rawId).toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+            description: updateData.description || updateData.subtitle || "",
+            subtitle: updateData.subtitle || "",
+            level: updateData.level || (isAdult ? import_client73.CourseLevel.MASTERCLASS : import_client73.CourseLevel.BEGINNER),
+            fee: updateData.fee !== void 0 ? updateData.fee : isAdult ? 5500 : 1e3,
+            currency: "INR",
+            status: import_client73.CourseStatus.PUBLISHED,
+            isPublished: true,
+            targetAge: updateData.targetAge || (isAdult ? "Adults (Parents, Teachers & Tutors)" : "4.5 - 6 years"),
+            duration: updateData.duration || (isAdult ? "10 Days" : "6 to 7 months"),
+            weeklySchedule: updateData.weeklySchedule || (isAdult ? "Daily (7:00 PM \u2013 8:00 PM IST)" : "2 days a week"),
+            classFormat: updateData.classFormat || (isAdult ? "Group session" : "Zoom (1-on-1 & Group)"),
+            topics: updateData.topics || [],
+            features: updateData.features || []
+          },
+          include: { teacher: { include: { user: { select: { name: true } } } } }
+        });
+      }
+      devFallbackStore.updateCourse(targetId, updateData);
+      devFallbackStore.updateCourse(rawId, updateData);
+      if (updated?.code) devFallbackStore.updateCourse(updated.code, updateData);
+      invalidatePublicCoursesCache();
+      if (updateData.fee !== void 0) {
+        updateCatalogItem(rawId, { price: Number(updateData.fee), title: updateData.title });
+        if (updated?.id) updateCatalogItem(updated.id, { price: Number(updateData.fee), title: updateData.title });
+        if (updated?.code) updateCatalogItem(updated.code, { price: Number(updateData.fee), title: updateData.title });
+        if (rawId === "course-adult-phonics" || updated?.code === "MASTERCLASS-01") {
+          updateCatalogItem("ADULT_PHONICS", { price: Number(updateData.fee), title: updateData.title });
+        }
+        if (rawId === "course-adult-grammar" || updated?.code === "GRAMMAR-ADULTS") {
+          updateCatalogItem("ADULT_GRAMMAR", { price: Number(updateData.fee), title: updateData.title });
+        }
+      }
+      await logAudit({
+        userId: req.user.id,
+        action: "UPDATE_COURSE",
+        entityType: "Course",
+        entityId: updated.id,
+        details: updateData
+      });
+      res.json({ success: true, data: updated, message: "Course updated successfully" });
+    } catch (error64) {
+      console.warn("Database error during course update, updated dev fallback store successfully", error64);
+      const fallbackUpdated = devFallbackStore.updateCourse(req.params.id, req.body);
+      invalidatePublicCoursesCache();
+      if (req.body.fee !== void 0) {
+        updateCatalogItem(req.params.id, { price: Number(req.body.fee), title: req.body.title });
+        if (req.params.id === "course-adult-phonics") {
+          updateCatalogItem("ADULT_PHONICS", { price: Number(req.body.fee), title: req.body.title });
+        }
+        if (req.params.id === "course-adult-grammar") {
+          updateCatalogItem("ADULT_GRAMMAR", { price: Number(req.body.fee), title: req.body.title });
+        }
+      }
+      res.json({ success: true, data: fallbackUpdated, message: "Course updated successfully" });
+    }
+  }
+);
+courseRouter.delete(
+  "/courses/:id",
+  authenticateToken,
+  requirePermission(Permissions.MANAGE_COURSES),
+  async (req, res) => {
+    try {
+      const rawId = req.params.id;
+      const existing = await prisma.course.findFirst({
+        where: {
+          OR: [
+            { id: rawId },
+            { code: rawId.toUpperCase() },
+            { slug: rawId.toLowerCase() },
+            { code: rawId === "phonics-level-1" ? "PHONICS-L1" : rawId === "phonics-level-2" ? "PHONICS-L2" : rawId === "course-grammar-kids" ? "GRAMMAR-KIDS" : rawId === "course-adult-phonics" ? "MASTERCLASS-01" : rawId === "course-adult-grammar" ? "GRAMMAR-ADULTS" : rawId }
+          ]
+        }
+      });
+      const targetId = existing ? existing.id : rawId;
+      devFallbackStore.deleteCourse(targetId);
+      devFallbackStore.deleteCourse(rawId);
+      invalidatePublicCoursesCache();
+      await prisma.course.delete({ where: { id: targetId } });
+      await logAudit({
+        userId: req.user.id,
+        action: "DELETE_COURSE",
+        entityType: "Course",
+        entityId: targetId
+      });
+      res.json({ success: true, message: "Course deleted successfully" });
+    } catch (error64) {
+      console.warn("Database unavailable during course deletion, removed from dev fallback store successfully");
+      devFallbackStore.deleteCourse(req.params.id);
+      invalidatePublicCoursesCache();
+      res.json({ success: true, message: "Course deleted successfully" });
+    }
+  }
+);
+courseRouter.patch(
+  "/courses/:id/publish",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const check2 = await verifyCourseAccess(req, id, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, message: check2.reason });
+        return;
+      }
+      const { isPublished } = req.body;
+      const publishVal = isPublished !== void 0 ? Boolean(isPublished) : true;
+      const updated = await prisma.course.update({
+        where: { id },
+        data: {
+          isPublished: publishVal,
+          status: publishVal ? import_client73.CourseStatus.PUBLISHED : import_client73.CourseStatus.DRAFT
+        }
+      });
+      res.json({ success: true, data: updated, message: `Course ${publishVal ? "published" : "unpublished"}` });
+    } catch (error64) {
+      console.error("Error toggling course publish state:", error64);
+      res.status(500).json({ success: false, message: "Failed to update publish state" });
+    }
+  }
+);
+courseRouter.patch(
+  "/courses/:id/archive",
+  authenticateToken,
+  requireRole(["SUPER_ADMIN", "ADMIN"]),
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const updated = await prisma.course.update({
+        where: { id },
+        data: { status: import_client73.CourseStatus.ARCHIVED, isPublished: false }
+      });
+      res.json({ success: true, data: updated, message: "Course archived successfully" });
+    } catch (error64) {
+      console.error("Error archiving course:", error64);
+      res.status(500).json({ success: false, message: "Failed to archive course" });
+    }
+  }
+);
+courseRouter.get("/courses/:courseId/modules", optionalAuth, async (req, res) => {
+  try {
+    const courseId = req.params.courseId;
+    const modules = await prisma.courseModule.findMany({
+      where: { courseId, ...req.user?.role === "SUPER_ADMIN" ? {} : { isPublished: true } },
+      include: {
+        _count: { select: { lessons: true } }
+      },
+      orderBy: { orderIndex: "asc" }
+    });
+    res.json({ success: true, data: modules });
+  } catch (error64) {
+    console.error("Error fetching modules:", error64);
+    res.status(500).json({ success: false, message: "Failed to fetch course modules" });
+  }
+});
+courseRouter.post(
+  "/courses/:courseId/modules",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const courseId = req.params.courseId;
+      const check2 = await verifyCourseAccess(req, courseId, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, message: check2.reason });
+        return;
+      }
+      const { title, description, orderIndex, isPublished } = req.body;
+      if (!title) {
+        res.status(400).json({ success: false, message: "Module title is required" });
+        return;
+      }
+      let nextIndex = orderIndex;
+      if (nextIndex === void 0) {
+        const lastMod = await prisma.courseModule.findFirst({
+          where: { courseId },
+          orderBy: { orderIndex: "desc" }
+        });
+        nextIndex = (lastMod?.orderIndex || 0) + 1;
+      }
+      const moduleItem = await prisma.courseModule.create({
+        data: {
+          courseId,
+          title: title.trim(),
+          description: description || null,
+          orderIndex: nextIndex,
+          isPublished: isPublished !== void 0 ? Boolean(isPublished) : true
+        }
+      });
+      res.status(201).json({ success: true, data: moduleItem, message: "Module created successfully" });
+    } catch (error64) {
+      console.error("Error creating module:", error64);
+      res.status(500).json({ success: false, message: "Failed to create module" });
+    }
+  }
+);
+courseRouter.patch(
+  "/modules/:id",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const existing = await prisma.courseModule.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ success: false, message: "Module not found" });
+        return;
+      }
+      const check2 = await verifyCourseAccess(req, existing.courseId, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, message: check2.reason });
+        return;
+      }
+      const { title, description, orderIndex, isPublished } = req.body;
+      const updated = await prisma.courseModule.update({
+        where: { id },
+        data: {
+          title: title !== void 0 ? title.trim() : void 0,
+          description: description !== void 0 ? description : void 0,
+          orderIndex: orderIndex !== void 0 ? orderIndex : void 0,
+          isPublished: isPublished !== void 0 ? Boolean(isPublished) : void 0
+        }
+      });
+      res.json({ success: true, data: updated, message: "Module updated successfully" });
+    } catch (error64) {
+      console.error("Error updating module:", error64);
+      res.status(500).json({ success: false, message: "Failed to update module" });
+    }
+  }
+);
+courseRouter.delete(
+  "/modules/:id",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const existing = await prisma.courseModule.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ success: false, message: "Module not found" });
+        return;
+      }
+      const check2 = await verifyCourseAccess(req, existing.courseId, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, message: check2.reason });
+        return;
+      }
+      await prisma.courseModule.delete({ where: { id } });
+      res.json({ success: true, message: "Module deleted successfully" });
+    } catch (error64) {
+      console.error("Error deleting module:", error64);
+      res.status(500).json({ success: false, message: "Failed to delete module" });
+    }
+  }
+);
+courseRouter.put(
+  "/courses/:courseId/modules/reorder",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const courseId = req.params.courseId;
+      const check2 = await verifyCourseAccess(req, courseId, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, message: check2.reason });
+        return;
+      }
+      const { orderedModuleIds } = req.body;
+      if (!Array.isArray(orderedModuleIds)) {
+        res.status(400).json({ success: false, message: "orderedModuleIds must be an array of IDs" });
+        return;
+      }
+      await prisma.$transaction(
+        orderedModuleIds.map(
+          (modId, index) => prisma.courseModule.update({
+            where: { id: modId },
+            data: { orderIndex: index + 1 }
+          })
+        )
+      );
+      res.json({ success: true, message: "Modules reordered successfully" });
+    } catch (error64) {
+      console.error("Error reordering modules:", error64);
+      res.status(500).json({ success: false, message: "Failed to reorder modules" });
+    }
+  }
+);
+courseRouter.get("/lessons/:id", optionalAuth, async (req, res) => {
+  try {
+    const id = req.params.id;
+    const lesson = await prisma.lesson.findUnique({
+      where: { id },
+      include: {
+        module: {
+          include: {
+            course: {
+              include: { teacher: { include: { user: { select: { name: true } } } } }
+            }
+          }
+        }
+      }
+    });
+    if (!lesson) {
+      res.status(404).json({ success: false, message: "Lesson not found" });
+      return;
+    }
+    const courseId = lesson.module.courseId;
+    const role = req.user?.role;
+    const context = await resolveAuthContext(req);
+    if (!lesson.isPublished) {
+      const isOwner = role === "SUPER_ADMIN" || role === "TEACHER" && lesson.module.course.teacherId === context.teacherProfileId;
+      if (!isOwner) {
+        res.status(403).json({ success: false, message: "This lesson is currently a draft and unpublished" });
+        return;
+      }
+    }
+    const canAccessFull = lesson.isFreePreview || role === "SUPER_ADMIN" || role === "TEACHER" && lesson.module.course.teacherId === context.teacherProfileId || role === "STUDENT" && context.enrolledCourseIds?.includes(courseId) || role === "PARENT" && context.enrolledCourseIds?.includes(courseId);
+    if (!canAccessFull) {
+      res.status(403).json({
+        success: false,
+        code: "ENROLLMENT_REQUIRED",
+        message: "Active enrollment is required to access this lesson material"
+      });
+      return;
+    }
+    let isCompleted = false;
+    if (role === "STUDENT" && context.studentProfileId) {
+      const progress = await prisma.lessonProgress.findUnique({
+        where: { studentId_lessonId: { studentId: context.studentProfileId, lessonId: lesson.id } }
+      });
+      isCompleted = progress?.isCompleted || false;
+      await prisma.lessonProgress.upsert({
+        where: { studentId_lessonId: { studentId: context.studentProfileId, lessonId: lesson.id } },
+        update: { lastViewedAt: /* @__PURE__ */ new Date() },
+        create: { studentId: context.studentProfileId, lessonId: lesson.id, isCompleted: false }
+      });
+    }
+    res.json({
+      success: true,
+      data: {
+        ...lesson,
+        isCompleted
+      }
+    });
+  } catch (error64) {
+    console.error("Error fetching lesson:", error64);
+    res.status(500).json({ success: false, message: "Failed to fetch lesson" });
+  }
+});
+courseRouter.post(
+  "/modules/:moduleId/lessons",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const moduleId = req.params.moduleId;
+      const mod = await prisma.courseModule.findUnique({ where: { id: moduleId } });
+      if (!mod) {
+        res.status(404).json({ success: false, message: "Module not found" });
+        return;
+      }
+      const check2 = await verifyCourseAccess(req, mod.courseId, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, message: check2.reason });
+        return;
+      }
+      const {
+        title,
+        type,
+        content,
+        videoUrl,
+        audioUrl,
+        documentUrl,
+        allowDownload,
+        quizData,
+        assignmentId,
+        durationMinutes,
+        orderIndex,
+        isFreePreview,
+        isPublished
+      } = req.body;
+      if (!title) {
+        res.status(400).json({ success: false, message: "Lesson title is required" });
+        return;
+      }
+      const validTypes = Object.values(import_client73.LessonType);
+      const lessonType = type || import_client73.LessonType.VIDEO;
+      if (!validTypes.includes(lessonType)) {
+        res.status(400).json({ success: false, message: `Invalid lesson type. Must be one of: ${validTypes.join(", ")}` });
+        return;
+      }
+      let nextIndex = orderIndex;
+      if (nextIndex === void 0) {
+        const lastLesson = await prisma.lesson.findFirst({
+          where: { moduleId },
+          orderBy: { orderIndex: "desc" }
+        });
+        nextIndex = (lastLesson?.orderIndex || 0) + 1;
+      }
+      const lesson = await prisma.lesson.create({
+        data: {
+          moduleId,
+          title: title.trim(),
+          type: lessonType,
+          content: content || null,
+          videoUrl: videoUrl || null,
+          audioUrl: audioUrl || null,
+          documentUrl: documentUrl || null,
+          allowDownload: allowDownload !== void 0 ? Boolean(allowDownload) : true,
+          quizData: quizData || null,
+          assignmentId: assignmentId || null,
+          durationMinutes: durationMinutes ? parseInt(durationMinutes, 10) : 20,
+          orderIndex: nextIndex,
+          isFreePreview: Boolean(isFreePreview),
+          isPublished: isPublished !== void 0 ? Boolean(isPublished) : true
+        }
+      });
+      await logAudit({
+        userId: req.user.id,
+        action: "CREATE_LESSON",
+        entityType: "Lesson",
+        entityId: lesson.id,
+        details: { moduleId, title, type: lessonType }
+      });
+      res.status(201).json({ success: true, data: lesson, message: "Lesson created successfully" });
+    } catch (error64) {
+      console.error("Error creating lesson:", error64);
+      res.status(500).json({ success: false, message: "Failed to create lesson" });
+    }
+  }
+);
+courseRouter.patch(
+  "/lessons/:id",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const lesson = await prisma.lesson.findUnique({
+        where: { id },
+        include: { module: true }
+      });
+      if (!lesson) {
+        res.status(404).json({ success: false, message: "Lesson not found" });
+        return;
+      }
+      const check2 = await verifyCourseAccess(req, lesson.module.courseId, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, message: check2.reason });
+        return;
+      }
+      const {
+        title,
+        type,
+        content,
+        videoUrl,
+        audioUrl,
+        documentUrl,
+        allowDownload,
+        quizData,
+        assignmentId,
+        durationMinutes,
+        orderIndex,
+        isFreePreview,
+        isPublished
+      } = req.body;
+      const updated = await prisma.lesson.update({
+        where: { id },
+        data: {
+          title: title !== void 0 ? title.trim() : void 0,
+          type: type !== void 0 ? type : void 0,
+          content: content !== void 0 ? content : void 0,
+          videoUrl: videoUrl !== void 0 ? videoUrl : void 0,
+          audioUrl: audioUrl !== void 0 ? audioUrl : void 0,
+          documentUrl: documentUrl !== void 0 ? documentUrl : void 0,
+          allowDownload: allowDownload !== void 0 ? Boolean(allowDownload) : void 0,
+          quizData: quizData !== void 0 ? quizData : void 0,
+          assignmentId: assignmentId !== void 0 ? assignmentId : void 0,
+          durationMinutes: durationMinutes !== void 0 ? parseInt(durationMinutes, 10) : void 0,
+          orderIndex: orderIndex !== void 0 ? orderIndex : void 0,
+          isFreePreview: isFreePreview !== void 0 ? Boolean(isFreePreview) : void 0,
+          isPublished: isPublished !== void 0 ? Boolean(isPublished) : void 0
+        }
+      });
+      await logAudit({
+        userId: req.user.id,
+        action: "UPDATE_LESSON",
+        entityType: "Lesson",
+        entityId: id,
+        details: { title: updated.title, moduleId: updated.moduleId }
+      });
+      res.json({ success: true, data: updated, message: "Lesson updated successfully" });
+    } catch (error64) {
+      console.error("Error updating lesson:", error64);
+      res.status(500).json({ success: false, message: "Failed to update lesson" });
+    }
+  }
+);
+courseRouter.delete(
+  "/lessons/:id",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const lesson = await prisma.lesson.findUnique({
+        where: { id },
+        include: { module: true }
+      });
+      if (!lesson) {
+        res.status(404).json({ success: false, message: "Lesson not found" });
+        return;
+      }
+      const check2 = await verifyCourseAccess(req, lesson.module.courseId, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, message: check2.reason });
+        return;
+      }
+      await prisma.lesson.delete({ where: { id } });
+      await logAudit({
+        userId: req.user.id,
+        action: "DELETE_LESSON",
+        entityType: "Lesson",
+        entityId: id,
+        details: { title: lesson.title, moduleId: lesson.moduleId }
+      });
+      res.json({ success: true, message: "Lesson deleted successfully" });
+    } catch (error64) {
+      console.error("Error deleting lesson:", error64);
+      res.status(500).json({ success: false, message: "Failed to delete lesson" });
+    }
+  }
+);
+courseRouter.patch(
+  "/lessons/:id/publish",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const lesson = await prisma.lesson.findUnique({
+        where: { id },
+        include: { module: true }
+      });
+      if (!lesson) {
+        res.status(404).json({ success: false, message: "Lesson not found" });
+        return;
+      }
+      const check2 = await verifyCourseAccess(req, lesson.module.courseId, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, message: check2.reason });
+        return;
+      }
+      const { isPublished } = req.body;
+      const publishVal = isPublished !== void 0 ? Boolean(isPublished) : !lesson.isPublished;
+      const updated = await prisma.lesson.update({
+        where: { id },
+        data: { isPublished: publishVal }
+      });
+      await logAudit({
+        userId: req.user.id,
+        action: publishVal ? "PUBLISH_LESSON" : "UNPUBLISH_LESSON",
+        entityType: "Lesson",
+        entityId: id,
+        details: { title: updated.title, isPublished: publishVal }
+      });
+      res.json({ success: true, data: updated, message: `Lesson ${publishVal ? "published" : "unpublished"}` });
+    } catch (error64) {
+      console.error("Error toggling lesson publish state:", error64);
+      res.status(500).json({ success: false, message: "Failed to update lesson publish state" });
+    }
+  }
+);
+courseRouter.put(
+  "/modules/:moduleId/lessons/reorder",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const moduleId = req.params.moduleId;
+      const mod = await prisma.courseModule.findUnique({ where: { id: moduleId } });
+      if (!mod) {
+        res.status(404).json({ success: false, message: "Module not found" });
+        return;
+      }
+      const check2 = await verifyCourseAccess(req, mod.courseId, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, message: check2.reason });
+        return;
+      }
+      const { orderedLessonIds } = req.body;
+      if (!Array.isArray(orderedLessonIds)) {
+        res.status(400).json({ success: false, message: "orderedLessonIds must be an array of IDs" });
+        return;
+      }
+      await prisma.$transaction(
+        orderedLessonIds.map(
+          (lessonId, index) => prisma.lesson.update({
+            where: { id: lessonId },
+            data: { orderIndex: index + 1 }
+          })
+        )
+      );
+      res.json({ success: true, message: "Lessons reordered successfully" });
+    } catch (error64) {
+      console.error("Error reordering lessons:", error64);
+      res.status(500).json({ success: false, message: "Failed to reorder lessons" });
+    }
+  }
+);
+courseRouter.post(
+  "/courses/:courseId/enroll",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const courseId = req.params.courseId;
+      const course = await prisma.course.findUnique({ where: { id: courseId } });
+      if (!course) {
+        res.status(404).json({ success: false, message: "Course not found" });
+        return;
+      }
+      const context = await resolveAuthContext(req);
+      const role = req.user.role;
+      let targetStudentId = req.body.studentId;
+      if (role === "STUDENT") {
+        targetStudentId = context.studentProfileId;
+      } else if (role === "PARENT") {
+        if (!targetStudentId || !context.childStudentIds?.includes(targetStudentId)) {
+          res.status(403).json({ success: false, message: "You can only enroll your own registered child" });
+          return;
+        }
+      } else if (role !== "SUPER_ADMIN" && role !== "ADMIN") {
+        res.status(403).json({ success: false, message: "Only students, parents, and administrators can create enrollments" });
+        return;
+      }
+      if (!targetStudentId) {
+        res.status(400).json({ success: false, message: "Valid studentId is required" });
+        return;
+      }
+      const enrollment = await prisma.enrollment.upsert({
+        where: { studentId_courseId: { studentId: targetStudentId, courseId } },
+        update: { status: import_client73.EnrollmentStatus.ACTIVE },
+        create: {
+          studentId: targetStudentId,
+          courseId,
+          status: import_client73.EnrollmentStatus.ACTIVE
+        },
+        include: { course: true, student: { include: { user: true } } }
+      });
+      await logAudit({
+        userId: req.user.id,
+        action: "ENROLL_STUDENT",
+        entityType: "Enrollment",
+        entityId: enrollment.id,
+        details: { courseId, studentId: targetStudentId }
+      });
+      res.status(201).json({
+        success: true,
+        data: enrollment,
+        message: `Successfully enrolled in ${course.title}`
+      });
+    } catch (error64) {
+      console.error("Error creating enrollment:", error64);
+      res.status(500).json({ success: false, message: "Failed to create enrollment" });
+    }
+  }
+);
+courseRouter.get(
+  "/courses/:courseId/enrollments",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const courseId = req.params.courseId;
+      const check2 = await verifyCourseAccess(req, courseId, true);
+      if (!check2.allowed) {
+        res.status(403).json({ success: false, message: check2.reason });
+        return;
+      }
+      const enrollments = await prisma.enrollment.findMany({
+        where: { courseId, status: import_client73.EnrollmentStatus.ACTIVE },
+        include: {
+          student: {
+            include: {
+              user: { select: { id: true, name: true, email: true, phone: true } },
+              parent: { include: { user: { select: { name: true, phone: true } } } }
+            }
+          }
+        }
+      });
+      const totalLessons = await prisma.lesson.count({
+        where: { module: { courseId, isPublished: true }, isPublished: true }
+      });
+      const data = await Promise.all(
+        enrollments.map(async (e5) => {
+          const completed = await prisma.lessonProgress.count({
+            where: {
+              studentId: e5.student.id,
+              isCompleted: true,
+              lesson: { module: { courseId, isPublished: true }, isPublished: true }
+            }
+          });
+          return {
+            id: e5.id,
+            studentId: e5.student.id,
+            studentIdNumber: e5.student.studentIdNumber,
+            name: e5.student.user.name,
+            email: e5.student.user.email,
+            phone: e5.student.user.phone,
+            parentName: e5.student.parent?.user?.name || "N/A",
+            enrolledAt: e5.enrolledAt.toISOString(),
+            status: e5.status,
+            completedLessons: completed,
+            totalLessons,
+            progressPercentage: totalLessons > 0 ? Math.round(completed / totalLessons * 100) : 0
+          };
+        })
+      );
+      res.json({ success: true, data });
+    } catch (error64) {
+      console.error("Error fetching course enrollments:", error64);
+      res.status(500).json({ success: false, message: "Failed to fetch course enrollments" });
+    }
+  }
+);
+courseRouter.post(
+  "/lessons/:id/progress",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const lesson = await prisma.lesson.findUnique({
+        where: { id },
+        include: { module: true }
+      });
+      if (!lesson) {
+        res.status(404).json({ success: false, message: "Lesson not found" });
+        return;
+      }
+      const context = await resolveAuthContext(req);
+      if (!context.studentProfileId && req.user.role !== "SUPER_ADMIN") {
+        res.status(403).json({ success: false, message: "Only enrolled students can record lesson progress" });
+        return;
+      }
+      const studentId = context.studentProfileId;
+      const enrollment = await prisma.enrollment.findUnique({
+        where: { studentId_courseId: { studentId, courseId: lesson.module.courseId } }
+      });
+      if (enrollment?.status !== import_client73.EnrollmentStatus.ACTIVE && req.user.role !== "SUPER_ADMIN") {
+        res.status(403).json({ success: false, message: "Student is not actively enrolled in this course" });
+        return;
+      }
+      const { isCompleted } = req.body;
+      const completedVal = isCompleted !== void 0 ? Boolean(isCompleted) : true;
+      const progress = await prisma.lessonProgress.upsert({
+        where: { studentId_lessonId: { studentId, lessonId: id } },
+        update: {
+          isCompleted: completedVal,
+          completedAt: completedVal ? /* @__PURE__ */ new Date() : null,
+          lastViewedAt: /* @__PURE__ */ new Date()
+        },
+        create: {
+          studentId,
+          lessonId: id,
+          isCompleted: completedVal,
+          completedAt: completedVal ? /* @__PURE__ */ new Date() : null,
+          lastViewedAt: /* @__PURE__ */ new Date()
+        }
+      });
+      const totalLessons = await prisma.lesson.count({
+        where: { module: { courseId: lesson.module.courseId, isPublished: true }, isPublished: true }
+      });
+      const completedCount = await prisma.lessonProgress.count({
+        where: {
+          studentId,
+          isCompleted: true,
+          lesson: { module: { courseId: lesson.module.courseId, isPublished: true }, isPublished: true }
+        }
+      });
+      const courseProgress = totalLessons > 0 ? Math.round(completedCount / totalLessons * 100) : 0;
+      res.json({
+        success: true,
+        data: {
+          progress,
+          courseProgress,
+          completedCount,
+          totalLessons
+        },
+        message: completedVal ? "Lesson marked as completed!" : "Lesson progress updated"
+      });
+    } catch (error64) {
+      console.error("Error recording lesson progress:", error64);
+      res.status(500).json({ success: false, message: "Failed to record lesson progress" });
+    }
+  }
+);
+courseRouter.get(
+  "/courses/:courseId/my-progress",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const courseId = req.params.courseId;
+      const context = await resolveAuthContext(req);
+      if (!context.studentProfileId && req.user.role !== "SUPER_ADMIN") {
+        res.status(403).json({ success: false, message: "Student profile required" });
+        return;
+      }
+      const studentId = context.studentProfileId;
+      const [totalLessons, completedRecords] = await Promise.all([
+        prisma.lesson.count({
+          where: { module: { courseId, isPublished: true }, isPublished: true }
+        }),
+        prisma.lessonProgress.findMany({
+          where: {
+            studentId,
+            isCompleted: true,
+            lesson: { module: { courseId, isPublished: true }, isPublished: true }
+          },
+          select: { lessonId: true, completedAt: true }
+        })
+      ]);
+      const percentage = totalLessons > 0 ? Math.round(completedRecords.length / totalLessons * 100) : 0;
+      res.json({
+        success: true,
+        data: {
+          courseId,
+          totalLessons,
+          completedCount: completedRecords.length,
+          percentage,
+          completedLessons: completedRecords
+        }
+      });
+    } catch (error64) {
+      console.error("Error fetching course progress:", error64);
+      res.status(500).json({ success: false, message: "Failed to fetch course progress" });
+    }
+  }
+);
+
 // backend/src/routes/file.routes.ts
+var import_express7 = __toESM(require_express2());
+var import_fs5 = __toESM(require("fs"));
+var import_path5 = __toESM(require("path"));
+var import_jsonwebtoken5 = __toESM(require_jsonwebtoken());
+init_devFallbackStore();
 var fileRouter = (0, import_express7.Router)();
 fileRouter.get("/public", async (req, res) => {
   try {

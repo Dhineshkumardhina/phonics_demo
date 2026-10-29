@@ -38,6 +38,7 @@ export interface NewCoursePayload {
   currency?: string;
   targetAge?: string;
   duration?: string;
+  sessionDuration?: string;
   weeklySchedule?: string;
   classFormat?: string;
   topics?: string[];

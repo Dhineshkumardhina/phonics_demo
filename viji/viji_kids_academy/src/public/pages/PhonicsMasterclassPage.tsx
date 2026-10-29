@@ -42,9 +42,11 @@ export const PhonicsMasterclassPage: React.FC = () => {
     refresh();
 
     window.addEventListener('vka_courses_updated', refresh);
+    window.addEventListener('vka_masterclass_updated', refresh);
     window.addEventListener('storage', refresh);
     return () => {
       window.removeEventListener('vka_courses_updated', refresh);
+      window.removeEventListener('vka_masterclass_updated', refresh);
       window.removeEventListener('storage', refresh);
     };
   }, []);
@@ -72,6 +74,11 @@ export const PhonicsMasterclassPage: React.FC = () => {
     allAdultCourses.find(c => (c.level === 'ADULT_GRAMMAR' || c.id === 'course-adult-grammar' || c.title.toLowerCase().includes('grammar')) && c.id !== adultPhonics?.id) ||
     allAdultCourses.find(c => c.id !== adultPhonics?.id) ||
     courses[5];
+
+  const phonicsFeeDisplay = adultPhonics?.fee || (info.totalFee ? `₹${info.totalFee.toLocaleString('en-IN')} INR` : '₹5,500 INR');
+  const grammarFeeDisplay = adultGrammar?.fee || (grammarInfo.totalFee ? `₹${grammarInfo.totalFee.toLocaleString('en-IN')} INR` : '₹5,500 INR');
+  const phonicsFeeRaw = adultPhonics?.feeAmount || info.totalFee || 5500;
+  const grammarFeeRaw = adultGrammar?.feeAmount || grammarInfo.totalFee || 5500;
 
   // 4. Gather any additional adult courses (Custom/New from Admin Panel) with strict deduplication
   const displayedCardIds = new Set([adultPhonics?.id, adultGrammar?.id].filter(Boolean));
@@ -138,7 +145,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
           : (selectedProgram === 'GRAMMAR' ? 'Grammar for Adults (8-Day Session)' : 'Phonics Masterclass for Parents & Tutors (10-Day Session)'),
         totalFee: selectedCustomCourse
           ? (selectedCustomCourse.feeAmount || 5500)
-          : (selectedProgram === 'GRAMMAR' ? grammarInfo.totalFee : info.totalFee)
+          : (selectedProgram === 'GRAMMAR' ? grammarFeeRaw : phonicsFeeRaw)
       });
       setIsSubmitting(false);
       setIsSuccess(true);
@@ -188,7 +195,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
     },
     {
       q: 'How much does the masterclass cost?',
-      a: 'The total fee is ₹5,500 INR.'
+      a: `The total fee is ${phonicsFeeDisplay}.`
     }
   ];
 
@@ -243,7 +250,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
               <div className="pt-6 border-t border-white/10 flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 text-xs font-semibold text-slate-200">
                 <div className="flex items-center gap-1.5"><Calendar className="w-4 h-4 text-brand-yellow" /> Phonics ({adultPhonics?.duration || '10 Days'}) &amp; Grammar ({adultGrammar?.duration || '8 Days'})</div>
                 <div className="flex items-center gap-1.5"><Clock className="w-4 h-4 text-brand-orange" /> {adultPhonics?.weeklySchedule || '7:00 PM – 8:00 PM IST'} (Phonics)</div>
-                <div className="flex items-center gap-1.5"><Award className="w-4 h-4 text-emerald-400" /> {adultPhonics?.fee || '₹5,500 Total Fee'} (Group Sessions)</div>
+                <div className="flex items-center gap-1.5"><Award className="w-4 h-4 text-emerald-400" /> {phonicsFeeDisplay} (Group Sessions)</div>
               </div>
             </div>
 
@@ -284,7 +291,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
                 {/* Pricing Banner */}
                 <div className="p-4 bg-brand-light rounded-2xl border border-brand-yellow/50 text-center">
                   <p className="text-xs text-slate-500 font-semibold">Course Fee</p>
-                  <p className="text-3xl font-black text-brand-navy mt-0.5">{adultPhonics?.fee || `₹${adultPhonics?.feeAmount?.toLocaleString('en-IN') || 5500} INR`}</p>
+                  <p className="text-3xl font-black text-brand-navy mt-0.5">{phonicsFeeDisplay}</p>
                 </div>
 
                 <Button
@@ -354,7 +361,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
                   <div>
                     <p className="text-[11px] sm:text-xs text-slate-400 font-medium">One-Time Course Fee</p>
                     <p className="text-xl sm:text-3xl font-black text-brand-yellow">
-                      {adultPhonics?.fee || `₹${adultPhonics?.feeAmount?.toLocaleString('en-IN') || 5500} All-Inclusive`}
+                      {phonicsFeeDisplay}
                     </p>
                   </div>
                   <div className="text-left sm:text-right">
@@ -443,7 +450,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
                 </div>
                 <div className="flex gap-2">
                   <a
-                    href={getWhatsAppLink('Hello! I am interested in the Teachers & Parents Phonics Masterclass (10-Day Session, 7:00 PM – 8:00 PM IST, ₹5,500). Please share details.')}
+                    href={getWhatsAppLink(`Hello! I am interested in the Teachers & Parents Phonics Masterclass (${adultPhonics?.duration || '10-Day Session'}, ${adultPhonics?.weeklySchedule || '7:00 PM – 8:00 PM IST'}, ${phonicsFeeDisplay}). Please share details.`)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 py-2 px-2 sm:px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
@@ -478,7 +485,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
                   <div>
                     <p className="text-[11px] sm:text-xs text-slate-400 font-medium">One-Time Course Fee</p>
                     <p className="text-xl sm:text-3xl font-black text-brand-yellow">
-                      {adultGrammar?.fee || `₹${adultGrammar?.feeAmount?.toLocaleString('en-IN') || 5500} All-Inclusive`}
+                      {grammarFeeDisplay}
                     </p>
                   </div>
                   <div className="text-left sm:text-right">
@@ -567,7 +574,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
                 </div>
                 <div className="flex gap-2">
                   <a
-                    href={getWhatsAppLink('Hello! I am interested in Grammar for Adults (8-Day Session, 7:00 PM – 8:30 PM IST, ₹5,500). Please share details.')}
+                    href={getWhatsAppLink(`Hello! I am interested in Grammar for Adults (${adultGrammar?.duration || '8-Day Session'}, ${adultGrammar?.weeklySchedule || '7:00 PM – 8:30 PM IST'}, ${grammarFeeDisplay}). Please share details.`)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 py-2 px-2 sm:px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
@@ -771,7 +778,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
           <h2 className="text-2xl sm:text-4xl font-extrabold">Ready to Start Your Phonics Teaching Journey?</h2>
           <p className="text-slate-300 text-xs sm:text-base max-w-2xl mx-auto">
-            Join the Phonics Masterclass for Parents &amp; Tutors and build the knowledge and confidence to teach phonics effectively. Total fee: <strong>₹5,500 INR</strong>.
+            Join the Phonics Masterclass for Parents &amp; Tutors and build the knowledge and confidence to teach phonics effectively. Total fee: <strong>{phonicsFeeDisplay}</strong>.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-2">
             <Button
@@ -833,7 +840,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
                     >
                       <p className="font-extrabold text-xs">Phonics Teacher Training</p>
                       <p className={`text-[11px] mt-0.5 ${selectedProgram === 'PHONICS' ? 'text-brand-yellow font-semibold' : 'text-slate-500'}`}>
-                        10 Days • 1 Hour (₹5,500)
+                        {adultPhonics?.duration || '10 Days'} • {adultPhonics?.sessionDuration || '1 Hour'} ({phonicsFeeDisplay})
                       </p>
                     </button>
                     <button
@@ -847,7 +854,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
                     >
                       <p className="font-extrabold text-xs">Grammar for Adults</p>
                       <p className={`text-[11px] mt-0.5 ${selectedProgram === 'GRAMMAR' ? 'text-emerald-200 font-semibold' : 'text-slate-500'}`}>
-                        8 Days • 1h 30m (₹5,500)
+                        {adultGrammar?.duration || '8 Days'} • {adultGrammar?.sessionDuration || '1h 30m'} ({grammarFeeDisplay})
                       </p>
                     </button>
                   </div>
@@ -856,7 +863,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
                 {/* Course Summary */}
                 <div className="p-3 bg-brand-light rounded-xl border border-brand-yellow/50 text-xs font-semibold text-slate-800 flex justify-between items-center">
                   <span>Program: <strong>{selectedCustomCourse ? selectedCustomCourse.title : (selectedProgram === 'GRAMMAR' ? 'Grammar for Adults (8 Days)' : 'Phonics Masterclass (10 Days)')}</strong></span>
-                  <span className="text-brand-navy font-bold">Fee: {selectedCustomCourse ? (selectedCustomCourse.fee || `₹${selectedCustomCourse.feeAmount?.toLocaleString('en-IN') || 5500} INR`) : '₹5,500 INR'}</span>
+                  <span className="text-brand-navy font-bold">Fee: {selectedCustomCourse ? (selectedCustomCourse.fee || `₹${selectedCustomCourse.feeAmount?.toLocaleString('en-IN') || 5500} INR`) : (selectedProgram === 'GRAMMAR' ? grammarFeeDisplay : phonicsFeeDisplay)}</span>
                 </div>
 
                 {/* Participant Type */}
@@ -908,7 +915,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
 
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
                   <p className="font-bold text-slate-800">Fee Summary:</p>
-                  <p>Total Fee: <strong>₹5,500 INR</strong></p>
+                  <p>Total Fee: <strong>{selectedCustomCourse ? (selectedCustomCourse.fee || `₹${selectedCustomCourse.feeAmount?.toLocaleString('en-IN') || 5500} INR`) : (selectedProgram === 'GRAMMAR' ? grammarFeeDisplay : phonicsFeeDisplay)}</strong></p>
                 </div>
 
                 <Button
@@ -984,7 +991,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
           onClick={() => setIsRegisterModalOpen(true)}
           className="flex-1 h-12 rounded-xl bg-brand-yellow text-brand-navy font-black text-sm shadow-md"
         >
-          Enroll Now (₹5,500)
+          Enroll Now ({phonicsFeeDisplay})
         </Button>
         <a
           href={getWhatsAppLink(masterclassWhatsAppMsg)}

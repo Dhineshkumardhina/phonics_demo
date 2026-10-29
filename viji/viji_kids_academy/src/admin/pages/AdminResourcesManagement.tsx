@@ -458,7 +458,9 @@ export const AdminResourcesManagement: React.FC = () => {
 
       if (editingCourse) {
         // UPDATE COURSE
+        const isAdult = courseForm.audience === 'ADULTS' || courseForm.targetAge?.toLowerCase().includes('adult') || courseForm.level === 'ADULT_PHONICS' || courseForm.level === 'ADULT_GRAMMAR';
         const apiRes = await ResourceService.updateCourse(editingCourse.id, {
+          code: courseForm.code,
           title: courseForm.title,
           subtitle: courseForm.subtitle || courseForm.description,
           description: courseForm.description,
@@ -469,13 +471,14 @@ export const AdminResourcesManagement: React.FC = () => {
           weeklySchedule: courseForm.weeklySchedule,
           classFormat: courseForm.classFormat,
           topics: topicArray,
+          audience: isAdult ? 'ADULTS' : 'KIDS',
         }).catch(() => null);
 
         // Update local state
-        const isAdult = courseForm.audience === 'ADULTS' || courseForm.targetAge?.toLowerCase().includes('adult') || courseForm.level === 'ADULT_PHONICS' || courseForm.level === 'ADULT_GRAMMAR';
         const updatedCourseObj: PhonicsCourse = {
           ...editingCourse,
           id: apiRes?.id || editingCourse.id,
+          code: courseForm.code || (editingCourse as any).code,
           title: courseForm.title,
           subtitle: courseForm.subtitle || courseForm.description || '',
           level: courseForm.level as any,
@@ -489,6 +492,8 @@ export const AdminResourcesManagement: React.FC = () => {
           audience: isAdult ? 'ADULTS' : 'KIDS',
         };
         PhonicsService.updateCourse(updatedCourseObj);
+        setCourses(PhonicsService.getCourses());
+        loadData();
         alert(`Course "${courseForm.title}" updated successfully!`);
       } else {
         // CREATE NEW COURSE

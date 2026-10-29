@@ -11,6 +11,7 @@ import type {
   AdvancedTopic, TakeAwayMaterial, MaterialCategory 
 } from '../../types/phonics.types';
 import { PhonicsService, getWhatsAppLink } from '../../services/phonicsService';
+import { ResourceService } from '../../services/resourceService';
 
 export const AdminMasterclassManagement: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'REGISTRATIONS' | 'MODULES' | 'ADVANCED' | 'MATERIALS' | 'PRICING'>('REGISTRATIONS');
@@ -138,7 +139,7 @@ export const AdminMasterclassManagement: React.FC = () => {
     }
   };
 
-  const handleSaveInfo = (e: React.FormEvent) => {
+  const handleSaveInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     const updatedTotal = Math.round(baseFee + (baseFee * (gstPercentage / 100)));
     const updatedInfo: MasterclassInfo = {
@@ -151,6 +152,31 @@ export const AdminMasterclassManagement: React.FC = () => {
       totalFee: updatedTotal
     };
     PhonicsService.updateMasterclassInfo(updatedInfo);
+
+    // Also sync the adult phonics course fee
+    const allCourses = PhonicsService.getCourses();
+    const adultPhonics = allCourses.find(c =>
+      c.id === 'course-adult-phonics' || c.level === 'ADULT_PHONICS' || (c as any).code === 'MASTERCLASS-01'
+    );
+    if (adultPhonics) {
+      const updatedCourse = {
+        ...adultPhonics,
+        duration,
+        sessionDuration,
+        weeklySchedule: timing,
+        fee: `₹${updatedTotal.toLocaleString('en-IN')} INR`,
+        feeAmount: updatedTotal,
+        audience: 'ADULTS' as const
+      };
+      PhonicsService.updateCourse(updatedCourse);
+      await ResourceService.updateCourse(adultPhonics.id, {
+        fee: updatedTotal,
+        duration,
+        sessionDuration,
+        weeklySchedule: timing,
+      }).catch(() => null);
+    }
+
     refreshData();
     alert('Masterclass info & pricing updated successfully!');
   };
