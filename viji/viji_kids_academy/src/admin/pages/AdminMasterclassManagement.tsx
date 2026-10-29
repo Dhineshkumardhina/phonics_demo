@@ -156,8 +156,8 @@ export const AdminMasterclassManagement: React.FC = () => {
     // Also sync the adult phonics course fee
     const allCourses = PhonicsService.getCourses();
     const adultPhonics = allCourses.find(c =>
-      c.id === 'course-adult-phonics' || c.level === 'ADULT_PHONICS' || (c as any).code === 'MASTERCLASS-01'
-    );
+      c.id === 'course-adult-phonics' || (c as any).code === 'MASTERCLASS-01' || (c.audience === 'ADULTS' && c.title.toLowerCase().includes('phonics teacher'))
+    ) || allCourses.find(c => c.level === 'ADULT_PHONICS');
     if (adultPhonics) {
       const updatedCourse = {
         ...adultPhonics,

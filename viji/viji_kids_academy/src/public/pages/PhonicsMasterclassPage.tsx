@@ -64,16 +64,17 @@ export const PhonicsMasterclassPage: React.FC = () => {
 
   // 2. Select Adult Phonics course (Featured Card 1)
   const adultPhonics = 
-    allAdultCourses.find(c => c.level === 'ADULT_PHONICS' || c.id === 'course-adult-phonics') ||
-    allAdultCourses.find(c => c.title.toLowerCase().includes('phonics') && !c.title.toLowerCase().includes('grammar')) ||
-    allAdultCourses.find(c => (c.level as string) === 'MASTERCLASS') ||
+    allAdultCourses.find(c => c.id === 'course-adult-phonics' || (c as any).code === 'MASTERCLASS-01' || (c as any).code === 'PHON-MC') ||
+    allAdultCourses.find(c => c.title.toLowerCase().includes('phonics teacher training')) ||
+    allAdultCourses.find(c => c.level === 'ADULT_PHONICS') ||
     allAdultCourses[0];
 
   // 3. Select Adult Grammar course (Featured Card 2)
   const adultGrammar =
-    allAdultCourses.find(c => (c.level === 'ADULT_GRAMMAR' || c.id === 'course-adult-grammar' || c.title.toLowerCase().includes('grammar')) && c.id !== adultPhonics?.id) ||
-    allAdultCourses.find(c => c.id !== adultPhonics?.id) ||
-    courses[5];
+    allAdultCourses.find(c => (c.id === 'course-adult-grammar' || (c as any).code === 'GRAMMAR-ADULTS' || (c as any).code === 'GRAM-ADULT') && c.id !== adultPhonics?.id) ||
+    allAdultCourses.find(c => c.title.toLowerCase().includes('grammar for adults') && c.id !== adultPhonics?.id) ||
+    allAdultCourses.find(c => (c.level === 'ADULT_GRAMMAR' || c.title.toLowerCase().includes('grammar')) && c.id !== adultPhonics?.id) ||
+    allAdultCourses.find(c => c.id !== adultPhonics?.id);
 
   const phonicsFeeDisplay = adultPhonics?.fee || (info.totalFee ? `₹${info.totalFee.toLocaleString('en-IN')} INR` : '₹5,500 INR');
   const grammarFeeDisplay = adultGrammar?.fee || (grammarInfo.totalFee ? `₹${grammarInfo.totalFee.toLocaleString('en-IN')} INR` : '₹5,500 INR');

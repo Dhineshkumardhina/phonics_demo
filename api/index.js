@@ -47726,9 +47726,16 @@ var init_devFallbackStore = __esm({
       }
       getCourseById(id) {
         const q3 = id.trim().toLowerCase();
-        return this.courses.find(
-          (c5) => c5.id === id || c5.slug === id || c5.code.toLowerCase() === q3 || q3.includes("level-1") && (c5.id.includes("level-1") || c5.code.includes("L1")) || q3.includes("level-2") && (c5.id.includes("level-2") || c5.code.includes("L2")) || q3.includes("grammar") && !q3.includes("adult") && (c5.id.includes("grammar") || c5.code.includes("GRAMMAR")) || q3.includes("tamil") && (c5.id.includes("tamil") || c5.title.toLowerCase().includes("tamil")) || q3.includes("adult") && q3.includes("grammar") && (c5.id.includes("adult-grammar") || c5.code.includes("GRAM-ADULT")) || (q3.includes("masterclass") || q3.includes("adult") && !q3.includes("grammar")) && (c5.id.includes("adult-phonics") || c5.slug.includes("masterclass") || c5.code.includes("PHON-MC"))
-        );
+        return this.courses.find((c5) => {
+          if (c5.id === id || c5.slug === id || c5.code.toLowerCase() === q3) return true;
+          if ((id === "phonics-level-1" || id === "course-level-1" || q3 === "phonics-l1") && (c5.id.includes("level-1") || c5.code.includes("L1"))) return true;
+          if ((id === "phonics-level-2" || id === "course-level-2" || q3 === "phonics-l2") && (c5.id.includes("level-2") || c5.code.includes("L2"))) return true;
+          if ((id === "course-grammar-kids" || q3 === "grammar-kids") && (c5.id.includes("grammar-kids") || c5.code.includes("GRAMMAR-KIDS"))) return true;
+          if ((id === "course-tamil-phonics-kids" || q3 === "tamil-kids") && (c5.id.includes("tamil") || c5.code.includes("TAMIL"))) return true;
+          if ((id === "course-adult-grammar" || q3 === "grammar-adults" || q3 === "gram-adult") && (c5.id === "course-adult-grammar" || c5.code === "GRAMMAR-ADULTS")) return true;
+          if ((id === "course-adult-phonics" || q3 === "masterclass-01" || q3 === "phon-mc") && (c5.id === "course-adult-phonics" || c5.code === "MASTERCLASS-01" || c5.code === "PHON-MC")) return true;
+          return false;
+        });
       }
       createCourse(data) {
         const isAdult = data.audience === "ADULTS" || data.targetAge?.toLowerCase().includes("adult") || data.level === "ADULT_PHONICS" || data.level === "ADULT_GRAMMAR" || data.level === "MASTERCLASS";
@@ -147600,7 +147607,11 @@ courseRouter.post(
         res.status(400).json({ success: false, message: "Course code, title, and fee are required" });
         return;
       }
-      const cleanCode = code.trim().toUpperCase();
+      let cleanCode = code.trim().toUpperCase();
+      const existingWithCode = await prisma.course.findUnique({ where: { code: cleanCode } });
+      if (existingWithCode) {
+        cleanCode = `${cleanCode}-${Date.now().toString().slice(-4)}`;
+      }
       const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
       const safeLevel = parsePrismaCourseLevel(level);
       const course = await prisma.course.create({

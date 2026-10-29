@@ -1688,17 +1688,16 @@ class DevFallbackStore {
 
   public getCourseById(id: string): FallbackCourse | undefined {
     const q = id.trim().toLowerCase();
-    return this.courses.find(c =>
-      c.id === id ||
-      c.slug === id ||
-      c.code.toLowerCase() === q ||
-      (q.includes('level-1') && (c.id.includes('level-1') || c.code.includes('L1'))) ||
-      (q.includes('level-2') && (c.id.includes('level-2') || c.code.includes('L2'))) ||
-      (q.includes('grammar') && !q.includes('adult') && (c.id.includes('grammar') || c.code.includes('GRAMMAR'))) ||
-      (q.includes('tamil') && (c.id.includes('tamil') || c.title.toLowerCase().includes('tamil'))) ||
-      (q.includes('adult') && q.includes('grammar') && (c.id.includes('adult-grammar') || c.code.includes('GRAM-ADULT'))) ||
-      ((q.includes('masterclass') || (q.includes('adult') && !q.includes('grammar'))) && (c.id.includes('adult-phonics') || c.slug.includes('masterclass') || c.code.includes('PHON-MC')))
-    );
+    return this.courses.find(c => {
+      if (c.id === id || c.slug === id || c.code.toLowerCase() === q) return true;
+      if ((id === 'phonics-level-1' || id === 'course-level-1' || q === 'phonics-l1') && (c.id.includes('level-1') || c.code.includes('L1'))) return true;
+      if ((id === 'phonics-level-2' || id === 'course-level-2' || q === 'phonics-l2') && (c.id.includes('level-2') || c.code.includes('L2'))) return true;
+      if ((id === 'course-grammar-kids' || q === 'grammar-kids') && (c.id.includes('grammar-kids') || c.code.includes('GRAMMAR-KIDS'))) return true;
+      if ((id === 'course-tamil-phonics-kids' || q === 'tamil-kids') && (c.id.includes('tamil') || c.code.includes('TAMIL'))) return true;
+      if ((id === 'course-adult-grammar' || q === 'grammar-adults' || q === 'gram-adult') && (c.id === 'course-adult-grammar' || c.code === 'GRAMMAR-ADULTS')) return true;
+      if ((id === 'course-adult-phonics' || q === 'masterclass-01' || q === 'phon-mc') && (c.id === 'course-adult-phonics' || c.code === 'MASTERCLASS-01' || c.code === 'PHON-MC')) return true;
+      return false;
+    });
   }
 
   public createCourse(data: any): FallbackCourse {

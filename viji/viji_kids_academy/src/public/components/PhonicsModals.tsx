@@ -100,8 +100,8 @@ interface CourseDetailsModalProps {
   course: PhonicsCourse | null;
   isOpen: boolean;
   onClose: () => void;
-  onOpenDemo: (courseLevel: PhonicsLevel) => void;
-  onOpenAdmission: (courseLevel: PhonicsLevel) => void;
+  onOpenDemo: (courseLevel: any) => void;
+  onOpenAdmission: (courseLevel: any) => void;
 }
 
 export const CourseDetailsModal: React.FC<CourseDetailsModalProps> = ({

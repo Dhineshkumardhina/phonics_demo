@@ -380,9 +380,11 @@ export const AdminResourcesManagement: React.FC = () => {
   // ---------------------------------------------------------------------------
   const handleAudienceChange = (aud: 'KIDS' | 'ADULTS') => {
     if (aud === 'ADULTS') {
+      const uniqueCode = `ADULT-${Date.now().toString().slice(-4)}`;
       setCourseForm(prev => ({
         ...prev,
         audience: 'ADULTS',
+        code: prev.code && !prev.code.startsWith('PHONICS-') && !prev.code.includes('ADULT-PHONICS') ? prev.code : uniqueCode,
         level: prev.level === 'BEGINNER' || prev.level === 'INTERMEDIATE' || prev.level === 'GRAMMAR' ? 'ADULT_PHONICS' : prev.level,
         targetAge: prev.targetAge && !prev.targetAge.includes('Years') ? prev.targetAge : 'Adults (Parents, Teachers & Tutors)',
         duration: prev.duration && !prev.duration.includes('Months') ? prev.duration : '10 Days Live Workshop',
@@ -428,7 +430,7 @@ export const AdminResourcesManagement: React.FC = () => {
     setEditingCourse(c);
     const isAdult = c.audience === 'ADULTS' || c.targetAge?.toLowerCase().includes('adult') || c.level === 'ADULT_PHONICS' || c.level === 'ADULT_GRAMMAR' || (c.level as string) === 'MASTERCLASS';
     setCourseForm({
-      code: c.id,
+      code: (c as any).code || c.id,
       title: c.title,
       subtitle: c.subtitle || '',
       description: c.subtitle || '',
@@ -509,6 +511,7 @@ export const AdminResourcesManagement: React.FC = () => {
 
         const newCourseObj: PhonicsCourse = {
           id: apiRes?.id || `course-${Date.now()}`,
+          code: cleanCode,
           level: (courseForm.level as any) || (isAdult ? 'ADULT_PHONICS' : 'LEVEL_1'),
           title: courseForm.title,
           subtitle: courseForm.description || (isAdult ? 'Adult Phonics & Pedagogy Training' : 'Comprehensive Phonics Training'),

@@ -25,7 +25,7 @@ export type MaterialCategory = 'CERTIFICATE' | 'BOOK' | 'WORKBOOK' | 'ACTIVITY' 
 export interface PhonicsCourse {
   code?: string;
   id: string;
-  level: PhonicsLevel;
+  level: PhonicsLevel | string;
   title: string;
   subtitle: string;
   description?: string;

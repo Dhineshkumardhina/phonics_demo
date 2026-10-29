@@ -194,10 +194,11 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
 
   const handleAudienceChange = (aud: 'KIDS' | 'ADULTS') => {
     if (aud === 'ADULTS') {
+      const uniqueCode = `ADULT-${Date.now().toString().slice(-4)}`;
       setNewCourse(prev => ({
         ...prev,
         audience: 'ADULTS',
-        code: prev.code && !prev.code.includes('PHONICS-L') ? prev.code : 'ADULT-PHONICS',
+        code: prev.code && !prev.code.includes('PHONICS-L') && !prev.code.includes('ADULT-PHONICS') ? prev.code : uniqueCode,
         level: prev.level === 'BEGINNER' || prev.level === 'INTERMEDIATE' || prev.level === 'GRAMMAR' ? 'ADULT_PHONICS' : prev.level,
         targetAge: 'Adults (Parents, Teachers & Tutors)',
         duration: '10 Days Live Workshop',
@@ -270,7 +271,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
     setEditingCourse(c);
     const isAdult = c.audience === 'ADULTS' || c.targetAge?.toLowerCase().includes('adult') || c.level === 'ADULT_PHONICS' || c.level === 'ADULT_GRAMMAR';
     setNewCourse({
-      code: c.id,
+      code: (c as any).code || c.id,
       title: c.title,
       level: c.level,
       audience: isAdult ? 'ADULTS' : 'KIDS',
@@ -351,6 +352,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
         // Update local cache for immediate feedback
         const newCourseObj: PhonicsCourse = {
           id: apiRes?.id || `course-${Date.now()}`,
+          code: cleanCode,
           level: (newCourse.level as any) || (isAdult ? 'ADULT_PHONICS' : 'LEVEL_1'),
           title: newCourse.title,
           subtitle: newCourse.description || (isAdult ? 'Adult Phonics & Pedagogy Training' : 'Comprehensive Phonics Training'),
@@ -372,6 +374,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
           audience: newCourse.audience
         };
         PhonicsService.updateCourse(newCourseObj);
+        setCourses(PhonicsService.getCourses());
         alert(`Course "${newCourse.title}" created successfully as ${isAdult ? 'Course for Adults' : 'Course for Kids'}!`);
       }
 

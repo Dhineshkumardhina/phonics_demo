@@ -536,6 +536,7 @@ export class PhonicsService {
 
           return {
             id: c.id,
+            code: c.code,
             level,
             title,
             subtitle,
@@ -584,9 +585,7 @@ export class PhonicsService {
             ((lc as any).code === 'MASTERCLASS-01' && (remoteCourse.id === 'course-adult-phonics' || (remoteCourse as any).code === 'PHON-MC')) ||
             (lc.id === 'course-adult-grammar' && ((remoteCourse as any).code === 'GRAMMAR-ADULTS' || (remoteCourse as any).code === 'GRAM-ADULT')) ||
             ((lc as any).code === 'GRAMMAR-ADULTS' && (remoteCourse.id === 'course-adult-grammar' || (remoteCourse as any).code === 'GRAM-ADULT')) ||
-            (lc.level === 'ADULT_PHONICS' && remoteCourse.level === 'ADULT_PHONICS') ||
-            (lc.level === 'ADULT_GRAMMAR' && remoteCourse.level === 'ADULT_GRAMMAR') ||
-            lc.title.trim().toLowerCase() === remoteCourse.title.trim().toLowerCase()
+                        lc.title.trim().toLowerCase() === remoteCourse.title.trim().toLowerCase()
           );
 
           if (matchedLocal) {
@@ -603,14 +602,17 @@ export class PhonicsService {
           }
 
           // Sync masterclass cached info with authoritative remote course fee
-          if (remoteCourse.level === 'ADULT_PHONICS' || remoteCourse.id === 'course-adult-phonics' || remoteCourse.title.toLowerCase().includes('phonics teacher')) {
+          const isBaselinePhonics = remoteCourse.id === 'course-adult-phonics' || (remoteCourse as any).code === 'MASTERCLASS-01' || (remoteCourse as any).code === 'PHON-MC';
+          const isBaselineGrammar = remoteCourse.id === 'course-adult-grammar' || (remoteCourse as any).code === 'GRAMMAR-ADULTS' || (remoteCourse as any).code === 'GRAM-ADULT';
+
+          if (isBaselinePhonics) {
             const mc = this.getMasterclassInfo();
             if (remoteCourse.feeAmount && mc.totalFee !== remoteCourse.feeAmount) {
               mc.totalFee = remoteCourse.feeAmount;
               mc.title = remoteCourse.title || mc.title;
               this.updateMasterclassInfo(mc);
             }
-          } else if (remoteCourse.level === 'ADULT_GRAMMAR' || remoteCourse.id === 'course-adult-grammar' || remoteCourse.title.toLowerCase().includes('grammar for adults')) {
+          } else if (isBaselineGrammar) {
             const g = this.getGrammarAdultsInfo();
             if (remoteCourse.feeAmount && g.totalFee !== remoteCourse.feeAmount) {
               g.totalFee = remoteCourse.feeAmount;
@@ -693,13 +695,11 @@ export class PhonicsService {
 
       const hasAdultPhonics = parsed.some(c => 
         c.id === 'course-adult-phonics' || 
-        c.level === 'ADULT_PHONICS' || 
-        (c.audience === 'ADULTS' && c.title.toLowerCase().includes('phonics'))
+        (c as any).code === 'MASTERCLASS-01'
       );
       const hasAdultGrammar = parsed.some(c => 
         c.id === 'course-adult-grammar' || 
-        c.level === 'ADULT_GRAMMAR' || 
-        (c.audience === 'ADULTS' && c.title.toLowerCase().includes('grammar'))
+        (c as any).code === 'GRAMMAR-ADULTS'
       );
       const hasTamilPhonics = parsed.some(c => 
         c.id === 'course-tamil-phonics-kids' || 
@@ -742,22 +742,25 @@ export class PhonicsService {
   static updateCourse(course: PhonicsCourse): void {
     const courses = this.getCourses();
     const courseWithMeta = { ...course, _updatedAt: Date.now() };
-    const index = courses.findIndex(c =>
-      c.id === course.id ||
-      ((course as any).code && (c as any).code === (course as any).code) ||
-      (c.id === 'phonics-level-1' && (course.id === 'course-level-1' || (course as any).code === 'PHONICS-L1')) ||
-      (c.id === 'course-level-1' && (course.id === 'phonics-level-1' || (course as any).code === 'PHONICS-L1')) ||
-      (c.id === 'phonics-level-2' && (course.id === 'course-level-2' || (course as any).code === 'PHONICS-L2')) ||
-      (c.id === 'course-level-2' && (course.id === 'phonics-level-2' || (course as any).code === 'PHONICS-L2')) ||
-      (c.id === 'course-grammar-kids' && (course as any).code === 'GRAMMAR-KIDS') ||
-      (c.id === 'course-adult-phonics' && ((course as any).code === 'MASTERCLASS-01' || (course as any).code === 'PHON-MC')) ||
-      ((c as any).code === 'MASTERCLASS-01' && (course.id === 'course-adult-phonics' || (course as any).code === 'PHON-MC')) ||
-      (c.id === 'course-adult-grammar' && ((course as any).code === 'GRAMMAR-ADULTS' || (course as any).code === 'GRAM-ADULT')) ||
-      ((c as any).code === 'GRAMMAR-ADULTS' && (course.id === 'course-adult-grammar' || (course as any).code === 'GRAM-ADULT')) ||
-      (c.level === 'ADULT_PHONICS' && course.level === 'ADULT_PHONICS') ||
-      (c.level === 'ADULT_GRAMMAR' && course.level === 'ADULT_GRAMMAR') ||
-      c.title.trim().toLowerCase() === course.title.trim().toLowerCase()
-    );
+    const courseCode = ((course as any).code || '').trim().toUpperCase();
+
+    const index = courses.findIndex(c => {
+      const cCode = ((c as any).code || '').trim().toUpperCase();
+      if (c.id === course.id) return true;
+      if (courseCode && cCode && cCode === courseCode) return true;
+      if (c.id === 'phonics-level-1' && (course.id === 'course-level-1' || courseCode === 'PHONICS-L1')) return true;
+      if (c.id === 'course-level-1' && (course.id === 'phonics-level-1' || courseCode === 'PHONICS-L1')) return true;
+      if (c.id === 'phonics-level-2' && (course.id === 'course-level-2' || courseCode === 'PHONICS-L2')) return true;
+      if (c.id === 'course-level-2' && (course.id === 'phonics-level-2' || courseCode === 'PHONICS-L2')) return true;
+      if (c.id === 'course-grammar-kids' && courseCode === 'GRAMMAR-KIDS') return true;
+      if (c.id === 'course-adult-phonics' && (courseCode === 'MASTERCLASS-01' || courseCode === 'PHON-MC')) return true;
+      if (cCode === 'MASTERCLASS-01' && (course.id === 'course-adult-phonics' || courseCode === 'PHON-MC')) return true;
+      if (c.id === 'course-adult-grammar' && (courseCode === 'GRAMMAR-ADULTS' || courseCode === 'GRAM-ADULT')) return true;
+      if (cCode === 'GRAMMAR-ADULTS' && (course.id === 'course-adult-grammar' || courseCode === 'GRAM-ADULT')) return true;
+      if (c.title && course.title && c.title.trim().toLowerCase() === course.title.trim().toLowerCase()) return true;
+      return false;
+    });
+
     if (index !== -1) {
       courses[index] = { ...courses[index], ...courseWithMeta };
     } else {
@@ -765,8 +768,11 @@ export class PhonicsService {
     }
     localStorage.setItem(LOCAL_COURSES_KEY, JSON.stringify(courses));
 
-    // Also sync Masterclass info if adult courses are edited
-    if (course.level === 'ADULT_PHONICS' || course.id === 'course-adult-phonics' || (course as any).code === 'MASTERCLASS-01' || (course as any).code === 'PHON-MC' || course.title.toLowerCase().includes('phonics teacher')) {
+    // Also sync Masterclass info IF AND ONLY IF the baseline masterclass/grammar course is edited
+    const isBaselinePhonics = course.id === 'course-adult-phonics' || courseCode === 'MASTERCLASS-01' || courseCode === 'PHON-MC';
+    const isBaselineGrammar = course.id === 'course-adult-grammar' || courseCode === 'GRAMMAR-ADULTS' || courseCode === 'GRAM-ADULT';
+
+    if (isBaselinePhonics) {
       const mc = this.getMasterclassInfo();
       mc.title = course.title;
       mc.duration = course.duration || mc.duration;
@@ -774,7 +780,7 @@ export class PhonicsService {
       mc.sessionDuration = course.sessionDuration || mc.sessionDuration;
       mc.timing = course.weeklySchedule || mc.timing;
       this.updateMasterclassInfo(mc);
-    } else if (course.level === 'ADULT_GRAMMAR' || course.id === 'course-adult-grammar' || (course as any).code === 'GRAMMAR-ADULTS' || (course as any).code === 'GRAM-ADULT' || course.title.toLowerCase().includes('grammar for adults')) {
+    } else if (isBaselineGrammar) {
       const g = this.getGrammarAdultsInfo();
       g.title = course.title;
       g.duration = course.duration || g.duration;
@@ -786,6 +792,7 @@ export class PhonicsService {
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('vka_courses_updated', { detail: courseWithMeta }));
+      window.dispatchEvent(new CustomEvent('vka_masterclass_updated', { detail: courseWithMeta }));
     }
   }
 

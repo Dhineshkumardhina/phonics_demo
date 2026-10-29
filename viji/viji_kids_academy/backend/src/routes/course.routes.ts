@@ -405,7 +405,11 @@ courseRouter.post(
         return;
       }
 
-      const cleanCode = code.trim().toUpperCase();
+      let cleanCode = code.trim().toUpperCase();
+      const existingWithCode = await prisma.course.findUnique({ where: { code: cleanCode } });
+      if (existingWithCode) {
+        cleanCode = `${cleanCode}-${Date.now().toString().slice(-4)}`;
+      }
       const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`;
       const safeLevel = parsePrismaCourseLevel(level);
 
