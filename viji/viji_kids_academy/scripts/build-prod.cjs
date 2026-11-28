@@ -26,6 +26,7 @@ try {
   // Copy to repository root node_modules so Vercel Serverless Function has direct access
   const repoRootPrisma = path.resolve(__dirname, '../../../node_modules/@prisma');
   const repoRootDotPrisma = path.resolve(__dirname, '../../../node_modules/.prisma');
+  fs.mkdirSync(path.dirname(repoRootPrisma), { recursive: true });
   if (fs.existsSync(backendPrisma)) fs.cpSync(backendPrisma, repoRootPrisma, { recursive: true, force: true });
   if (fs.existsSync(backendDotPrisma)) fs.cpSync(backendDotPrisma, repoRootDotPrisma, { recursive: true, force: true });
   console.log('Synchronized Prisma client & engines to repo root node_modules.');
@@ -69,10 +70,10 @@ try {
   // Bundle the serverless handler. Mark native .node binaries and Prisma engine
   // packages as external — with PrismaNeon driverAdapters, no native query engine
   // binary is needed for database operations. Target node20 to match Vercel runtime.
+  const bundledApiPath = path.join(apiDir, 'index.js');
   execSync(
-    'npx esbuild api/index.ts --bundle --platform=node --target=node20 --format=cjs' +
-    ' --external:*.node --external:@prisma/engines' +
-    ' --outfile=../../api/index.js',
+    `npx esbuild api/index.ts --bundle --platform=node --target=node20 --format=cjs` +
+    ` --external:*.node --external:@prisma/engines --outfile="${bundledApiPath}"`,
     {
       stdio: 'inherit',
       cwd: path.resolve(__dirname, '..'),
@@ -80,7 +81,8 @@ try {
   );
   console.log('Bundled serverless API handler to ../../api/index.js successfully.');
 } catch (bundleErr) {
-  console.warn('Notice: serverless bundling warning:', bundleErr.message);
+  console.error('Serverless API bundling failed:', bundleErr.message);
+  throw bundleErr;
 }
 
 console.log('Building Vite frontend bundle...');

@@ -36484,7 +36484,7 @@ var require_client3 = __commonJS({
           "value": "prisma-client-js"
         },
         "output": {
-          "value": "C:\\PROJECTS\\xerova client projects\\phonics\\viji\\viji\\viji_kids_academy\\backend\\node_modules\\@prisma\\client",
+          "value": "C:\\PROJECTS\\sample projects\\viji\\viji\\viji_kids_academy\\backend\\node_modules\\@prisma\\client",
           "fromEnvVar": null
         },
         "config": {
@@ -36504,7 +36504,7 @@ var require_client3 = __commonJS({
         "previewFeatures": [
           "driverAdapters"
         ],
-        "sourceFilePath": "C:\\PROJECTS\\xerova client projects\\phonics\\viji\\viji\\viji_kids_academy\\backend\\prisma\\schema.prisma"
+        "sourceFilePath": "C:\\PROJECTS\\sample projects\\viji\\viji\\viji_kids_academy\\backend\\prisma\\schema.prisma"
       },
       "relativeEnvPaths": {
         "rootEnvPath": null,
@@ -46507,8 +46507,8 @@ var init_devFallbackStore = __esm({
       uploadedFiles = [];
       documentDistributions = [];
       settings = {
-        academyName: "Vijis Kids Academy",
-        whatsappNumber: "8220853392",
+        academyName: process.env.DEMO_MODE === "true" ? "Demo Organization" : "Vijis Kids Academy",
+        whatsappNumber: process.env.DEMO_MODE === "true" ? "" : "8220853392",
         level1Fee: 4e3,
         level2Fee: 4e3,
         masterclassFee: 5500
@@ -46525,7 +46525,7 @@ var init_devFallbackStore = __esm({
         this.seedInitialData();
       }
       seedInitialData() {
-        this.teachers = [
+        this.teachers = process.env.DEMO_MODE === "true" ? [] : [
           {
             id: "teacher-viji-01",
             userId: "user-teacher-001",
@@ -47116,7 +47116,7 @@ var init_devFallbackStore = __esm({
           return {
             id: student.userId,
             email: student.email,
-            password: student.password || "Student@123",
+            password: student.password,
             name: student.name,
             role: "STUDENT",
             isActive: true,
@@ -47131,7 +47131,6 @@ var init_devFallbackStore = __esm({
           return {
             id: parent.userId,
             email: parent.email,
-            password: "Parent@123",
             name: parent.name,
             role: "PARENT",
             isActive: true,
@@ -47146,7 +47145,7 @@ var init_devFallbackStore = __esm({
           return {
             id: teacher.userId || teacher.id,
             email: teacher.email,
-            password: teacher.password || "Teacher@2026",
+            password: teacher.password,
             passwordHash: teacher.passwordHash,
             name: teacher.name,
             role: "TEACHER",
@@ -47165,8 +47164,8 @@ var init_devFallbackStore = __esm({
         if (parent) return { id: parent.userId, role: "PARENT", name: parent.name, email: parent.email };
         const teacher = this.teachers.find((t) => t.userId && t.userId === id || t.id === id);
         if (teacher) return { id: teacher.userId || teacher.id, role: "TEACHER", name: teacher.name, email: teacher.email };
-        if (id.includes("superadmin")) return { id, role: "SUPER_ADMIN", name: "Super Admin", email: "superadmin@vijiskids.com" };
-        if (id.includes("admin")) return { id, role: "ADMIN", name: "Admin", email: "admin@vijiskids.com" };
+        if (id.includes("superadmin")) return { id, role: "SUPER_ADMIN", name: "Demo Administrator", email: "demo@example.com" };
+        if (id.includes("admin")) return { id, role: "ADMIN", name: "Demo Administrator", email: "demo@example.com" };
         return null;
       }
       findTeacher(id) {
@@ -47687,7 +47686,7 @@ var init_devFallbackStore = __esm({
             payments: this.fees.slice(0, 5).map((f5) => ({
               id: f5.id,
               userName: f5.parentName,
-              userEmail: "parent@vijiskids.com",
+              userEmail: "demo@example.com",
               amount: f5.amount,
               currency: "INR",
               status: f5.status === "PAID" ? "COMPLETED" : "PENDING",
@@ -103462,6 +103461,25 @@ var import_websocket_server = __toESM(require_websocket_server(), 1);
 var wrapper_default = import_websocket.default;
 
 // backend/src/db/prisma.ts
+if (process.env.DEMO_MODE === "true") {
+  const demoDatabaseUrl = process.env.DEMO_DATABASE_URL?.trim();
+  let databaseName = "";
+  let databaseHost = "";
+  try {
+    const parsedDatabaseUrl = new URL(demoDatabaseUrl || "");
+    databaseName = parsedDatabaseUrl.pathname.replace(/^\/+/, "").split("/")[0];
+    databaseHost = parsedDatabaseUrl.hostname.toLowerCase();
+  } catch {
+    throw new Error("DEMO_DATABASE_URL must be a valid PostgreSQL URL when DEMO_MODE is enabled.");
+  }
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(databaseHost)) {
+    throw new Error("DEMO_DATABASE_URL must target a local database host.");
+  }
+  if (!databaseName.toLowerCase().includes("demo")) {
+    throw new Error('DEMO_DATABASE_URL must target a database whose name contains "demo".');
+  }
+  process.env.DATABASE_URL = demoDatabaseUrl;
+}
 ce.webSocketConstructor = wrapper_default;
 if (process.env.VERCEL) {
   ce.fetchConnectionCache = true;
@@ -127142,7 +127160,7 @@ var AuditService = class {
           actor: actorUserId ? {
             id: actorUserId,
             name: params.req?.user?.name || "Administrator",
-            email: params.req?.user?.email || "admin@vijiskids.com",
+            email: params.req?.user?.email || "demo@example.com",
             role: params.req?.user?.role || "SUPER_ADMIN"
           } : null
         });
@@ -139666,6 +139684,10 @@ var EmailService = class {
     this.initTransporter();
   }
   initTransporter() {
+    if (process.env.DEMO_MODE === "true") {
+      this.transporter = null;
+      return;
+    }
     try {
       require_dist5().config();
     } catch {
@@ -139716,6 +139738,7 @@ var EmailService = class {
    * Dispatches a password reset email containing the secure token link and the official academy logo.
    */
   async sendPasswordResetEmail(toEmail, recipientName, rawToken, requestBaseUrl, role) {
+    if (process.env.DEMO_MODE === "true") return false;
     const defaultUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : process.env.CF_WORKER ? "https://phonics-viji-kids-academy.workers.dev" : "http://localhost:3030";
     const frontendUrl = (requestBaseUrl || process.env.FRONTEND_URL || defaultUrl).replace(/\/$/, "");
     const roleQuery = role ? `&role=${encodeURIComponent(role.toLowerCase())}` : "";
@@ -139861,6 +139884,7 @@ Need assistance? Contact vijiskidsacademy@gmail.com
    * Dispatches a confirmation email when password is successfully changed or reset.
    */
   async sendPasswordChangedEmail(toEmail, recipientName) {
+    if (process.env.DEMO_MODE === "true") return false;
     const fromAddress = (process.env.SMTP_FROM || "vijiskidsacademy@gmail.com").trim();
     const fromSender = `"Viji Kids Academy" <${fromAddress}>`;
     const logoAtt = this.getLogoAttachment();
@@ -139989,6 +140013,7 @@ If you did not perform this change, please contact us immediately at vijiskidsac
    * Dispatches an official Welcome & Enrollment email to a newly registered student.
    */
   async sendStudentWelcomeEmail(toEmail, recipientName, studentIdNumber, gradeOrLevel) {
+    if (process.env.DEMO_MODE === "true") return false;
     const defaultUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : process.env.CF_WORKER ? "https://phonics-viji-kids-academy.workers.dev" : "http://localhost:3030";
     const frontendUrl = (process.env.FRONTEND_URL || defaultUrl).replace(/\/$/, "");
     const loginUrl = `${frontendUrl}/student/login`;
@@ -140280,41 +140305,6 @@ async function issueSession(userId, req, rememberMe = true, userObj) {
   });
   return rawRefreshToken;
 }
-var FALLBACK_USERS = [
-  {
-    id: "user-superadmin-001",
-    email: "admin@vijiskids.com",
-    passwordHash: "$2b$10$cAlXakN8XjQXO.8UFcV/SeneRv/cSuW.od2AeGoW0isXY6FNvvJyC",
-    name: "Viji SuperAdmin",
-    role: "SUPER_ADMIN",
-    avatar: null,
-    isActive: true,
-    student: null,
-    isFallback: true
-  },
-  {
-    id: "user-teacher-001",
-    email: "viji@vijikidsacademy.com",
-    passwordHash: "$2b$10$HIl/anoFx3JhSEILArbYL.njTGLjbfge6qYQMzY9k9zz4MjppE2jO",
-    name: "Viji (Academy Director & Lead Trainer)",
-    role: "TEACHER",
-    avatar: null,
-    isActive: true,
-    student: null,
-    isFallback: true
-  },
-  {
-    id: "user-teacher-002",
-    email: "sarah@vijiskids.com",
-    passwordHash: "$2b$10$vxr7TUB90.slwup1yrNLguDWVhXgYI8WDCajCtMmga03YB9IesI7u",
-    name: "Ms. Sarah Johnson",
-    role: "TEACHER",
-    avatar: null,
-    isActive: true,
-    student: null,
-    isFallback: true
-  }
-];
 async function handleAuthentication(req, res, expectedRole, portalLabel) {
   try {
     const validated = loginSchema.safeParse(req.body);
@@ -140411,7 +140401,7 @@ async function handleAuthentication(req, res, expectedRole, portalLabel) {
         user = await findUserFromDb();
       } catch (retryErr) {
         console.error(`[AUTH] Database query failed after retry:`, retryErr?.message || retryErr);
-        const allowDevFallback = process.env.NODE_ENV !== "production" || process.env.ALLOW_DEV_FALLBACK_AUTH === "true";
+        const allowDevFallback = process.env.DEMO_MODE !== "true" && (process.env.NODE_ENV !== "production" || process.env.ALLOW_DEV_FALLBACK_AUTH === "true");
         if (!allowDevFallback) {
           res.status(503).json({
             success: false,
@@ -140423,7 +140413,7 @@ async function handleAuthentication(req, res, expectedRole, portalLabel) {
       }
     }
     if (!user && !isDbConnected()) {
-      const allowDevFallback = process.env.NODE_ENV !== "production" || process.env.ALLOW_DEV_FALLBACK_AUTH === "true";
+      const allowDevFallback = process.env.DEMO_MODE !== "true" && (process.env.NODE_ENV !== "production" || process.env.ALLOW_DEV_FALLBACK_AUTH === "true");
       if (!allowDevFallback) {
         res.status(503).json({
           success: false,
@@ -140432,10 +140422,7 @@ async function handleAuthentication(req, res, expectedRole, portalLabel) {
         });
         return;
       }
-      user = FALLBACK_USERS.find(
-        (u) => u.email.toLowerCase() === normalizedIdentifier || u.student?.studentIdNumber?.toUpperCase() === identifier.toUpperCase()
-      );
-      if (!user) {
+      if (process.env.DEMO_MODE !== "true") {
         try {
           const { devFallbackStore: devFallbackStore2 } = (init_devFallbackStore(), __toCommonJS(devFallbackStore_exports));
           const fallbackFound = devFallbackStore2.findUserByIdentifier(identifier);
@@ -140465,19 +140452,6 @@ async function handleAuthentication(req, res, expectedRole, portalLabel) {
       isPasswordValid = await bcryptjs_default.compare(password, user.passwordHash);
     } else if (user.password) {
       isPasswordValid = password === user.password;
-    }
-    if (!isPasswordValid && (process.env.NODE_ENV !== "production" || !isDbConnected() || user.isFallback)) {
-      const devPasswords = {
-        SUPER_ADMIN: ["Admin@2026", "Admin@VKA2026!", "TestAdmin123!", "admin123", "admin", "Admin@123"],
-        ADMIN: ["Admin@2026", "Admin@VKA2026!", "TestAdmin123!", "admin123", "admin", "Admin@123"],
-        TEACHER: ["Teacher@2026", "Teacher@VKA2026!", "TestTeacher123!", "teacher123", "Teacher@123", "teacher"],
-        PARENT: ["Parent@2026", "Parent@VKA2026!", "TestParent123!", "parent123", "Parent@123", "parent", "Admin@2026"],
-        STUDENT: ["Student@2026", "Student@VKA2026!", "TestStudent123!", "student123", "Student@123", "student"]
-      };
-      const allowed = devPasswords[user.role] || [];
-      if (allowed.includes(password)) {
-        isPasswordValid = true;
-      }
     }
     if (!isPasswordValid) {
       AuditService.record({
@@ -140525,7 +140499,7 @@ async function handleAuthentication(req, res, expectedRole, portalLabel) {
       name: user.name,
       role: userRole,
       avatar: user.avatar,
-      phone: user.phone || "+91 82208 53392",
+      phone: user.phone || (process.env.DEMO_MODE === "true" ? "" : "+91 82208 53392"),
       isActive: true,
       student: user.student
     });
@@ -140568,52 +140542,45 @@ authRouter.post("/parent/login", authLimiter, (req, res) => {
 authRouter.post("/teacher/login", authLimiter, (req, res) => {
   return handleAuthentication(req, res, "TEACHER", "Teachers");
 });
-authRouter.post("/teacher/register", authLimiter, async (req, res) => {
-  try {
-    const { name: name3, email: email3, password, phone, specialization } = req.body;
-    if (!name3 || !email3) {
-      res.status(400).json({ success: false, message: "Full name and email are required to create a teacher account." });
-      return;
-    }
-    const cleanEmail = email3.trim().toLowerCase();
-    const cleanName = name3.trim();
-    const cleanPhone = phone ? String(phone).trim() : "8220853392";
-    const cleanSpec = specialization ? specialization.trim() : "Phonics Educator";
-    const rawPass = password ? String(password).trim() : "Teacher@2026";
-    if (rawPass.length < 4) {
-      res.status(400).json({ success: false, message: "Password must be at least 4 characters long." });
-      return;
-    }
-    let existingUser = null;
+authRouter.post(
+  "/teacher/register",
+  authLimiter,
+  authenticateToken,
+  requireRole(["ADMIN", "SUPER_ADMIN"]),
+  async (req, res) => {
     try {
-      existingUser = await prisma.user.findFirst({
-        where: { email: { equals: cleanEmail, mode: "insensitive" } },
-        include: { teacher: true }
-      });
-    } catch {
-    }
-    const passwordHash = await bcryptjs_default.hash(rawPass, 10);
-    let finalUser = null;
-    if (existingUser) {
-      if (existingUser.role === import_client2.Role.TEACHER) {
-        finalUser = await prisma.user.update({
-          where: { id: existingUser.id },
-          data: {
-            name: cleanName,
-            phone: cleanPhone,
-            passwordHash,
-            teacher: existingUser.teacher ? { update: { specialization: cleanSpec, status: import_client2.TeacherStatus.ACTIVE } } : { create: { specialization: cleanSpec, status: import_client2.TeacherStatus.ACTIVE } }
-          },
+      const { name: name3, email: email3, password, phone, specialization } = req.body;
+      if (!name3 || !email3) {
+        res.status(400).json({ success: false, message: "Full name and email are required to create a teacher account." });
+        return;
+      }
+      const cleanEmail = email3.trim().toLowerCase();
+      const cleanName = name3.trim();
+      const cleanPhone = phone ? String(phone).trim() : "";
+      const cleanSpec = specialization ? specialization.trim() : "Phonics Educator";
+      const passwordResult = passwordPolicySchema.safeParse(password);
+      if (!passwordResult.success) {
+        res.status(400).json({ success: false, message: passwordResult.error.issues[0]?.message || "Password does not meet the security requirements." });
+        return;
+      }
+      const rawPass = passwordResult.data;
+      let existingUser = null;
+      try {
+        existingUser = await prisma.user.findFirst({
+          where: { email: { equals: cleanEmail, mode: "insensitive" } },
           include: { teacher: true }
         });
-      } else {
+      } catch {
+      }
+      if (existingUser) {
         res.status(409).json({
           success: false,
-          message: `An account with email "${cleanEmail}" already exists with role "${existingUser.role}".`
+          message: "An account with this email already exists."
         });
         return;
       }
-    } else {
+      const passwordHash = await bcryptjs_default.hash(rawPass, 10);
+      let finalUser = null;
       try {
         finalUser = await prisma.user.create({
           data: {
@@ -140621,7 +140588,7 @@ authRouter.post("/teacher/register", authLimiter, async (req, res) => {
             passwordHash,
             name: cleanName,
             role: import_client2.Role.TEACHER,
-            phone: cleanPhone,
+            phone: cleanPhone || null,
             teacher: {
               create: {
                 specialization: cleanSpec,
@@ -140634,41 +140601,41 @@ authRouter.post("/teacher/register", authLimiter, async (req, res) => {
       } catch (dbErr) {
         console.warn("Prisma create teacher failed, storing in fallback:", dbErr);
       }
+      const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
+      const fallbackTeacher = devFallbackStore2.addTeacher({
+        name: cleanName,
+        email: cleanEmail,
+        password: rawPass,
+        passwordHash,
+        phone: cleanPhone,
+        specialization: cleanSpec,
+        activeStudents: 0,
+        status: "ACTIVE"
+      });
+      const userPayload = {
+        id: finalUser?.id || fallbackTeacher.userId || fallbackTeacher.id,
+        email: cleanEmail,
+        role: "TEACHER",
+        name: cleanName,
+        phone: cleanPhone
+      };
+      const accessToken = signAccessToken(userPayload);
+      const refreshToken = await issueSession(userPayload.id, req, true, finalUser || fallbackTeacher);
+      setAuthCookies(res, accessToken, refreshToken, true);
+      res.status(201).json({
+        success: true,
+        message: `Teacher account created for "${cleanName}". Welcome to the Educator Portal!`,
+        token: accessToken,
+        accessToken,
+        refreshToken,
+        user: userPayload
+      });
+    } catch (error64) {
+      console.error("Teacher registration error:", error64);
+      res.status(500).json({ success: false, message: error64?.message || "Failed to create teacher account." });
     }
-    const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
-    const fallbackTeacher = devFallbackStore2.addTeacher({
-      name: cleanName,
-      email: cleanEmail,
-      password: rawPass,
-      passwordHash,
-      phone: cleanPhone,
-      specialization: cleanSpec,
-      activeStudents: 0,
-      status: "ACTIVE"
-    });
-    const userPayload = {
-      id: finalUser?.id || fallbackTeacher.userId || fallbackTeacher.id,
-      email: cleanEmail,
-      role: "TEACHER",
-      name: cleanName,
-      phone: cleanPhone
-    };
-    const accessToken = signAccessToken(userPayload);
-    const refreshToken = await issueSession(userPayload.id, req, true, finalUser || fallbackTeacher);
-    setAuthCookies(res, accessToken, refreshToken, true);
-    res.status(201).json({
-      success: true,
-      message: `Teacher account created for "${cleanName}". Welcome to the Educator Portal!`,
-      token: accessToken,
-      accessToken,
-      refreshToken,
-      user: userPayload
-    });
-  } catch (error64) {
-    console.error("Teacher registration error:", error64);
-    res.status(500).json({ success: false, message: error64?.message || "Failed to create teacher account." });
   }
-});
+);
 authRouter.post("/admin/login", authLimiter, (req, res) => {
   return handleAuthentication(req, res, ["ADMIN", "SUPER_ADMIN"], "Administrators");
 });
@@ -140993,9 +140960,14 @@ authRouter.get("/me", async (req, res) => {
         }
       });
     } catch {
-      const allowDevFallback = process.env.NODE_ENV !== "production" && (process.env.NODE_ENV === "test" || process.env.ALLOW_DEV_FALLBACK_AUTH === "true") && !isDbConnected();
-      if (allowDevFallback) {
-        user = FALLBACK_USERS.find((u) => u.id === userId) || null;
+      if (process.env.DEMO_MODE !== "true") {
+        try {
+          const { devFallbackStore: devFallbackStore2 } = (init_devFallbackStore(), __toCommonJS(devFallbackStore_exports));
+          const fallbackUser = devFallbackStore2.findUserById(userId);
+          if (fallbackUser) user = { ...fallbackUser, avatar: null, isActive: true };
+        } catch {
+          user = null;
+        }
       }
     }
     if (!user || !user.isActive) {
@@ -141290,6 +141262,14 @@ authRouter.post("/create-admin", authenticateToken, requireRole(["SUPER_ADMIN"])
 });
 authRouter.post("/forgot-password", passwordResetLimiter2, async (req, res) => {
   try {
+    if (process.env.DEMO_MODE === "true") {
+      res.status(503).json({
+        success: false,
+        code: "EMAIL_DELIVERY_UNAVAILABLE",
+        message: "Password reset email is unavailable in the demo environment."
+      });
+      return;
+    }
     const validated = forgotPasswordSchema.safeParse(req.body);
     if (!validated.success) {
       res.status(400).json({ success: false, message: validated.error.issues[0]?.message });
@@ -141705,7 +141685,7 @@ phonicsRouter.post("/demo-requests", async (req, res) => {
       parentName: d6.parentName || "Parent",
       childName: d6.childName || "Child",
       childAge: d6.childAge || "5 years",
-      phone: d6.phone || "8220853392",
+      phone: d6.phone || (process.env.DEMO_MODE === "true" ? "" : "8220853392"),
       email: d6.email || null,
       courseLevel: d6.courseLevel || "LEVEL_1",
       preferredDay: d6.preferredDay || "Monday",
@@ -141837,7 +141817,7 @@ phonicsRouter.post("/admission-requests", async (req, res) => {
       parentName: d6.parentName || "Parent",
       childName: d6.childName || "Child",
       childAge: d6.childAge || "5 years",
-      phone: d6.phone || "8220853392",
+      phone: d6.phone || (process.env.DEMO_MODE === "true" ? "" : "8220853392"),
       email: d6.email || null,
       courseLevel: d6.courseLevel || "LEVEL_1",
       preferredDay: d6.preferredDay || "Monday",
@@ -141958,7 +141938,7 @@ phonicsRouter.post("/registrations", async (req, res) => {
     const d6 = req.body;
     const item = devFallbackStore2.addMasterclassRegistration({
       fullName: d6.fullName || "Participant",
-      phone: d6.phone || "8220853392",
+      phone: d6.phone || (process.env.DEMO_MODE === "true" ? "" : "8220853392"),
       email: d6.email || "participant@example.com",
       participantType: d6.participantType || "Parent",
       courseTitle: d6.courseTitle || "Phonics Masterclass",
@@ -142403,6 +142383,7 @@ async function logAudit(params) {
 // backend/src/routes/management.routes.ts
 var import_client3 = __toESM(require_default2());
 var managementRouter = (0, import_express3.Router)();
+var fallbackPhone = process.env.DEMO_MODE === "true" ? "" : "8220853392";
 managementRouter.get("/students", authenticateToken, requireRole(["ADMIN", "SUPER_ADMIN", "TEACHER"]), async (req, res) => {
   try {
     const students = await prisma.student.findMany({
@@ -142450,7 +142431,7 @@ managementRouter.get("/students", authenticateToken, requireRole(["ADMIN", "SUPE
         parentPhone: s2.parent?.user?.phone || s2.parent?.alternatePhone || null,
         hasParentAccount: Boolean(s2.parentId),
         age: s2.age || "5 years",
-        phone: s2.user.phone || s2.parent?.alternatePhone || "8220853392",
+        phone: s2.user.phone || s2.parent?.alternatePhone || fallbackPhone,
         level: s2.gradeOrLevel || "LEVEL_1",
         teacherAssigned: assigned,
         enrollmentTeacherId,
@@ -142475,7 +142456,7 @@ managementRouter.get("/students", authenticateToken, requireRole(["ADMIN", "SUPE
           parentPhone: fb.parentPhone || fb.phone || null,
           hasParentAccount: Boolean(fb.parentId),
           age: fb.age || "5 years",
-          phone: fb.phone || "8220853392",
+          phone: fb.phone || fallbackPhone,
           level: fb.level || "LEVEL_1",
           teacherAssigned: fb.teacherAssigned || "Viji",
           enrollmentTeacherId: void 0,
@@ -142557,7 +142538,7 @@ managementRouter.post("/students", authenticateToken, requireRole(["ADMIN", "SUP
       if (p4) resolvedParentId = p4.id;
     }
     const sid = studentId ? studentId.trim().toUpperCase() : `VKA-2026-00${Math.floor(10 + Math.random() * 90)}`;
-    const studentEmail = email3 ? email3.toLowerCase().trim() : `student.${Date.now()}@vijiskids.com`;
+    const studentEmail = email3 ? email3.toLowerCase().trim() : `student.${Date.now()}@example.com`;
     const plainPassword = password || "Student@123";
     const passwordHash = await bcryptjs_default.hash(plainPassword, 10);
     const assignedTeacher = teacherAssigned && teacherAssigned.trim() ? teacherAssigned.trim() : req.user?.role === "TEACHER" ? req.user.name : "Viji";
@@ -142567,7 +142548,7 @@ managementRouter.post("/students", authenticateToken, requireRole(["ADMIN", "SUP
         passwordHash,
         name: name3.trim(),
         role: import_client3.Role.STUDENT,
-        phone: phone || "8220853392",
+        phone: phone || fallbackPhone,
         student: {
           create: {
             studentIdNumber: sid,
@@ -142628,7 +142609,7 @@ managementRouter.post("/students", authenticateToken, requireRole(["ADMIN", "SUP
       parentPhone: null,
       parentUserId: null,
       age: createdStudent.age || "5 years",
-      phone: newUser.phone || "8220853392",
+      phone: newUser.phone || fallbackPhone,
       level: createdStudent.gradeOrLevel || "LEVEL_1",
       teacherAssigned: assignedTeacher,
       feeStatus: feeStatus || "PAID",
@@ -142667,7 +142648,7 @@ managementRouter.post("/students", authenticateToken, requireRole(["ADMIN", "SUP
     console.warn("Database query unavailable for creating student, saving in fallback store:", error64?.message);
     const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
     const { studentId, name: name3, parentName, email: email3, password, age, phone, level, teacherAssigned, feeStatus } = req.body;
-    const studentEmail = email3 ? email3.toLowerCase().trim() : `student.${Date.now()}@vijiskids.com`;
+    const studentEmail = email3 ? email3.toLowerCase().trim() : `student.${Date.now()}@example.com`;
     const plainPassword = password || "Student@123";
     const item = devFallbackStore2.addStudent({
       studentId: studentId ? studentId.trim().toUpperCase() : `VKA-2026-00${Math.floor(10 + Math.random() * 90)}`,
@@ -142681,7 +142662,7 @@ managementRouter.post("/students", authenticateToken, requireRole(["ADMIN", "SUP
       parentPhone: null,
       parentUserId: null,
       age: age || "5 years",
-      phone: phone || "8220853392",
+      phone: phone || fallbackPhone,
       level: level || "LEVEL_1",
       teacherAssigned: teacherAssigned || (req.user?.role === "TEACHER" ? req.user.name : "Tutor"),
       feeStatus: feeStatus || "PAID",
@@ -142906,7 +142887,7 @@ managementRouter.patch("/students/:id", authenticateToken, requireRole(["ADMIN",
           parentPhone: updated.parent?.user?.phone || updated.user.phone,
           parentUserId: null,
           age: updated.age || "5 years",
-          phone: updated.user.phone || "8220853392",
+          phone: updated.user.phone || fallbackPhone,
           level: updated.gradeOrLevel || "LEVEL_1",
           teacherAssigned: teacherAssigned || "Viji",
           feeStatus: feeStatus || "PAID",
@@ -143031,7 +143012,7 @@ managementRouter.get("/teachers", authenticateToken, async (req, res) => {
         id: t.id,
         name: t.user.name,
         email: t.user.email,
-        phone: t.user.phone || "8220853392",
+        phone: t.user.phone || fallbackPhone,
         specialization: t.specialization || "Level 1 Phonics Tutor",
         activeStudents: assignedList.length,
         assignedStudents: assignedList.map((s2) => ({
@@ -143070,7 +143051,7 @@ managementRouter.post("/teachers", authenticateToken, requireRole(["ADMIN", "SUP
     }
     const cleanEmail = email3.trim().toLowerCase();
     const cleanName = name3.trim();
-    const cleanPhone = phone ? String(phone).trim() : "8220853392";
+    const cleanPhone = phone ? String(phone).trim() : fallbackPhone;
     const cleanSpec = specialization ? specialization.trim() : "Level 1 Phonics Tutor";
     const rawPass = password ? String(password).trim() : "Teacher@2026";
     const passwordHash = await bcryptjs_default.hash(rawPass, 10);
@@ -143178,7 +143159,7 @@ managementRouter.post("/teachers", authenticateToken, requireRole(["ADMIN", "SUP
     console.warn("Database query unavailable for adding teacher, saving in fallback store:", err?.message || err);
     const { devFallbackStore: devFallbackStore2 } = await Promise.resolve().then(() => (init_devFallbackStore(), devFallbackStore_exports));
     const { name: name3, email: email3, phone, specialization, password } = req.body;
-    const cleanEmail = email3 ? email3.trim().toLowerCase() : `teacher.${Date.now()}@vijiskids.com`;
+    const cleanEmail = email3 ? email3.trim().toLowerCase() : `teacher.${Date.now()}@example.com`;
     const cleanName = name3 ? name3.trim() : "Educator";
     const rawPass = password ? String(password).trim() : "Teacher@2026";
     const passwordHash = await bcryptjs_default.hash(rawPass, 10);
@@ -143187,7 +143168,7 @@ managementRouter.post("/teachers", authenticateToken, requireRole(["ADMIN", "SUP
       email: cleanEmail,
       password: rawPass,
       passwordHash,
-      phone: phone || "8220853392",
+      phone: phone || fallbackPhone,
       specialization: specialization || "Level 1 Phonics Tutor",
       activeStudents: 0,
       status: "ACTIVE"
@@ -143439,7 +143420,7 @@ managementRouter.get("/fees", authenticateToken, requireRole(["ADMIN", "SUPER_AD
       studentId: p4.enrollment?.student?.studentIdNumber || "VKA-2026-001",
       studentName: p4.enrollment?.student?.user?.name || p4.user.name,
       parentName: p4.user.name,
-      phone: p4.user.phone || "8220853392",
+      phone: p4.user.phone || fallbackPhone,
       courseName: p4.enrollment?.course?.title || "Phonics Course",
       amount: Number(p4.amount),
       dueDate: p4.paymentDate?.toISOString().split("T")[0] || p4.createdAt.toISOString().split("T")[0],
@@ -143626,8 +143607,8 @@ managementRouter.get("/settings", async (req, res) => {
       res.json({
         success: true,
         data: {
-          academyName: "Vijis Kids Academy",
-          whatsappNumber: "8220853392",
+          academyName: process.env.DEMO_MODE === "true" ? "Demo Organization" : "Vijis Kids Academy",
+          whatsappNumber: fallbackPhone,
           level1Fee: 4e3,
           level2Fee: 4e3,
           masterclassFee: 5500
@@ -143820,8 +143801,8 @@ managementRouter.post(["/parents", "/admin/parents"], authenticateToken, require
     const newParent = devFallbackStore2.addParent({
       userId: `user-parent-${Date.now()}`,
       name: name3 ? name3.trim() : "Parent",
-      email: email3 ? email3.trim().toLowerCase() : `parent.${Date.now()}@vijiskids.com`,
-      phone: phone || "8220853392",
+      email: email3 ? email3.trim().toLowerCase() : `parent.${Date.now()}@example.com`,
+      phone: phone || fallbackPhone,
       occupation: occupation || "Parent/Guardian",
       status: "ACTIVE",
       isActive: true,
@@ -145016,7 +144997,8 @@ var import_crypto4 = __toESM(require("crypto"));
 var import_multer = __toESM(require_multer());
 var isServerless = !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.CF_PAGES || typeof globalThis.WebSocketPair !== "undefined");
 var baseDir = typeof process !== "undefined" && process.cwd ? process.cwd() : "/tmp";
-var UPLOAD_STORAGE_DIR = isServerless ? import_path2.default.join("/tmp", "uploads") : import_path2.default.resolve(baseDir, "storage/uploads");
+var uploadDirectoryName = process.env.DEMO_MODE === "true" ? "demo-uploads" : "uploads";
+var UPLOAD_STORAGE_DIR = isServerless ? import_path2.default.join("/tmp", uploadDirectoryName) : import_path2.default.resolve(baseDir, "storage", uploadDirectoryName);
 try {
   if (import_fs2.default.existsSync && !import_fs2.default.existsSync(UPLOAD_STORAGE_DIR)) {
     import_fs2.default.mkdirSync(UPLOAD_STORAGE_DIR, { recursive: true });
@@ -145341,6 +145323,7 @@ var StorageService = class {
    * Accesses native Cloudflare Worker R2 bucket binding if present in edge environment
    */
   static getWorkerR2Bucket() {
+    if (process.env.DEMO_MODE === "true") return null;
     const env2 = globalThis.__CF_ENV__;
     if (!env2 || typeof env2 !== "object") return null;
     return env2.RECEIPTS_BUCKET || env2.R2_BUCKET || env2.BUCKET || null;
@@ -145352,7 +145335,10 @@ var StorageService = class {
     if (this.getWorkerR2Bucket()) {
       return true;
     }
-    return Boolean(
+    return this.hasS3Credentials();
+  }
+  static hasS3Credentials() {
+    return process.env.DEMO_MODE !== "true" && Boolean(
       process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET_NAME
     );
   }
@@ -145403,9 +145389,7 @@ var StorageService = class {
         console.warn("Worker R2 put failed, attempting subsequent tiers:", err);
       }
     }
-    const hasS3Creds = Boolean(
-      process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET_NAME
-    );
+    const hasS3Creds = this.hasS3Credentials();
     if (hasS3Creds) {
       try {
         const client = this.getS3Client();
@@ -145500,9 +145484,7 @@ var StorageService = class {
    * Generates temporary signed access URL (e.g. 15 minutes) for Cloudflare R2
    */
   static async getSignedDownloadUrl(storageKey, expiresInSeconds = 900) {
-    const hasS3Creds = Boolean(
-      process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET_NAME
-    );
+    const hasS3Creds = this.hasS3Credentials();
     if (!hasS3Creds) {
       return null;
     }
@@ -145533,9 +145515,7 @@ var StorageService = class {
       } catch {
       }
     }
-    const hasS3Creds = Boolean(
-      process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET_NAME
-    );
+    const hasS3Creds = this.hasS3Credentials();
     if (hasS3Creds) {
       try {
         const client = this.getS3Client();
@@ -145627,9 +145607,7 @@ var StorageService = class {
         console.warn("Worker R2 receipt upload failed, trying subsequent tiers:", err);
       }
     }
-    const hasS3Creds = Boolean(
-      process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET_NAME
-    );
+    const hasS3Creds = this.hasS3Credentials();
     if (hasS3Creds) {
       try {
         const client = this.getS3Client();
@@ -145739,9 +145717,7 @@ var StorageService = class {
       } catch {
       }
     }
-    const hasS3Creds = Boolean(
-      process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET_NAME
-    );
+    const hasS3Creds = this.hasS3Credentials();
     if (hasS3Creds) {
       try {
         const client = this.getS3Client();
@@ -145867,6 +145843,18 @@ var StorageService = class {
 
 // backend/src/routes/payment.routes.ts
 var paymentRouter = (0, import_express5.Router)();
+var isDemoMode = process.env.DEMO_MODE === "true";
+var demoPaymentsDisabled = (_req, res, next) => {
+  if (isDemoMode) {
+    res.status(503).json({
+      success: false,
+      code: "DEMO_PAYMENTS_DISABLED",
+      message: "Payment processing is unavailable in the demo environment."
+    });
+    return;
+  }
+  next();
+};
 var RECEIPTS_STORAGE_DIR = import_path4.default.resolve(UPLOAD_STORAGE_DIR, "receipts");
 try {
   if (!import_fs4.default.existsSync(RECEIPTS_STORAGE_DIR)) {
@@ -146045,10 +146033,36 @@ paymentRouter.get("/config", async (_req, res) => {
   } catch (err) {
     console.warn("Error syncing config catalog prices:", err);
   }
+  if (isDemoMode) {
+    res.json({
+      success: true,
+      data: {
+        ...ACADEMY_PAYMENT_CONFIG,
+        academyName: "Demo Organization",
+        registrationMessage: "Checkout and payment processing are disabled in this demo environment.",
+        paymentsEnabled: false,
+        upi: { mobile: "", upiId: "", payeeName: "", appsSupported: [] },
+        bankTransfer: {
+          accountName: "",
+          accountNumber: "",
+          bankName: "",
+          ifscCode: "",
+          branch: "",
+          accountType: ""
+        },
+        whatsappContact: "",
+        whatsappDisplayNumber: "",
+        contactNote: "Payment processing is unavailable in this demo environment.",
+        gateway: { payu: { enabled: false, env: "demo" } }
+      }
+    });
+    return;
+  }
   res.json({
     success: true,
     data: {
       ...ACADEMY_PAYMENT_CONFIG,
+      paymentsEnabled: true,
       gateway: {
         payu: {
           enabled: isPayUGatewayConfigured(),
@@ -146058,7 +146072,7 @@ paymentRouter.get("/config", async (_req, res) => {
     }
   });
 });
-paymentRouter.post("/proof-upload", upload.single("file"), async (req, res) => {
+paymentRouter.post("/proof-upload", demoPaymentsDisabled, upload.single("file"), async (req, res) => {
   try {
     const file2 = req.file;
     if (!file2) {
@@ -146179,9 +146193,9 @@ paymentRouter.get("/proof/:filename", authenticateToken, async (req, res) => {
     res.status(500).json({ success: false, message: "Error serving payment proof file." });
   }
 });
-paymentRouter.post("/razorpay/create-order", async (req, res) => {
+paymentRouter.post("/razorpay/create-order", demoPaymentsDisabled, async (req, res) => {
 });
-paymentRouter.post("/payu/create-order", async (req, res) => {
+paymentRouter.post("/payu/create-order", demoPaymentsDisabled, async (req, res) => {
   try {
     const {
       itemId,
@@ -146219,7 +146233,7 @@ paymentRouter.post("/payu/create-order", async (req, res) => {
     const amountStr = verifiedAmount.toFixed(2);
     const productInfo = itemTitle.replace(/[^a-zA-Z0-9\s_-]/g, "").trim().slice(0, 80) || "Phonics Course";
     const cleanName = (participantName || "Student").trim().slice(0, 50);
-    const cleanEmail = (email3 || "student@vijiskids.com").trim().slice(0, 80);
+    const cleanEmail = (email3 || "demo@example.com").trim().slice(0, 80);
     const cleanPhone = (phone || "").trim().replace(/[^0-9]/g, "").slice(0, 15);
     const udf1 = String(itemId);
     const udf2 = String(itemType);
@@ -146322,7 +146336,7 @@ paymentRouter.post("/payu/create-order", async (req, res) => {
     res.status(500).json({ success: false, message: "Failed to create PayU order." });
   }
 });
-paymentRouter.post(["/payu/response", "/payu/verify"], async (req, res) => {
+paymentRouter.post(["/payu/response", "/payu/verify"], demoPaymentsDisabled, async (req, res) => {
   try {
     const {
       key,
@@ -146433,7 +146447,6 @@ paymentRouter.post(["/payu/response", "/payu/verify"], async (req, res) => {
         duplicate: "1"
       });
       if (existingToken) {
-        successParams2.set("token", existingToken);
         successParams2.set("fileId", expectedItemId || udf1 || "");
       }
       res.redirect(302, `${frontendUrl}/checkout?${successParams2.toString()}`);
@@ -146547,7 +146560,7 @@ paymentRouter.post(["/payu/response", "/payu/verify"], async (req, res) => {
         downloadToken = import_jsonwebtoken3.default.sign(
           {
             fileId: downloadFileId,
-            buyerEmail: email3 || sub?.email || "buyer@vijiskids.com",
+            buyerEmail: email3 || sub?.email || "demo@example.com",
             type: "FILE_PURCHASE",
             referenceNumber: txnid
           },
@@ -146612,7 +146625,6 @@ paymentRouter.post(["/payu/response", "/payu/verify"], async (req, res) => {
       payuId: mihpayid || ""
     });
     if (downloadToken && downloadFileId) {
-      successParams.set("token", downloadToken);
       successParams.set("fileId", downloadFileId);
       successParams.set("autoDownload", "1");
     }
@@ -146623,7 +146635,7 @@ paymentRouter.post(["/payu/response", "/payu/verify"], async (req, res) => {
     res.redirect(302, `${frontendUrl}/checkout?status=failed&msg=${encodeURIComponent("Internal server error during payment callback")}`);
   }
 });
-paymentRouter.post("/razorpay/verify-payment", async (req, res) => {
+paymentRouter.post("/razorpay/verify-payment", demoPaymentsDisabled, async (req, res) => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature, itemId, itemType } = req.body;
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
@@ -146706,14 +146718,14 @@ paymentRouter.post("/razorpay/verify-payment", async (req, res) => {
       downloadToken = import_jsonwebtoken3.default.sign(
         {
           fileId: itemId,
-          buyerEmail: payment?.user?.email || "buyer@vijiskids.com",
+          buyerEmail: payment?.user?.email || "demo@example.com",
           type: "FILE_PURCHASE",
           referenceNumber: razorpay_order_id
         },
         jwtSecret,
         { expiresIn: "30d" }
       );
-      downloadUrl = `/api/files/public/${itemId}/download?token=${downloadToken}`;
+      downloadUrl = `/api/files/public/${itemId}/download`;
     }
     await AuditService.record({
       action: "RAZORPAY_PAYMENT_VERIFIED",
@@ -146739,7 +146751,7 @@ paymentRouter.post("/razorpay/verify-payment", async (req, res) => {
     res.status(500).json({ success: false, message: "Failed to verify payment." });
   }
 });
-paymentRouter.post("/registration", async (req, res) => {
+paymentRouter.post("/registration", demoPaymentsDisabled, async (req, res) => {
   try {
     const {
       participantName,
@@ -146832,14 +146844,14 @@ paymentRouter.post("/registration", async (req, res) => {
       downloadToken = import_jsonwebtoken3.default.sign(
         {
           fileId: itemId,
-          buyerEmail: email3 || "guest@vijiskids.com",
+          buyerEmail: email3 || "demo@example.com",
           type: "FILE_PURCHASE",
           referenceNumber
         },
         jwtSecret,
         { expiresIn: "30d" }
       );
-      downloadUrl = `/api/files/public/${itemId}/download?token=${downloadToken}`;
+      downloadUrl = `/api/files/public/${itemId}/download`;
     }
     const fullAddress = address || addressNumber || null;
     const newSubmission = devFallbackStore.addPaymentSubmission({
@@ -147046,7 +147058,7 @@ paymentRouter.get("/status/:reference", async (req, res) => {
         downloadToken = import_jsonwebtoken3.default.sign(
           {
             fileId: sub.itemId,
-            buyerEmail: sub.email || "guest@vijiskids.com",
+            buyerEmail: sub.email || "demo@example.com",
             type: "FILE_PURCHASE",
             referenceNumber: sub.referenceNumber
           },
@@ -147054,7 +147066,7 @@ paymentRouter.get("/status/:reference", async (req, res) => {
           { expiresIn: "30d" }
         );
       }
-      downloadUrl = `/api/files/public/${sub.itemId}/download?token=${downloadToken}`;
+      downloadUrl = `/api/files/public/${sub.itemId}/download`;
     }
     const message = sub.status === "VERIFIED" ? "Thank you for choosing Vijis Kids Academy!\n\nYour payment has been verified and your registration is confirmed. The relevant workshop or course details will be shared with you.\n\nWe look forward to welcoming you!" : sub.status === "PENDING_VERIFICATION" ? "Your payment details have been submitted and are awaiting verification. Your registration will be confirmed after the payment is verified." : `Your payment verification was not approved. ${sub.rejectionReason || "Please verify transaction details with your bank or WhatsApp support."}`;
     res.json({
@@ -147175,7 +147187,7 @@ paymentRouter.patch(
         downloadToken = updated.downloadToken || import_jsonwebtoken3.default.sign(
           {
             fileId: updated.itemId,
-            buyerEmail: updated.email || "guest@vijiskids.com",
+            buyerEmail: updated.email || "demo@example.com",
             type: "FILE_PURCHASE",
             referenceNumber: updated.referenceNumber
           },
@@ -147231,7 +147243,7 @@ paymentRouter.patch(
                 downloadToken = import_jsonwebtoken3.default.sign(
                   {
                     fileId: parsedNotes.itemId,
-                    buyerEmail: dbPayment.user?.email || "guest@vijiskids.com",
+                    buyerEmail: dbPayment.user?.email || "demo@example.com",
                     type: "FILE_PURCHASE",
                     referenceNumber: updatedDbPayment.invoiceNumber || updatedDbPayment.id
                   },
@@ -147292,7 +147304,7 @@ paymentRouter.patch(
         data: {
           ...updated,
           downloadToken,
-          downloadUrl: downloadToken ? `/api/files/public/${updated.itemId}/download?token=${downloadToken}` : null
+          downloadUrl: downloadToken ? `/api/files/public/${updated.itemId}/download` : null
         }
       });
     } catch (err) {
@@ -148567,6 +148579,7 @@ var import_path5 = __toESM(require("path"));
 var import_jsonwebtoken5 = __toESM(require_jsonwebtoken());
 init_devFallbackStore();
 var fileRouter = (0, import_express7.Router)();
+var productName = process.env.DEMO_MODE === "true" ? "Demo Platform" : "Viji Phonics Academy";
 fileRouter.get("/public", async (req, res) => {
   try {
     const { category, courseId, search } = req.query;
@@ -148706,6 +148719,14 @@ fileRouter.get("/public", async (req, res) => {
   }
 });
 fileRouter.post("/public/:id/purchase", async (req, res) => {
+  if (process.env.DEMO_MODE === "true") {
+    res.status(503).json({
+      success: false,
+      code: "DEMO_PAYMENTS_DISABLED",
+      message: "Paid resource purchases are unavailable in the demo environment."
+    });
+    return;
+  }
   try {
     const id = req.params.id;
     const { buyerName, buyerEmail, buyerPhone, paymentMethod, transactionReference } = req.body;
@@ -148751,7 +148772,7 @@ fileRouter.post("/public/:id/purchase", async (req, res) => {
       const downloadToken2 = import_jsonwebtoken5.default.sign(
         {
           fileId: file2.id,
-          buyerEmail: (buyerEmail || "guest@vijiskids.com").trim().toLowerCase(),
+          buyerEmail: (buyerEmail || "demo@example.com").trim().toLowerCase(),
           type: "FREE_RESOURCE"
         },
         jwtSecret,
@@ -148765,7 +148786,7 @@ fileRouter.post("/public/:id/purchase", async (req, res) => {
           title: file2.originalName,
           price: 0,
           downloadToken: downloadToken2,
-          downloadUrl: `/api/files/public/${file2.id}/download?token=${downloadToken2}`
+          downloadUrl: `/api/files/public/${file2.id}/download`
         }
       });
       return;
@@ -148804,7 +148825,7 @@ fileRouter.post("/public/:id/purchase", async (req, res) => {
     if (!trackingRef) {
       trackingRef = `VKA-${Date.now().toString(36).toUpperCase()}-${Math.floor(1e3 + Math.random() * 9e3)}`;
     }
-    const verifiedBuyerEmail = (buyerEmail || (fallbackSub ? fallbackSub.email : dbPayment?.user?.email) || "guest@vijiskids.com").trim().toLowerCase();
+    const verifiedBuyerEmail = (buyerEmail || (fallbackSub ? fallbackSub.email : dbPayment?.user?.email) || "demo@example.com").trim().toLowerCase();
     const cleanBuyerName = (buyerName || (fallbackSub ? fallbackSub.participantName : dbPayment?.user?.name) || "Valued Parent").trim();
     const cleanBuyerPhone = (buyerPhone || (fallbackSub ? fallbackSub.phone : dbPayment?.user?.phone) || "").trim();
     const downloadToken = import_jsonwebtoken5.default.sign(
@@ -148899,7 +148920,7 @@ fileRouter.post("/public/:id/purchase", async (req, res) => {
         paymentMethod: paymentMethod || "MANUAL_UPI"
       }
     });
-    const waAdminNumber = "918220853392";
+    const waAdminNumber = process.env.DEMO_MODE === "true" ? "" : "918220853392";
     const waText = encodeURIComponent(
       `\u{1F514} *New Phonics Document Purchase!* \u{1F4C4}
 
@@ -148927,7 +148948,7 @@ Recorded in Admin Panel (Fees & Verification Queue).`
         transactionReference: cleanRef,
         referenceNumber: trackingRef,
         downloadToken,
-        downloadUrl: `/api/files/public/${file2.id}/download?token=${downloadToken}`,
+        downloadUrl: `/api/files/public/${file2.id}/download`,
         adminWhatsappLink,
         buyerName: cleanBuyerName,
         buyerPhone: cleanBuyerPhone
@@ -148985,7 +149006,7 @@ fileRouter.get("/public/:id/download", async (req, res) => {
     }
     const priceNum = Number(file2.price) || 0;
     if (priceNum > 0) {
-      const token = req.query.token;
+      const token = req.get("X-Download-Token");
       let authorized = false;
       if (token) {
         try {
@@ -149030,6 +149051,8 @@ fileRouter.get("/public/:id/download", async (req, res) => {
         return;
       }
     }
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
     try {
       if (isDbConnected() && isDbRecord) {
         await prisma.uploadedFile.update({
@@ -149049,10 +149072,20 @@ fileRouter.get("/public/:id/download", async (req, res) => {
       }
     }
     const storageKey = file2.storageKey || file2.storagePath;
+    res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(file2.sanitizedName)}"`);
+    res.setHeader("X-Content-Type-Options", "nosniff");
     if (StorageService.isR2Configured()) {
-      const signedUrl = await StorageService.getSignedDownloadUrl(storageKey, 900);
-      if (signedUrl) {
-        res.redirect(302, signedUrl);
+      try {
+        const storedFile = await StorageService.getFileStream(storageKey);
+        res.setHeader("Content-Type", storedFile.contentType || file2.mimeType || "application/pdf");
+        if (storedFile.contentLength !== void 0) {
+          res.setHeader("Content-Length", storedFile.contentLength);
+        }
+        storedFile.stream.pipe(res);
+        return;
+      } catch (error64) {
+        console.error("Error streaming resource from storage:", error64);
+        res.status(404).json({ success: false, message: "Resource file was not found" });
         return;
       }
     }
@@ -149073,8 +149106,7 @@ fileRouter.get("/public/:id/download", async (req, res) => {
     }
     if (!resolvedPath2 || !verifyPathSafety(resolvedPath2)) {
       res.setHeader("Content-Type", file2.mimeType || "text/plain");
-      res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(file2.sanitizedName)}"`);
-      res.send(`Viji Phonics Academy - Resource: ${file2.originalName}
+      res.send(`${productName} - Resource: ${file2.originalName}
 
 Category: ${file2.fileCategory}
 Course: ${file2.course?.title || "General"}
@@ -149082,9 +149114,6 @@ Date: ${file2.createdAt ? file2.createdAt instanceof Date ? file2.createdAt.toIS
       return;
     }
     res.setHeader("Content-Type", file2.mimeType || "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(file2.sanitizedName)}"`);
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Cache-Control", "public, max-age=3600");
     const fileStream = import_fs5.default.createReadStream(resolvedPath2);
     fileStream.pipe(res);
   } catch (error64) {
@@ -149092,9 +149121,17 @@ Date: ${file2.createdAt ? file2.createdAt instanceof Date ? file2.createdAt.toIS
     res.status(500).json({ success: false, message: "Failed to download public file" });
   }
 });
-fileRouter.get("/documents/view/:id", async (req, res) => {
+fileRouter.get("/documents/view/:id", authenticateToken, async (req, res) => {
   try {
     const id = req.params.id;
+    if (process.env.DEMO_MODE === "true" && id.includes("stories")) {
+      res.status(503).json({
+        success: false,
+        code: "DEMO_PURCHASE_UNAVAILABLE",
+        message: "Paid resource previews are unavailable in the demo environment."
+      });
+      return;
+    }
     let file2 = null;
     if (isDbConnected()) {
       try {
@@ -149109,33 +149146,63 @@ fileRouter.get("/documents/view/:id", async (req, res) => {
       file2 = devFallbackStore.getUploadedFiles().find((f5) => f5.id === id);
     }
     if (!file2) {
-      if (id === "res-jolly-phonics-decodable-stories-99" || id.includes("stories")) {
-        file2 = {
-          id,
-          originalName: "Jolly Phonics Decodable Stories (Groups 1-7)",
-          sanitizedName: "jolly_phonics_decodable_stories_groups_1_to_7.pdf",
-          mimeType: "application/pdf",
-          storagePath: "downloads/jolly_phonics_decodable_stories_groups_1_to_7.pdf",
-          fileCategory: "WORKSHEET"
-        };
-      } else if (id === "res-jolly-phonics-long-vowel-sounds" || id.includes("vowel")) {
-        file2 = {
-          id,
-          originalName: "Jolly Phonics Long Vowel Sounds and Spellings Guide",
-          sanitizedName: "jolly_phonics_long_vowel_sounds_and_spellings_guide.pdf",
-          mimeType: "application/pdf",
-          storagePath: "downloads/jolly_phonics_long_vowel_sounds_and_spellings_guide.pdf",
-          fileCategory: "STUDY_NOTE"
-        };
-      } else {
-        file2 = {
-          id,
-          originalName: "Course Phonics Learning Material",
-          sanitizedName: "course_phonics_material.pdf",
-          mimeType: "application/pdf",
-          fileCategory: "WORKSHEET"
-        };
+      res.status(404).json({ success: false, message: "Document not found" });
+      return;
+    }
+    const request = req;
+    const user = request.user;
+    if (!user) {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+    const authContext = await resolveAuthContext(request);
+    let distributions = [];
+    if (isDbConnected()) {
+      try {
+        distributions = await prisma.documentDistribution.findMany({ where: { documentId: id } });
+      } catch {
       }
+    }
+    const fallbackDistributions = devFallbackStore.getDocumentDistributions({ documentId: id });
+    const distributionIds = new Set(distributions.map((distribution) => distribution.id));
+    distributions = [
+      ...distributions,
+      ...fallbackDistributions.filter((distribution) => !distributionIds.has(distribution.id))
+    ];
+    const userIds = new Set(
+      [user.id, user.studentId, authContext.studentProfileId, ...authContext.childStudentIds || []].filter((value) => Boolean(value))
+    );
+    const courseIds = new Set(authContext.enrolledCourseIds || []);
+    let teacherProfileId = authContext.teacherProfileId;
+    let assignedCourseIds = authContext.assignedCourseIds || [];
+    if (user.role === "TEACHER" && isDbConnected()) {
+      const teacher = await prisma.teacher.findUnique({
+        where: { userId: user.id },
+        include: { courses: { select: { id: true } } }
+      });
+      teacherProfileId = teacher?.id;
+      assignedCourseIds = teacher?.courses.map((course) => course.id) || [];
+    } else if (user.role === "TEACHER") {
+      assignedCourseIds = devFallbackStore.getCourses().filter(
+        (course) => course.teacher?.id === teacherProfileId || course.teacher?.name === user.name
+      ).map((course) => course.id);
+    }
+    const isAdmin = user.role === "SUPER_ADMIN" || user.role === "ADMIN";
+    const isUploader = user.role === "TEACHER" && file2.uploaderId === user.id;
+    const teachesCourse = user.role === "TEACHER" && Boolean(file2.courseId && assignedCourseIds.includes(file2.courseId));
+    const hasDistribution = distributions.some((distribution) => {
+      if (user.role === "TEACHER") {
+        return distribution.teacherId === user.id || distribution.teacherId === teacherProfileId;
+      }
+      if (user.role !== "STUDENT" && user.role !== "PARENT") return false;
+      if (distribution.targetType === "ALL") return true;
+      if (distribution.studentIds?.some((studentId) => userIds.has(studentId))) return true;
+      return distribution.targetType === "COURSE_GROUP" && Boolean(distribution.courseId && courseIds.has(distribution.courseId));
+    });
+    const isPublicFreeResource = file2.isPrivate === false && file2.isPosted !== false && Number(file2.price) <= 0;
+    if (!isAdmin && !isUploader && !teachesCourse && !hasDistribution && !isPublicFreeResource) {
+      res.status(403).json({ success: false, code: "DOCUMENT_ACCESS_DENIED", message: "You do not have access to this document" });
+      return;
     }
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.setHeader("Content-Security-Policy", "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* https://*.vercel.app;");
@@ -149174,7 +149241,7 @@ fileRouter.get("/documents/view/:id", async (req, res) => {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>${docTitle} \u2014 Viji Phonics Academy</title>
+  <title>${docTitle} \u2014 ${productName}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; padding: 24px 16px; margin: 0; user-select: none; }
     .container { max-width: 820px; margin: 0 auto; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
@@ -149196,7 +149263,7 @@ fileRouter.get("/documents/view/:id", async (req, res) => {
     </div>
     <div class="content-box">
 ============================================================
-VIJI PHONICS ACADEMY \u2022 OFFICIAL LEARNING MATERIAL
+${productName.toUpperCase()} \u2022 LEARNING MATERIAL
 ============================================================
 Document: ${docTitle}
 Category: ${docCategory}
@@ -149219,9 +149286,9 @@ Instructions for Student:
 2. Blend the sounds smoothly from left to right to read full words.
 3. Review challenging words with your teacher in class.
 ------------------------------------------------------------
-\xA9 Viji Phonics Academy \u2022 Protected Material \u2022 All Rights Reserved.
+\xA9 ${productName} \u2022 Protected Material
     </div>
-    <div class="watermark">Viji Phonics Academy \u2022 Web View Protected \u2022 Do Not Copy</div>
+    <div class="watermark">${productName} \u2022 Web View Protected \u2022 Do Not Copy</div>
   </div>
 </body>
 </html>`);
@@ -149791,7 +149858,7 @@ fileRouter.post(["/admin/create-note", "/create-note"], requireRole(["SUPER_ADMI
     const sanitizedName = `${noteTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_notes.txt`;
     const buffer = Buffer.from(
       `========================================
-VIJI PHONICS ACADEMY - STUDY NOTE / GUIDE
+${productName.toUpperCase()} - STUDY NOTE / GUIDE
 ========================================
 
 Title: ${noteTitle}
@@ -149804,7 +149871,7 @@ Date: ${(/* @__PURE__ */ new Date()).toLocaleDateString()}
 ${content}
 
 ----------------------------------------
-\xA9 Viji Phonics Academy. All rights reserved.`,
+\xA9 ${productName}.`,
       "utf-8"
     );
     const uploadRes = await StorageService.uploadFile(buffer, sanitizedName, "text/plain");
@@ -149918,17 +149985,19 @@ fileRouter.post(
         return;
       }
       let publicUrl = null;
-      try {
-        const publicUploadsDir = import_path5.default.resolve(__dirname, "../../../public/images/uploads");
-        if (!import_fs5.default.existsSync(publicUploadsDir)) {
-          import_fs5.default.mkdirSync(publicUploadsDir, { recursive: true });
+      if (process.env.DEMO_MODE !== "true") {
+        try {
+          const publicUploadsDir = import_path5.default.resolve(__dirname, "../../../public/images/uploads");
+          if (!import_fs5.default.existsSync(publicUploadsDir)) {
+            import_fs5.default.mkdirSync(publicUploadsDir, { recursive: true });
+          }
+          const cleanName = `${Date.now()}_${req.file.originalname.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
+          const destPath = import_path5.default.join(publicUploadsDir, cleanName);
+          import_fs5.default.writeFileSync(destPath, req.file.buffer);
+          publicUrl = `/images/uploads/${cleanName}`;
+        } catch (pubErr) {
+          console.warn("Could not write to public/images/uploads:", pubErr);
         }
-        const cleanName = `${Date.now()}_${req.file.originalname.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-        const destPath = import_path5.default.join(publicUploadsDir, cleanName);
-        import_fs5.default.writeFileSync(destPath, req.file.buffer);
-        publicUrl = `/images/uploads/${cleanName}`;
-      } catch (pubErr) {
-        console.warn("Could not write to public/images/uploads:", pubErr);
       }
       const saveRes = await validateAndSaveFile(req.file, "covers");
       let finalUrl = publicUrl;
@@ -151550,7 +151619,7 @@ parentRouter.get(["/children/:childId/dashboard", "/students/:childId/dashboard"
       scheduledStart: c5.scheduledStart.toISOString(),
       scheduledEnd: c5.scheduledEnd.toISOString(),
       status: c5.status,
-      tutorName: c5.teacher?.user?.name || "Viji Phonics Tutor",
+      tutorName: c5.teacher?.user?.name || (process.env.DEMO_MODE === "true" ? "Demo Instructor" : "Viji Phonics Tutor"),
       meetingId: c5.meetingId
     }));
     let totalAttendanceSessions = attendanceRecords.length;
@@ -151750,8 +151819,8 @@ parentRouter.get(["/children/:childId/courses", "/students/:childId/courses"], a
         description: e5.course.description,
         level: e5.course.level,
         thumbnail: e5.course.thumbnail,
-        tutorName: e5.course.teacher?.user?.name || "Viji Phonics Tutor",
-        tutorPhone: e5.course.teacher?.user?.phone || "8220853392",
+        tutorName: e5.course.teacher?.user?.name || (process.env.DEMO_MODE === "true" ? "Demo Instructor" : "Viji Phonics Tutor"),
+        tutorPhone: e5.course.teacher?.user?.phone || (process.env.DEMO_MODE === "true" ? "" : "8220853392"),
         enrolledAt: e5.enrolledAt.toISOString(),
         totalLessons,
         completedLessons: completedCount,
@@ -151821,7 +151890,7 @@ parentRouter.get(["/children/:childId/attendance", "/students/:childId/attendanc
       platform: a6.liveClass.platform,
       scheduledStart: a6.liveClass.scheduledStart.toISOString(),
       scheduledEnd: a6.liveClass.scheduledEnd.toISOString(),
-      tutorName: a6.liveClass.teacher?.user?.name || "Viji Phonics Tutor",
+      tutorName: a6.liveClass.teacher?.user?.name || (process.env.DEMO_MODE === "true" ? "Demo Instructor" : "Viji Phonics Tutor"),
       status: a6.status,
       joinedAt: a6.joinedAt ? a6.joinedAt.toISOString() : null,
       notes: a6.notes
@@ -152136,19 +152205,19 @@ parentRouter.get("/invoices/:invoiceId", authenticateToken, requireRole(["PARENT
       paymentMethod: payment.provider,
       transactionReference: payment.transactionReference || "REF-DIRECT",
       academy: {
-        name: "VIJI PHONICS ACADEMY",
-        tagline: "Empowering Young Readers with India's Premier Phonics Curriculum",
-        address: "75B, Gandhi Nagar, Tindivanam, Tamil Nadu, India",
-        phone: "+91 82208 53392",
-        email: "vijiskidsacademy@gmail.com",
-        website: "https://vijiskidsacademy.com",
-        gstin: "33AABCV1234F1Z5"
+        name: process.env.DEMO_MODE === "true" ? "Demo Platform" : "VIJI PHONICS ACADEMY",
+        tagline: process.env.DEMO_MODE === "true" ? "Learning platform" : "Empowering Young Readers with India's Premier Phonics Curriculum",
+        address: process.env.DEMO_MODE === "true" ? "" : "75B, Gandhi Nagar, Tindivanam, Tamil Nadu, India",
+        phone: process.env.DEMO_MODE === "true" ? "" : "+91 82208 53392",
+        email: process.env.DEMO_MODE === "true" ? "demo@example.com" : "vijiskidsacademy@gmail.com",
+        website: process.env.DEMO_MODE === "true" ? "Demo Platform" : "https://vijiskidsacademy.com",
+        gstin: process.env.DEMO_MODE === "true" ? "" : "33AABCV1234F1Z5"
       },
       billingTo: {
         parentName: payer.name,
         email: payer.email,
-        phone: payer.phone || "+91 82208 53392",
-        address: payment.enrollment?.student?.parent?.address || "75B, Gandhi Nagar",
+        phone: payer.phone || (process.env.DEMO_MODE === "true" ? "" : "+91 82208 53392"),
+        address: payment.enrollment?.student?.parent?.address || (process.env.DEMO_MODE === "true" ? "" : "75B, Gandhi Nagar"),
         city: payment.enrollment?.student?.parent?.city || "Tindivanam",
         state: payment.enrollment?.student?.parent?.state || "Tamil Nadu",
         country: payment.enrollment?.student?.parent?.country || "India"
@@ -152175,7 +152244,7 @@ parentRouter.get("/invoices/:invoiceId", authenticateToken, requireRole(["PARENT
         totalAmount: Number(payment.amount),
         currency: payment.currency
       },
-      notes: payment.notes || "Thank you for choosing Vijis Kids Academy! We look forward to guiding your child."
+      notes: payment.notes || (process.env.DEMO_MODE === "true" ? "Thank you for exploring Demo Platform." : "Thank you for choosing Vijis Kids Academy! We look forward to guiding your child.")
     };
     res.json({
       success: true,
@@ -152326,9 +152395,9 @@ attendanceRouter.get("/monthly", authenticateToken, async (req, res) => {
             parentEmail: dbs.parent?.user?.email || null,
             parentPhone: dbs.parent?.user?.phone || null,
             age: dbs.age || "5 years",
-            phone: dbs.user.phone || "8220853392",
+            phone: dbs.user.phone || (process.env.DEMO_MODE === "true" ? "" : "8220853392"),
             level: dbs.gradeOrLevel || "LEVEL_1",
-            teacherAssigned: "Viji",
+            teacherAssigned: process.env.DEMO_MODE === "true" ? "Demo Instructor" : "Viji",
             feeStatus: "PAID",
             joinedDate: dbs.createdAt.toISOString().split("T")[0],
             createdAt: dbs.createdAt.toISOString()
@@ -155364,7 +155433,7 @@ app.use((req, res, next) => {
   const start = Date.now();
   res.on("finish", () => {
     const duration3 = Date.now() - start;
-    console.log(`[${(/* @__PURE__ */ new Date()).toISOString()}] ${req.method} ${req.originalUrl || req.url} ${res.statusCode} (${duration3}ms)`);
+    console.log(`[${(/* @__PURE__ */ new Date()).toISOString()}] ${req.method} ${req.path} ${res.statusCode} (${duration3}ms)`);
   });
   next();
 });
@@ -155391,6 +155460,9 @@ app.use((err, req, res, next) => {
 });
 app.use(requestSanitizer);
 app.get(["/", "/api"], (req, res) => {
+  if (process.env.DEMO_MODE === "true") {
+    return res.status(200).json({ name: "Demo Platform API", status: "online" });
+  }
   const isHtml = req.accepts(["text/html", "application/json"]) === "text/html";
   const dbConnected = isDbConnected();
   if (isHtml) {
@@ -155547,12 +155619,26 @@ app.get(["/", "/api"], (req, res) => {
   });
 });
 app.get("/health", (_req, res) => {
+  if (process.env.DEMO_MODE === "true") {
+    return res.status(200).json({ status: "ok" });
+  }
   res.status(200).json({
     status: "ok",
     mode: isDbConnected() ? "connected" : "offline-fallback"
   });
 });
 app.get("/health/db", async (_req, res) => {
+  if (process.env.DEMO_MODE === "true") {
+    if (!isDbConnected()) {
+      return res.status(503).json({ status: "unavailable" });
+    }
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return res.status(200).json({ status: "ok" });
+    } catch {
+      return res.status(503).json({ status: "unavailable" });
+    }
+  }
   if (isDbConnected()) {
     try {
       await prisma.$queryRaw`SELECT 1`;
@@ -155570,28 +155656,26 @@ app.get("/health/db", async (_req, res) => {
   });
 });
 app.get("/api/health", async (_req, res) => {
-  let dbStatus = "offline-fallback";
-  let dbError = null;
+  if (process.env.DEMO_MODE === "true") {
+    if (!isDbConnected()) {
+      return res.status(503).json({ status: "unavailable" });
+    }
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return res.status(200).json({ status: "healthy" });
+    } catch {
+      return res.status(503).json({ status: "unavailable" });
+    }
+  }
   if (isDbConnected()) {
     try {
       await prisma.$queryRaw`SELECT 1`;
-      dbStatus = "connected";
-    } catch (err) {
-      dbStatus = "error";
-      dbError = err?.message || String(err);
+    } catch {
+      res.status(503).json({ status: "unavailable" });
+      return;
     }
   }
-  res.status(200).json({
-    status: "healthy",
-    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-    database: dbStatus,
-    dbError,
-    dbUrlConfigured: !isPlaceholderUrl(process.env.DATABASE_URL),
-    mode: isDbConnected() ? "live-database" : "dev-fallback",
-    environment: process.env.NODE_ENV || "development",
-    version: "1.0.0",
-    message: "VIJI PHONICS ACADEMY API is running"
-  });
+  res.status(200).json({ status: "healthy" });
 });
 app.use("/api/auth", authRouter);
 app.use("/api/phonics", phonicsRouter);
