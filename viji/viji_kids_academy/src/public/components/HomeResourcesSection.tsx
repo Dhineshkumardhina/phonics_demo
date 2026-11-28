@@ -24,12 +24,14 @@ import {
   MessageSquare
 } from 'lucide-react';
 import { ResourceService, type PublicResourceItem } from '../../services/resourceService';
-import { PaymentService } from '../../services/paymentService';
+import { PaymentService, type AcademyPaymentConfig } from '../../services/paymentService';
+import { isDemoMode } from '../../demoConfig';
 
 
 export const HomeResourcesSection: React.FC = () => {
   const [resources, setResources] = useState<PublicResourceItem[]>(() => ResourceService.getLocalResources());
   const [loading, setLoading] = useState(false);
+  const [paymentConfig, setPaymentConfig] = useState<AcademyPaymentConfig | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [previewItem, setPreviewItem] = useState<PublicResourceItem | null>(null);
   const [checkoutItem, setCheckoutItem] = useState<PublicResourceItem | null>(null);
@@ -65,6 +67,10 @@ export const HomeResourcesSection: React.FC = () => {
   const [userUtr, setUserUtr] = useState('');
   const [utrError, setUtrError] = useState('');
   const [justReturnedFromUpi, setJustReturnedFromUpi] = useState(false);
+
+  useEffect(() => {
+    PaymentService.getConfig().then(setPaymentConfig);
+  }, []);
 
   // Prevent background scroll and allow Escape key to exit modals
   useEffect(() => {
@@ -134,38 +140,15 @@ export const HomeResourcesSection: React.FC = () => {
   const handleDownload = async (item: PublicResourceItem, customToken?: string) => {
     const token = customToken || unlockedTokens[item.id];
     setDownloadingId(item.id);
-    const downloadUrl = ResourceService.getPublicDownloadUrl(item.id, token);
 
     try {
-      // 1. Fetch file as binary Blob so the browser triggers an authentic direct file download
-      const res = await fetch(downloadUrl);
-      if (res.ok) {
-        const blob = await res.blob();
-        const blobUrl = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = item.fileName || 'phonics-resource.pdf';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 3000);
-      } else {
-        // Fallback: direct synthetic click
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.setAttribute('download', item.fileName || 'phonics-resource.pdf');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
+      await ResourceService.downloadPublicResource(
+        item.id,
+        token,
+        item.fileName || 'phonics-resource.pdf'
+      );
     } catch (err) {
-      console.warn('Blob download fetch error, triggering fallback link:', err);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.setAttribute('download', item.fileName || 'phonics-resource.pdf');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      alert(err instanceof Error ? err.message : 'Resource download failed.');
     } finally {
       setTimeout(() => {
         setDownloadingId(null);
@@ -201,6 +184,10 @@ export const HomeResourcesSection: React.FC = () => {
 
   // Directly hit PayU API and redirect to gateway (no intermediate checkout page)
   const handleDirectPayU = async (item: PublicResourceItem, name?: string, email?: string, phone?: string) => {
+    if (!paymentConfig?.paymentsEnabled) {
+      alert('Payment processing is unavailable in this environment.');
+      return;
+    }
     try {
       setIsProcessingPayment(true);
       const orderRes = await PaymentService.createPayUOrder({
@@ -222,16 +209,23 @@ export const HomeResourcesSection: React.FC = () => {
 
   // Launch customer's native UPI app (GPay / PhonePe / Paytm / BHIM)
   const handleLaunchUpiApp = (item: PublicResourceItem) => {
+    if (!paymentConfig?.paymentsEnabled || !paymentConfig.upi.upiId) {
+      alert('UPI payments are unavailable in this environment.');
+      return;
+    }
     setIsWaitingForUpi(true);
     setJustReturnedFromUpi(false);
     setUtrError('');
 
-    const upiPayee = 'srsraju1997@oksbi';
-    const payeeName = 'Vijis Kids Academy';
     const amount = Number(item.price) >= 0 ? Number(item.price) : 99;
-    const cleanNote = encodeURIComponent(`VKA Phonics - ${item.title.slice(0, 24)}`);
-    const returnUrl = encodeURIComponent(`${window.location.origin}${window.location.pathname}#notes`);
-    const upiUri = `upi://pay?pa=${upiPayee}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=${cleanNote}&url=${returnUrl}`;
+    const upiUri = PaymentService.generateUpiUri(
+      paymentConfig.upi.upiId,
+      paymentConfig.upi.payeeName,
+      amount,
+      `${paymentConfig.academyName} - ${item.title.slice(0, 24)}`,
+      undefined,
+      `${window.location.origin}${window.location.pathname}#notes`
+    );
 
     // Launch UPI app
     window.location.href = upiUri;
@@ -266,7 +260,7 @@ export const HomeResourcesSection: React.FC = () => {
     setUtrError('');
     try {
       const finalName = buyerName.trim() || 'Parent';
-      const finalEmail = buyerEmail.trim() || 'parent@vijiskidsacademy.com';
+      const finalEmail = buyerEmail.trim() || 'demo@example.com';
 
       const res = await ResourceService.purchaseResource(checkoutItem.id, {
         buyerName: finalName,
@@ -285,16 +279,7 @@ export const HomeResourcesSection: React.FC = () => {
         localStorage.setItem('vka_unlocked_resources', JSON.stringify(updatedTokens));
       } catch {}
 
-      const adminWa = res.adminWhatsappLink || `https://wa.me/918220853392?text=${encodeURIComponent(
-        `🔔 *New Phonics Document Purchase!*\n\n` +
-        `📚 *Document:* ${res.title}\n` +
-        `💰 *Amount Paid:* ₹${checkoutItem.price}\n` +
-        `👤 *Buyer Name:* ${finalName}\n` +
-        `📱 *Phone:* ${buyerPhone.trim()}\n` +
-        `🔖 *UTR / Ref:* ${cleanUtr}\n` +
-        `📥 *File Access:* Auto-Downloaded\n\n` +
-        `Recorded in Vijis Kids Academy Admin Panel.`
-      )}`;
+      const adminWa = res.adminWhatsappLink;
 
       setPaymentSuccessData({
         txnRef: cleanUtr,
@@ -310,9 +295,7 @@ export const HomeResourcesSection: React.FC = () => {
       await handleDownload(checkoutItem, res.downloadToken);
 
       // Dispatch details to Admin WhatsApp
-      try {
-        window.open(adminWa, '_blank');
-      } catch {}
+      if (adminWa) window.open(adminWa, '_blank');
     } catch (err: any) {
       setUtrError(err.message || 'Payment verification failed. Please check your UTR number.');
     } finally {
@@ -334,7 +317,7 @@ export const HomeResourcesSection: React.FC = () => {
     }
 
     const finalName = buyerName.trim() || 'Valued Parent';
-    const finalEmail = buyerEmail.trim() || 'parent@vijiskidsacademy.com';
+    const finalEmail = buyerEmail.trim() || 'demo@example.com';
 
     try {
       setIsProcessingPayment(true);
@@ -357,16 +340,7 @@ export const HomeResourcesSection: React.FC = () => {
       } catch {}
 
       const cleanUtrOrRef = userUtr.trim() || res.transactionReference;
-      const adminWa = res.adminWhatsappLink || `https://wa.me/918220853392?text=${encodeURIComponent(
-        `🔔 *New Phonics Document Purchase!*\n\n` +
-        `📚 *Document:* ${res.title}\n` +
-        `💰 *Amount Paid:* ₹${checkoutItem.price}\n` +
-        `👤 *Buyer Name:* ${finalName}\n` +
-        `📱 *Phone:* ${buyerPhone.trim()}\n` +
-        `🔖 *UTR / Ref:* ${cleanUtrOrRef}\n` +
-        `📥 *File Access:* Auto-Downloaded\n\n` +
-        `Recorded in Vijis Kids Academy Admin Panel.`
-      )}`;
+      const adminWa = res.adminWhatsappLink;
 
       setPaymentSuccessData({
         txnRef: cleanUtrOrRef,
@@ -381,9 +355,7 @@ export const HomeResourcesSection: React.FC = () => {
       await handleDownload(checkoutItem, res.downloadToken);
 
       // Open WhatsApp confirmation for admin
-      try {
-        window.open(adminWa, '_blank');
-      } catch {}
+      if (adminWa) window.open(adminWa, '_blank');
     } catch (err: any) {
       alert(err.message || 'Payment processing failed. Please try again.');
     } finally {
@@ -419,7 +391,7 @@ export const HomeResourcesSection: React.FC = () => {
           <div className="w-24 h-1.5 bg-brand-yellow mx-auto mt-4 rounded-full" />
 
           <p className="mt-4 text-base sm:text-lg text-slate-600 font-medium leading-relaxed">
-            Download verified phonics worksheets, 42-sound action charts, tricky word flashcards, and step-by-step reading guides for parents, tutors, and kids.
+            Browse phonics worksheets, 42-sound action charts, tricky word flashcards, and step-by-step reading guides for parents, tutors, and kids.
           </p>
 
           <div className="mt-5 flex justify-center">
@@ -642,7 +614,9 @@ export const HomeResourcesSection: React.FC = () => {
                       </div>
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="text-slate-400 font-medium">Downloads:</span>
-                        <span className="font-bold text-emerald-600">{item.downloadCount || 0} learners</span>
+                        <span className="font-bold text-emerald-600">
+                          {isDemoMode ? 'Sample material' : `${item.downloadCount || 0} learners`}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -650,7 +624,15 @@ export const HomeResourcesSection: React.FC = () => {
                   {/* Card Bottom Actions */}
                   <div className="p-3.5 sm:p-4 bg-slate-50/80 border-t border-slate-100 flex items-center gap-1.5 sm:gap-2">
                     {/* Primary Action Button (Free or Paid) */}
-                    {isUnlocked ? (
+                    {isDemoMode && (item.price || 0) > 0 ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-200 text-slate-600 font-bold text-xs cursor-not-allowed"
+                      >
+                        Paid downloads are unavailable in this demo
+                      </button>
+                    ) : isUnlocked ? (
                       <button
                         onClick={() => handleDownload(item)}
                         disabled={downloadingId === item.id}
@@ -714,7 +696,7 @@ export const HomeResourcesSection: React.FC = () => {
           <div className="space-y-1.5 text-center md:text-left">
             <h3 className="text-xl font-black text-brand-yellow">Need 1-on-1 Guidance with these Study Notes?</h3>
             <p className="text-slate-300 text-xs sm:text-sm max-w-xl">
-              Our certified phonics instructors provide individualized online sessions for children ages 4.5 to 8+ years.
+              Phonics instructors provide individualized online sessions for children ages 4.5 to 8+ years.
             </p>
           </div>
           <a
@@ -794,7 +776,7 @@ export const HomeResourcesSection: React.FC = () => {
                         className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer"
                       >
                         <MessageSquare className="w-4 h-4 text-emerald-100" />
-                        <span>Send Details to Admin WhatsApp (82208 53392)</span>
+                        <span>Send details to support</span>
                       </a>
                     )}
                     <button
@@ -865,6 +847,8 @@ export const HomeResourcesSection: React.FC = () => {
                     </div>
                   </div>
 
+                  {paymentConfig?.paymentsEnabled ? (
+                  <>
                   {/* Payment Method Selector */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">Select Payment Method</label>
@@ -982,21 +966,23 @@ export const HomeResourcesSection: React.FC = () => {
                         )}
 
                         {/* 3. Scan QR Code & Manual Details for Desktop Users */}
+                        {paymentConfig?.paymentsEnabled && checkoutItem.price !== undefined && (
                         <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs space-y-2">
                           <div className="flex flex-col sm:flex-row items-center gap-3">
                             <img
-                              src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(`upi://pay?pa=srsraju1997@oksbi&pn=Vijis%20Kids%20Academy&am=${checkoutItem.price}&cu=INR&tn=${encodeURIComponent('Vijis Kids Academy - ' + checkoutItem.title.slice(0, 24))}`)}&color=12-33-68&bgcolor=255-255-255&margin=1`}
+                              src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(PaymentService.generateUpiUri(paymentConfig.upi.upiId, paymentConfig.upi.payeeName, checkoutItem.price, `${paymentConfig.academyName} - ${checkoutItem.title.slice(0, 24)}`))}&color=12-33-68&bgcolor=255-255-255&margin=1`}
                               alt="UPI QR Code"
                               className="w-22 h-22 rounded-xl border border-amber-200 bg-white p-1 shrink-0 shadow-xs"
                             />
                             <div className="space-y-1 text-slate-700 text-center sm:text-left">
                               <p className="font-extrabold text-brand-navy text-xs">Or Scan QR from Any Phone Camera / UPI App</p>
-                              <p className="text-[11px]">GPay / PhonePe / Paytm: <strong>7094736395</strong></p>
-                              <p className="text-[11px]">UPI ID: <strong className="text-brand-navy font-mono">srsraju1997@oksbi</strong></p>
-                              <p className="text-[10px] text-slate-500">Payee: Vijis Kids Academy</p>
+                              <p className="text-[11px]">Payment number: <strong>{paymentConfig.upi.mobile}</strong></p>
+                              <p className="text-[11px]">UPI ID: <strong className="text-brand-navy font-mono">{paymentConfig.upi.upiId}</strong></p>
+                              <p className="text-[10px] text-slate-500">Payee: {paymentConfig.upi.payeeName}</p>
                             </div>
                           </div>
                         </div>
+                        )}
 
                         {/* 4. Manual UTR Field if scanning QR code or paying separately */}
                         {!isWaitingForUpi && (
@@ -1047,9 +1033,9 @@ export const HomeResourcesSection: React.FC = () => {
 
                     {paymentMethod === 'NETBANKING' && (
                       <div className="mt-2.5 p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs space-y-1">
-                        <p className="font-extrabold text-brand-navy">SBI Bank Transfer Details:</p>
-                        <p className="text-[11px] text-slate-700">Account: <strong>38716292422</strong> • IFSC: <strong>SBIN0071004</strong></p>
-                        <p className="text-[11px] text-slate-700">Name: <strong>Sivambiga Raju</strong> • State Bank of India</p>
+                        <p className="font-extrabold text-brand-navy">Bank Transfer Details:</p>
+                        <p className="text-[11px] text-slate-700">Account: <strong>{paymentConfig?.bankTransfer.accountNumber}</strong> • IFSC: <strong>{paymentConfig?.bankTransfer.ifscCode}</strong></p>
+                        <p className="text-[11px] text-slate-700">Name: <strong>{paymentConfig?.bankTransfer.accountName}</strong> • {paymentConfig?.bankTransfer.bankName}</p>
                       </div>
                     )}
 
@@ -1068,6 +1054,12 @@ export const HomeResourcesSection: React.FC = () => {
                       </div>
 
                   </div>
+                  </>
+                  ) : (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                      Payment processing is unavailable in this demo environment.
+                    </div>
+                  )}
 
                   {/* Trust Badge */}
                   <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl text-[11px] text-slate-600 border border-slate-100">
@@ -1154,7 +1146,7 @@ export const HomeResourcesSection: React.FC = () => {
 
               <div className="space-y-3 text-xs text-slate-700 bg-slate-50 p-5 rounded-2xl border border-slate-100">
                 <p className="font-semibold leading-relaxed text-slate-800 text-sm">
-                  {previewItem.description || 'Verified Phonics teaching document provided by Vijis Kids Academy.'}
+                  {previewItem.description || 'Learning resource provided by Demo Organization.'}
                 </p>
 
                 <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-200 text-xs">
@@ -1216,7 +1208,15 @@ export const HomeResourcesSection: React.FC = () => {
                   Close / Exit
                 </button>
 
-                {(previewItem.price || 0) > 0 && !unlockedTokens[previewItem.id] ? (
+                {isDemoMode && (previewItem.price || 0) > 0 ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-slate-200 text-slate-600 text-xs font-bold cursor-not-allowed"
+                  >
+                    Paid downloads are unavailable in this demo
+                  </button>
+                ) : (previewItem.price || 0) > 0 && !unlockedTokens[previewItem.id] ? (
                   <button
                     type="button"
                     onClick={() => {

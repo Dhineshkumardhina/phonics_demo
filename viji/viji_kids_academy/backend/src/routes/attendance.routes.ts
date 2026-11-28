@@ -87,9 +87,9 @@ attendanceRouter.get('/monthly', authenticateToken, async (req: SecurityContextR
             parentEmail: dbs.parent?.user?.email || null,
             parentPhone: dbs.parent?.user?.phone || null,
             age: dbs.age || '5 years',
-            phone: dbs.user.phone || '8220853392',
+            phone: dbs.user.phone || (process.env.DEMO_MODE === 'true' ? '' : '8220853392'),
             level: dbs.gradeOrLevel || 'LEVEL_1',
-            teacherAssigned: 'Viji',
+            teacherAssigned: process.env.DEMO_MODE === 'true' ? 'Demo Instructor' : 'Viji',
             feeStatus: 'PAID',
             joinedDate: dbs.createdAt.toISOString().split('T')[0],
             createdAt: dbs.createdAt.toISOString()

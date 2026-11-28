@@ -123,24 +123,22 @@ export const ParentDashboard: React.FC = () => {
         </p>
         <div className="pt-2">
           <a
-            href="https://wa.me/918220853392?text=Hello%20Teacher%20Viji,%20please%20link%20my%20child's%20student%20profile%20to%20my%20parent%20login."
-            target="_blank"
-            rel="noopener noreferrer"
+            href="mailto:demo@example.com?subject=Student%20profile%20linking"
             className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-xs"
           >
             <MessageCircle className="w-4 h-4" />
-            Message Teacher Viji on WhatsApp
+            Email demo support
           </a>
         </div>
       </div>
     );
   }
 
-  // Derive instant child details (Academy Student - VKA-2026-001)
-  const derivedChildName = activeChild?.name || (user?.name ? user.name.replace(/'s Parent.*$/i, '').trim() : 'Academy Student');
+  // Use clearly labeled sample data when no child profile is available.
+  const derivedChildName = activeChild?.name || (user?.name ? user.name.replace(/'s Parent.*$/i, '').trim() : 'Demo Learner');
   const child = data?.child || activeChild || {
-    id: 'vka-child-active',
-    studentIdNumber: 'VKA-2026-001',
+    id: 'demo-child-active',
+    studentIdNumber: 'DEMO-2026-001',
     name: derivedChildName,
     email: '',
     age: '5 years',
@@ -161,10 +159,8 @@ export const ParentDashboard: React.FC = () => {
   const latestPayment = payments[0];
   const isFeePaid = latestPayment ? latestPayment.status === 'COMPLETED' : true;
 
-  const tutorName = nextClass?.tutorName || (data?.courses && data.courses[0]?.tutorName) || 'Teacher Viji';
-  const whatsappUrl = `https://wa.me/918220853392?text=${encodeURIComponent(
-    `Hello Teacher Viji, I am the parent of ${child.name} (${child.studentIdNumber}). I would like to check on my child's progress.`
-  )}`;
+  const tutorName = nextClass?.tutorName || (data?.courses && data.courses[0]?.tutorName) || 'Demo Instructor';
+  const whatsappUrl = 'mailto:demo@example.com?subject=Learning%20progress%20question';
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -203,7 +199,7 @@ export const ParentDashboard: React.FC = () => {
               className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-colors"
             >
               <MessageCircle className="w-4 h-4" />
-              <span>Contact Teacher Viji</span>
+              <span>Contact demo support</span>
             </a>
           </div>
         </div>
@@ -413,7 +409,7 @@ export const ParentDashboard: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-base font-black text-slate-900">Academy Announcements & Notice Board</h3>
-                <p className="text-[11px] text-slate-500">Official updates from Teacher Viji & Academy Administration</p>
+                <p className="text-[11px] text-slate-500">Updates from the learning team</p>
               </div>
             </div>
             <Link
@@ -463,7 +459,7 @@ export const ParentDashboard: React.FC = () => {
             <div className="p-6 text-center text-slate-400 space-y-2">
               <Check className="w-8 h-8 mx-auto text-emerald-500 bg-emerald-50 rounded-full p-1.5" />
               <p className="text-xs font-medium text-slate-600">All current practice tasks are completed.</p>
-              <p className="text-[11px] text-slate-400">Teacher Viji will assign the next phonics worksheet after the next class.</p>
+              <p className="text-[11px] text-slate-400">The next learning activity will appear here.</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -492,7 +488,7 @@ export const ParentDashboard: React.FC = () => {
 
                   {item.feedback && (
                     <div className="p-2.5 bg-white rounded-lg border border-purple-100 text-purple-900 text-[11px] italic">
-                      "{item.feedback}" — <span className="font-bold not-italic">Teacher Viji</span>
+                      "{item.feedback}" — <span className="font-bold not-italic">Demo Instructor</span>
                     </div>
                   )}
                 </div>

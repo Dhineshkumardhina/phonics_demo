@@ -20,6 +20,7 @@ import { devFallbackStore } from '../utils/devFallbackStore';
 import { updateCatalogItem } from './payment.routes';
 
 export const fileRouter = Router();
+const productName = process.env.DEMO_MODE === 'true' ? 'Demo Platform' : 'Viji Phonics Academy';
 
 // =========================================================================
 // 1. PUBLIC COMMON RESOURCES & DOWNLOADS (NO AUTH REQUIRED)
@@ -196,6 +197,15 @@ fileRouter.get('/public', async (req: Request, res: Response): Promise<void> => 
  * Generates an authorized download token ONLY after verifying authentic payment.
  */
 fileRouter.post('/public/:id/purchase', async (req: Request, res: Response): Promise<void> => {
+  if (process.env.DEMO_MODE === 'true') {
+    res.status(503).json({
+      success: false,
+      code: 'DEMO_PAYMENTS_DISABLED',
+      message: 'Paid resource purchases are unavailable in the demo environment.',
+    });
+    return;
+  }
+
   try {
     const id = req.params.id as string;
     const { buyerName, buyerEmail, buyerPhone, paymentMethod, transactionReference } = req.body;
@@ -248,7 +258,7 @@ fileRouter.post('/public/:id/purchase', async (req: Request, res: Response): Pro
       const downloadToken = jwt.sign(
         {
           fileId: file.id,
-          buyerEmail: (buyerEmail || 'guest@vijiskids.com').trim().toLowerCase(),
+          buyerEmail: (buyerEmail || 'demo@example.com').trim().toLowerCase(),
           type: 'FREE_RESOURCE',
         },
         jwtSecret,
@@ -263,7 +273,7 @@ fileRouter.post('/public/:id/purchase', async (req: Request, res: Response): Pro
           title: file.originalName,
           price: 0,
           downloadToken,
-          downloadUrl: `/api/files/public/${file.id}/download?token=${downloadToken}`,
+          downloadUrl: `/api/files/public/${file.id}/download`,
         },
       });
       return;
@@ -310,7 +320,7 @@ fileRouter.post('/public/:id/purchase', async (req: Request, res: Response): Pro
       trackingRef = `VKA-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
     }
 
-    const verifiedBuyerEmail = (buyerEmail || (fallbackSub ? fallbackSub.email : dbPayment?.user?.email) || 'guest@vijiskids.com').trim().toLowerCase();
+    const verifiedBuyerEmail = (buyerEmail || (fallbackSub ? fallbackSub.email : dbPayment?.user?.email) || 'demo@example.com').trim().toLowerCase();
     const cleanBuyerName = (buyerName || (fallbackSub ? fallbackSub.participantName : dbPayment?.user?.name) || 'Valued Parent').trim();
     const cleanBuyerPhone = (buyerPhone || (fallbackSub ? fallbackSub.phone : dbPayment?.user?.phone) || '').trim();
 
@@ -410,7 +420,7 @@ fileRouter.post('/public/:id/purchase', async (req: Request, res: Response): Pro
       },
     });
 
-    const waAdminNumber = '918220853392';
+    const waAdminNumber = process.env.DEMO_MODE === 'true' ? '' : '918220853392';
     const waText = encodeURIComponent(
       `🔔 *New Phonics Document Purchase!* 📄\n\n` +
       `📚 *Document:* ${file.originalName}\n` +
@@ -437,7 +447,7 @@ fileRouter.post('/public/:id/purchase', async (req: Request, res: Response): Pro
         transactionReference: cleanRef,
         referenceNumber: trackingRef,
         downloadToken,
-        downloadUrl: `/api/files/public/${file.id}/download?token=${downloadToken}`,
+        downloadUrl: `/api/files/public/${file.id}/download`,
         adminWhatsappLink,
         buyerName: cleanBuyerName,
         buyerPhone: cleanBuyerPhone,
@@ -507,7 +517,7 @@ fileRouter.get('/public/:id/download', async (req: Request, res: Response): Prom
 
     const priceNum = Number(file.price) || 0;
     if (priceNum > 0) {
-      const token = req.query.token as string;
+      const token = req.get('X-Download-Token');
       let authorized = false;
 
       if (token) {
@@ -559,6 +569,9 @@ fileRouter.get('/public/:id/download', async (req: Request, res: Response): Prom
       }
     }
 
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+
     // Increment download counter safely
     try {
       if (isDbConnected() && isDbRecord) {
@@ -581,10 +594,20 @@ fileRouter.get('/public/:id/download', async (req: Request, res: Response): Prom
     }
 
     const storageKey = file.storageKey || file.storagePath;
+    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.sanitizedName)}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     if (StorageService.isR2Configured()) {
-      const signedUrl = await StorageService.getSignedDownloadUrl(storageKey, 900);
-      if (signedUrl) {
-        res.redirect(302, signedUrl);
+      try {
+        const storedFile = await StorageService.getFileStream(storageKey);
+        res.setHeader('Content-Type', storedFile.contentType || file.mimeType || 'application/pdf');
+        if (storedFile.contentLength !== undefined) {
+          res.setHeader('Content-Length', storedFile.contentLength);
+        }
+        storedFile.stream.pipe(res);
+        return;
+      } catch (error) {
+        console.error('Error streaming resource from storage:', error);
+        res.status(404).json({ success: false, message: 'Resource file was not found' });
         return;
       }
     }
@@ -609,15 +632,11 @@ fileRouter.get('/public/:id/download', async (req: Request, res: Response): Prom
     if (!resolvedPath || !verifyPathSafety(resolvedPath)) {
       // If disk file doesn't exist, create a virtual text stream for note files
       res.setHeader('Content-Type', file.mimeType || 'text/plain');
-      res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.sanitizedName)}"`);
-      res.send(`Viji Phonics Academy - Resource: ${file.originalName}\n\nCategory: ${file.fileCategory}\nCourse: ${file.course?.title || 'General'}\nDate: ${file.createdAt ? (file.createdAt instanceof Date ? file.createdAt.toISOString() : file.createdAt) : new Date().toISOString()}`);
+      res.send(`${productName} - Resource: ${file.originalName}\n\nCategory: ${file.fileCategory}\nCourse: ${file.course?.title || 'General'}\nDate: ${file.createdAt ? (file.createdAt instanceof Date ? file.createdAt.toISOString() : file.createdAt) : new Date().toISOString()}`);
       return;
     }
 
     res.setHeader('Content-Type', file.mimeType || 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.sanitizedName)}"`);
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
 
     const fileStream = fs.createReadStream(resolvedPath);
     fileStream.pipe(res);
@@ -631,9 +650,18 @@ fileRouter.get('/public/:id/download', async (req: Request, res: Response): Prom
  * GET /api/files/documents/view/:id
  * Secure Inline Web Viewer - Strictly prevents download & print
  */
-fileRouter.get('/documents/view/:id', async (req: Request, res: Response): Promise<void> => {
+fileRouter.get('/documents/view/:id', authenticateToken, async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
+    if (process.env.DEMO_MODE === 'true' && id.includes('stories')) {
+      res.status(503).json({
+        success: false,
+        code: 'DEMO_PURCHASE_UNAVAILABLE',
+        message: 'Paid resource previews are unavailable in the demo environment.',
+      });
+      return;
+    }
+
     let file: any = null;
 
     if (isDbConnected()) {
@@ -650,33 +678,77 @@ fileRouter.get('/documents/view/:id', async (req: Request, res: Response): Promi
     }
 
     if (!file) {
-      if (id === 'res-jolly-phonics-decodable-stories-99' || id.includes('stories')) {
-        file = {
-          id,
-          originalName: 'Jolly Phonics Decodable Stories (Groups 1-7)',
-          sanitizedName: 'jolly_phonics_decodable_stories_groups_1_to_7.pdf',
-          mimeType: 'application/pdf',
-          storagePath: 'downloads/jolly_phonics_decodable_stories_groups_1_to_7.pdf',
-          fileCategory: 'WORKSHEET',
-        };
-      } else if (id === 'res-jolly-phonics-long-vowel-sounds' || id.includes('vowel')) {
-        file = {
-          id,
-          originalName: 'Jolly Phonics Long Vowel Sounds and Spellings Guide',
-          sanitizedName: 'jolly_phonics_long_vowel_sounds_and_spellings_guide.pdf',
-          mimeType: 'application/pdf',
-          storagePath: 'downloads/jolly_phonics_long_vowel_sounds_and_spellings_guide.pdf',
-          fileCategory: 'STUDY_NOTE',
-        };
-      } else {
-        file = {
-          id,
-          originalName: 'Course Phonics Learning Material',
-          sanitizedName: 'course_phonics_material.pdf',
-          mimeType: 'application/pdf',
-          fileCategory: 'WORKSHEET',
-        };
+      res.status(404).json({ success: false, message: 'Document not found' });
+      return;
+    }
+
+    const request = req as SecurityContextRequest;
+    const user = request.user;
+    if (!user) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+
+    const authContext = await resolveAuthContext(request);
+    let distributions: any[] = [];
+    if (isDbConnected()) {
+      try {
+        distributions = await prisma.documentDistribution.findMany({ where: { documentId: id } });
+      } catch {
+        // Deny unless an independently available fallback distribution grants access.
       }
+    }
+    const fallbackDistributions = devFallbackStore.getDocumentDistributions({ documentId: id });
+    const distributionIds = new Set(distributions.map((distribution) => distribution.id));
+    distributions = [
+      ...distributions,
+      ...fallbackDistributions.filter((distribution) => !distributionIds.has(distribution.id)),
+    ];
+
+    const userIds = new Set(
+      [user.id, user.studentId, authContext.studentProfileId, ...(authContext.childStudentIds || [])]
+        .filter((value): value is string => Boolean(value))
+    );
+    const courseIds = new Set(authContext.enrolledCourseIds || []);
+    let teacherProfileId = authContext.teacherProfileId;
+    let assignedCourseIds = authContext.assignedCourseIds || [];
+    if (user.role === 'TEACHER' && isDbConnected()) {
+      const teacher = await prisma.teacher.findUnique({
+        where: { userId: user.id },
+        include: { courses: { select: { id: true } } },
+      });
+      teacherProfileId = teacher?.id;
+      assignedCourseIds = teacher?.courses.map((course: { id: string }) => course.id) || [];
+    } else if (user.role === 'TEACHER') {
+      assignedCourseIds = devFallbackStore.getCourses()
+          .filter((course) =>
+            course.teacher?.id === teacherProfileId ||
+            course.teacher?.name === user.name
+          )
+          .map((course) => course.id);
+    }
+    const isAdmin = user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
+    const isUploader = user.role === 'TEACHER' && file.uploaderId === user.id;
+    const teachesCourse = user.role === 'TEACHER' &&
+      Boolean(file.courseId && assignedCourseIds.includes(file.courseId));
+    const hasDistribution = distributions.some((distribution) => {
+      if (user.role === 'TEACHER') {
+        return distribution.teacherId === user.id ||
+          distribution.teacherId === teacherProfileId;
+      }
+      if (user.role !== 'STUDENT' && user.role !== 'PARENT') return false;
+      if (distribution.targetType === 'ALL') return true;
+      if (distribution.studentIds?.some((studentId: string) => userIds.has(studentId))) return true;
+      return distribution.targetType === 'COURSE_GROUP' &&
+        Boolean(distribution.courseId && courseIds.has(distribution.courseId));
+    });
+    const isPublicFreeResource = file.isPrivate === false &&
+      file.isPosted !== false &&
+      Number(file.price) <= 0;
+
+    if (!isAdmin && !isUploader && !teachesCourse && !hasDistribution && !isPublicFreeResource) {
+      res.status(403).json({ success: false, code: 'DOCUMENT_ACCESS_DENIED', message: 'You do not have access to this document' });
+      return;
     }
 
     // Set headers that allow safe iframe embedding by this app while preventing download
@@ -722,7 +794,7 @@ fileRouter.get('/documents/view/:id', async (req: Request, res: Response): Promi
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>${docTitle} — Viji Phonics Academy</title>
+  <title>${docTitle} — ${productName}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; padding: 24px 16px; margin: 0; user-select: none; }
     .container { max-width: 820px; margin: 0 auto; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
@@ -744,7 +816,7 @@ fileRouter.get('/documents/view/:id', async (req: Request, res: Response): Promi
     </div>
     <div class="content-box">
 ============================================================
-VIJI PHONICS ACADEMY • OFFICIAL LEARNING MATERIAL
+${productName.toUpperCase()} • LEARNING MATERIAL
 ============================================================
 Document: ${docTitle}
 Category: ${docCategory}
@@ -767,9 +839,9 @@ Instructions for Student:
 2. Blend the sounds smoothly from left to right to read full words.
 3. Review challenging words with your teacher in class.
 ------------------------------------------------------------
-© Viji Phonics Academy • Protected Material • All Rights Reserved.
+© ${productName} • Protected Material
     </div>
-    <div class="watermark">Viji Phonics Academy • Web View Protected • Do Not Copy</div>
+    <div class="watermark">${productName} • Web View Protected • Do Not Copy</div>
   </div>
 </body>
 </html>`);
@@ -1425,7 +1497,7 @@ fileRouter.post(['/admin/create-note', '/create-note'], requireRole(['SUPER_ADMI
     const sanitizedName = `${noteTitle.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_notes.txt`;
 
     const buffer = Buffer.from(
-      `========================================\nVIJI PHONICS ACADEMY - STUDY NOTE / GUIDE\n========================================\n\nTitle: ${noteTitle}\nCategory: ${fileCategory}\nPrice: ₹${priceNum}\nDate: ${new Date().toLocaleDateString()}\n\n----------------------------------------\n\n${content}\n\n----------------------------------------\n© Viji Phonics Academy. All rights reserved.`,
+      `========================================\n${productName.toUpperCase()} - STUDY NOTE / GUIDE\n========================================\n\nTitle: ${noteTitle}\nCategory: ${fileCategory}\nPrice: ₹${priceNum}\nDate: ${new Date().toLocaleDateString()}\n\n----------------------------------------\n\n${content}\n\n----------------------------------------\n© ${productName}.`,
       'utf-8'
     );
 
@@ -1550,17 +1622,19 @@ fileRouter.post(
 
       // 1. Save to public/images/uploads/ for direct static serving
       let publicUrl: string | null = null;
-      try {
-        const publicUploadsDir = path.resolve(__dirname, '../../../public/images/uploads');
-        if (!fs.existsSync(publicUploadsDir)) {
-          fs.mkdirSync(publicUploadsDir, { recursive: true });
+      if (process.env.DEMO_MODE !== 'true') {
+        try {
+          const publicUploadsDir = path.resolve(__dirname, '../../../public/images/uploads');
+          if (!fs.existsSync(publicUploadsDir)) {
+            fs.mkdirSync(publicUploadsDir, { recursive: true });
+          }
+          const cleanName = `${Date.now()}_${req.file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+          const destPath = path.join(publicUploadsDir, cleanName);
+          fs.writeFileSync(destPath, req.file.buffer);
+          publicUrl = `/images/uploads/${cleanName}`;
+        } catch (pubErr) {
+          console.warn('Could not write to public/images/uploads:', pubErr);
         }
-        const cleanName = `${Date.now()}_${req.file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
-        const destPath = path.join(publicUploadsDir, cleanName);
-        fs.writeFileSync(destPath, req.file.buffer);
-        publicUrl = `/images/uploads/${cleanName}`;
-      } catch (pubErr) {
-        console.warn('Could not write to public/images/uploads:', pubErr);
       }
 
       // 2. Also save to secure storage via validateAndSaveFile or StorageService

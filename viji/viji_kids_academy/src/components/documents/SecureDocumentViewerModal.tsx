@@ -241,7 +241,7 @@ export const SecureDocumentViewerModal: React.FC<SecureDocumentViewerModalProps>
                 key={i}
                 className="transform -rotate-25 text-white font-extrabold text-sm sm:text-lg tracking-widest whitespace-nowrap m-12"
               >
-                VIJI PHONICS ACADEMY • {viewerName.toUpperCase()} • DO NOT COPY
+                DEMO PLATFORM • {viewerName.toUpperCase()} • DO NOT COPY
               </div>
             ))}
           </div>
@@ -311,7 +311,7 @@ export const SecureDocumentViewerModal: React.FC<SecureDocumentViewerModalProps>
               </div>
 
               <div className="mt-8 pt-4 border-t border-slate-800 text-center text-xs text-slate-500">
-                © Viji Phonics Academy • Protected Educational Material • Web View Only
+                © Demo Platform • Protected Educational Material • Web View Only
               </div>
             </div>
           )}

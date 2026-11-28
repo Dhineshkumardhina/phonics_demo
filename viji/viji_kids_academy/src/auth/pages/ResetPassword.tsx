@@ -74,7 +74,7 @@ export const ResetPassword: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center bg-brand-light py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-lg border border-brand-yellow/30">
         <div className="text-center flex flex-col items-center">
-          <img src="/vka-logo.png" alt="VIJIS Kids Academy" className="h-16 w-auto object-contain mb-2" />
+          <img src="/demo-mark.svg" alt="Demo Platform" className="h-16 w-auto object-contain mb-2" />
           <h2 className="text-2xl font-black text-brand-navy">Set New Password</h2>
           <p className="mt-1 text-sm text-slate-600">
             Enter your new secure password below to regain access to your account.

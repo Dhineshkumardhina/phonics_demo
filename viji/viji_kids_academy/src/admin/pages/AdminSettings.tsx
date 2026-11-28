@@ -12,8 +12,8 @@ export const AdminSettings: React.FC = () => {
   const { user, login } = useAuth();
 
   // General Academy Settings State
-  const [academyName, setAcademyName] = useState('Vijis Kids Academy');
-  const [whatsappNumber, setWhatsappNumber] = useState('8220853392');
+  const [academyName, setAcademyName] = useState('Demo Platform');
+  const [whatsappNumber, setWhatsappNumber] = useState('');
   const [level1Fee, setLevel1Fee] = useState(4000);
   const [level2Fee, setLevel2Fee] = useState(4000);
   const [masterclassFee, setMasterclassFee] = useState(5500);
@@ -229,7 +229,7 @@ export const AdminSettings: React.FC = () => {
                   required
                   value={adminEmail} 
                   onChange={e => setAdminEmail(e.target.value)} 
-                  placeholder="admin@vijiskids.com"
+                  placeholder="admin@example.com"
                   className="w-full p-2.5 sm:p-3 rounded-xl border border-slate-300 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-navy/20 focus:border-brand-navy"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">

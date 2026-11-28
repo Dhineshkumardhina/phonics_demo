@@ -15,11 +15,12 @@ const isServerless = !!(
 
 // Safe base directory resolution without assuming CommonJS __dirname
 const baseDir = typeof process !== 'undefined' && process.cwd ? process.cwd() : '/tmp';
+const uploadDirectoryName = process.env.DEMO_MODE === 'true' ? 'demo-uploads' : 'uploads';
 
 // Root private storage directory
 export const UPLOAD_STORAGE_DIR = isServerless
-  ? path.join('/tmp', 'uploads')
-  : path.resolve(baseDir, 'storage/uploads');
+  ? path.join('/tmp', uploadDirectoryName)
+  : path.resolve(baseDir, 'storage', uploadDirectoryName);
 
 // Ensure base private storage directory exists (lazy — safe for serverless/edge cold starts)
 try {

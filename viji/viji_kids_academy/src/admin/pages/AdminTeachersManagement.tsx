@@ -55,8 +55,8 @@ export const AdminTeachersManagement: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('Teacher@2026');
-  const [phone, setPhone] = useState('8220853392');
+  const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
   const [specialization, setSpecialization] = useState('Level 1 Basic Phonics & Sound Blending');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
@@ -128,7 +128,7 @@ export const AdminTeachersManagement: React.FC = () => {
         setIsModalOpen(false);
         setName('');
         setEmail('');
-        setPassword('Teacher@2026');
+        setPassword('');
         fetchData();
       } else {
         alert(json.message || 'Failed to create teacher account');
@@ -274,7 +274,7 @@ export const AdminTeachersManagement: React.FC = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="teacher@vijiskids.com"
+                  placeholder="teacher@example.com"
                   className="w-full p-2.5 rounded-xl border border-slate-200 font-medium focus:outline-hidden focus:ring-2 focus:ring-brand-blue"
                 />
               </div>
@@ -446,7 +446,7 @@ export const AdminTeachersManagement: React.FC = () => {
 
                 <Card.Footer className="bg-slate-50 border-t border-slate-100 p-4 flex items-center gap-2">
                   <a
-                    href={getWhatsAppLink(`Hello ${t.name}, message from Vijis Kids Academy Admin...`)}
+                    href={getWhatsAppLink(`Hello ${t.name}, message from Demo Platform Admin...`)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs shadow-xs transition-all"

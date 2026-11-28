@@ -110,7 +110,7 @@ export const HeroCarousel: React.FC = () => {
               className="w-full max-w-xl bg-white/92 backdrop-blur-md p-5 sm:p-7 md:p-8 rounded-[1.5rem] sm:rounded-[1.75rem] shadow-xl border-2 sm:border-[3px] border-white text-left"
             >
               <span className="inline-block px-3 py-1 rounded-full bg-brand-orange/10 text-brand-orange font-bold text-xs uppercase tracking-wider mb-2.5">
-                Vijis Kids Academy
+                Demo Platform
               </span>
               <h1 className="text-xl sm:text-3xl md:text-4xl font-black text-brand-navy leading-tight tracking-tight mb-2 sm:mb-3">
                 {slides[current].title}

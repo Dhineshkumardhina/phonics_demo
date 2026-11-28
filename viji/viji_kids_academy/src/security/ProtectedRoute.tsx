@@ -25,7 +25,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
       <div className="min-h-screen flex flex-col items-center justify-center bg-brand-light">
         <div className="relative flex items-center justify-center mb-4">
           <div className="w-16 h-16 rounded-full border-4 border-brand-yellow/30 border-t-brand-navy animate-spin" />
-          <img src="/vka-logo.png" alt="VKA" className="absolute w-8 h-8 object-contain" />
+          <img src="/demo-mark.svg" alt="Demo Platform" className="absolute w-8 h-8 object-contain" />
         </div>
         <p className="text-sm font-bold text-brand-navy tracking-wide">
           Verifying security session...

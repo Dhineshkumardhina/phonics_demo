@@ -226,7 +226,7 @@ export const AdminFeesManagement: React.FC = () => {
             <span className="px-2.5 py-0.5 bg-brand-yellow/30 text-brand-navy font-bold text-xs rounded-full uppercase tracking-wider border border-amber-300">
               Admin Financial Operations
             </span>
-            <span className="text-xs text-slate-400 font-semibold">• Vijis Kids Academy</span>
+            <span className="text-xs text-slate-400 font-semibold">• Demo Platform</span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 mt-1">Payment Verification &amp; Fee Ledger</h1>
           <p className="text-xs sm:text-sm text-slate-500">
@@ -559,8 +559,8 @@ export const AdminFeesManagement: React.FC = () => {
 
             <Card className="bg-blue-50 border-blue-200">
               <Card.Content className="p-6">
-                <p className="text-xs font-bold text-blue-800 uppercase tracking-wider">WhatsApp Reminders Active</p>
-                <p className="text-xl font-black text-blue-900 mt-1">8220853392</p>
+                <p className="text-xs font-bold text-blue-800 uppercase tracking-wider">Payment Reminders</p>
+                <p className="text-sm font-bold text-blue-900 mt-2">Demo contact details are not configured.</p>
               </Card.Content>
             </Card>
           </div>
@@ -650,7 +650,7 @@ export const AdminFeesManagement: React.FC = () => {
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-bold text-xs hover:bg-emerald-600 transition-all cursor-pointer shadow-xs"
                             title="Send WhatsApp payment reminder"
                           >
-                            <MessageSquare className="w-3.5 h-3.5" /> Send Reminder (8220853392)
+                            <MessageSquare className="w-3.5 h-3.5" /> Send Reminder
                           </a>
                         </td>
                       </tr>

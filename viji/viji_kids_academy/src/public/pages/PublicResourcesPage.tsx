@@ -50,7 +50,7 @@ export const PublicResourcesPage: React.FC = () => {
   }, [selectedCategory, searchTerm]);
 
   useEffect(() => {
-    document.title = 'Phonics Worksheets, Sound Charts & Study Notes | Viji Phonics Academy';
+    document.title = 'Phonics Worksheets, Sound Charts & Study Notes | Demo Platform';
     loadResources();
   }, [loadResources]);
 
@@ -185,7 +185,7 @@ export const PublicResourcesPage: React.FC = () => {
               {selectedCategory === 'ALL' ? 'Available Learning Materials' : CATEGORIES.find(c => c.id === selectedCategory)?.name}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Showing {resources.length} free download{resources.length === 1 ? '' : 's'} verified by academy tutors
+              Showing {resources.length} free resource{resources.length === 1 ? '' : 's'}
             </p>
           </div>
 
@@ -331,7 +331,7 @@ export const PublicResourcesPage: React.FC = () => {
             </div>
 
             <div className="space-y-3 text-xs text-slate-600 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-              <p className="font-semibold text-slate-800 leading-relaxed">{previewItem.description || 'Verified Phonics training document provided by Viji Phonics Academy.'}</p>
+              <p className="font-semibold text-slate-800 leading-relaxed">{previewItem.description || 'Verified Phonics training document provided by Demo Platform.'}</p>
               
               <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-200 text-[11px]">
                 <div>Category: <strong className="text-slate-800">{previewItem.category}</strong></div>

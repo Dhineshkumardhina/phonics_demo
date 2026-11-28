@@ -4,6 +4,7 @@ import type {
   AdvancedTopic, TeachingMethodItem, TakeAwayMaterial 
 } from '../types/phonics.types';
 import { getMemoryToken } from '../api/client';
+import { isDemoMode } from '../demoConfig';
 
 export const INITIAL_COURSES: PhonicsCourse[] = [
   {
@@ -476,9 +477,15 @@ if (typeof window !== 'undefined') {
   } catch {}
 }
 
-export const WHATSAPP_PHONE_NUMBER = '918220853392';
+export const WHATSAPP_PHONE_NUMBER =
+  import.meta.env.MODE === 'demo' || import.meta.env.VITE_DEMO_MODE === 'true'
+    ? ''
+    : '918220853392';
 
 export const getWhatsAppLink = (message: string) => {
+  if (isDemoMode) {
+    return 'mailto:demo@example.com?subject=Demo%20inquiry';
+  }
   return `https://wa.me/${WHATSAPP_PHONE_NUMBER}?text=${encodeURIComponent(message)}`;
 };
 

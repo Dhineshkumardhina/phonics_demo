@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Mail, Phone, MapPin, LogIn } from 'lucide-react';
+import { Mail, LogIn } from 'lucide-react';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
-import { getWhatsAppLink } from '../../services/phonicsService';
 
 export const PublicLayout: React.FC = () => {
   const location = useLocation();
@@ -98,8 +97,8 @@ export const PublicLayout: React.FC = () => {
                   <span className="absolute -inset-1 rounded-full bg-brand-yellow/30 opacity-0 group-hover:opacity-100 blur-sm transition-opacity duration-300 -z-10" />
                   <div className="w-10 h-10 sm:w-12 sm:h-12 md:w-13 md:h-13 rounded-full overflow-hidden border-2 border-brand-orange/40 group-hover:border-brand-orange shadow-sm bg-white flex items-center justify-center p-0.5 transition-colors duration-300">
                     <img
-                      src="/vka-logo.png"
-                      alt="VIJIS KIDS ACADEMY Logo"
+                      src="/demo-mark.svg"
+                      alt="Demo Platform"
                       width="52"
                       height="52"
                       className="w-full h-full object-contain rounded-full transition-transform duration-300"
@@ -107,10 +106,7 @@ export const PublicLayout: React.FC = () => {
                   </div>
                 </motion.div>
                 <span className="text-sm sm:text-base md:text-lg font-extrabold text-brand-navy tracking-tight leading-tight transition-colors duration-200">
-                  Vijis Kids{' '}
-                  <span className="text-brand-orange group-hover:text-brand-yellow transition-colors duration-300">
-                    Academy
-                  </span>
+                  Demo Platform
                 </span>
               </Link>
             </div>
@@ -308,66 +304,16 @@ export const PublicLayout: React.FC = () => {
             <div className="sm:col-span-2 lg:col-span-1 space-y-4 sm:space-y-6">
               <Link to="/" className="flex items-center gap-3">
                 <div className="bg-white p-2 sm:p-2.5 rounded-2xl shadow-md">
-                  <img src="/vka-logo.png" alt="VIJIS KIDS ACADEMY Logo" className="h-12 sm:h-14 w-auto object-contain" />
+                  <img src="/demo-mark.svg" alt="Demo Platform" className="h-12 sm:h-14 w-auto object-contain" />
                 </div>
                 <span className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-                  Vijis Kids <span className="text-brand-yellow">Academy</span>
+                  Demo Platform
                 </span>
               </Link>
               <p className="text-slate-300 text-sm leading-relaxed">
                 A fun and interactive online learning platform dedicated to helping every child build confidence in phonics through engaging lessons.
               </p>
-              <div className="space-y-3">
-                <div className="flex gap-4">
-                  {/* Facebook */}
-                  <a
-                    href="https://www.facebook.com/share/19qjGDqrtq/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Facebook"
-                    className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-brand-yellow hover:text-brand-navy transition-colors text-white"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /></svg>
-                  </a>
-
-                  {/* YouTube */}
-                  <a
-                    href="https://youtube.com/@vijiskidsacademy?si=Z6MjlCCdqq5GogOE"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="YouTube"
-                    className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-brand-yellow hover:text-brand-navy transition-colors text-white"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                    </svg>
-                  </a>
-
-                  {/* Instagram */}
-                  <a
-                    href="https://www.instagram.com/vijis_kids_academy?xtok=NzdoczY0bmd2azdl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Instagram"
-                    className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-brand-yellow hover:text-brand-navy transition-colors text-white"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>
-                  </a>
-                </div>
-
-                {/* Powered By Text */}
-                <p className="text-xs text-slate-400">
-                  powered by{' '}
-                  <a
-                    href="https://xerovadigitalsolutions.in/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-brand-yellow hover:text-white underline font-semibold transition-colors"
-                  >
-                    xerovadigitalsolutions
-                  </a>
-                </p>
-              </div>
+              <p className="text-xs text-slate-400">A sample learning and administration platform.</p>
             </div>
 
             {/* Quick Links */}
@@ -402,19 +348,9 @@ export const PublicLayout: React.FC = () => {
             <div className="sm:col-span-2 lg:col-span-1">
               <h3 className="text-base sm:text-xl font-bold mb-4 sm:mb-6 text-brand-orange">Contact Us</h3>
               <ul className="space-y-3 sm:space-y-4 text-sm">
-                <li className="flex items-start gap-3">
-                  <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 shrink-0 mt-0.5" />
-                  <span className="text-slate-300">75B, Gandhi Nagar, Tindivanam, Tamil Nadu, India</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Phone className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 shrink-0" />
-                  <a href={getWhatsAppLink("Hello! I would like to inquire about Vijis Kids Academy.")} target="_blank" rel="noopener noreferrer" className="text-slate-300 hover:text-brand-yellow transition-colors">
-                    +91 82208 53392
-                  </a>
-                </li>
                 <li className="flex items-center gap-3">
                   <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 shrink-0" />
-                  <a href="mailto:vijiskidsacademy@gmail.com" className="text-slate-300 hover:text-brand-yellow transition-colors break-all">vijiskidsacademy@gmail.com</a>
+                  <a href="mailto:demo@example.com" className="text-slate-300 hover:text-brand-yellow transition-colors break-all">demo@example.com</a>
                 </li>
               </ul>
             </div>
@@ -423,18 +359,7 @@ export const PublicLayout: React.FC = () => {
           <div className="pt-6 sm:pt-8 border-t border-white/10 text-center flex flex-col sm:flex-row justify-between items-center gap-4">
             <div className="space-y-1 text-center sm:text-left">
               <p className="text-slate-400 text-xs sm:text-sm">
-                &copy; {new Date().getFullYear()} Vijis Kids Academy. All rights reserved.
-              </p>
-              <p className="text-slate-400 text-xs">
-                powered by{' '}
-                <a
-                  href="https://xerovadigitalsolutions.in/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand-yellow hover:text-white underline font-semibold transition-colors"
-                >
-                  xerovadigitalsolutions
-                </a>
+                &copy; {new Date().getFullYear()} Demo Organization
               </p>
             </div>
             <div className="flex gap-4 sm:gap-6 text-xs sm:text-sm text-slate-400">

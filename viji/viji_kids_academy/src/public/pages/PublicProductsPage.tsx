@@ -29,7 +29,8 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { ResourceService, type PublicResourceItem } from '../../services/resourceService';
-import { PaymentService } from '../../services/paymentService';
+import { PaymentService, type AcademyPaymentConfig } from '../../services/paymentService';
+import { isDemoMode } from '../../demoConfig';
 
 
 export interface CartItem {
@@ -53,6 +54,7 @@ export const PublicProductsPage: React.FC = () => {
     return ResourceService.getLocalResources();
   });
   const [loading, setLoading] = useState(false);
+  const [paymentConfig, setPaymentConfig] = useState<AcademyPaymentConfig | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Cart State (stored in localStorage)
@@ -155,6 +157,16 @@ export const PublicProductsPage: React.FC = () => {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [isProceeding, setIsProceeding] = useState(false);
 
+  const getUpiUri = (amount: number, note: string) => {
+    if (!paymentConfig?.paymentsEnabled || !paymentConfig.upi.upiId) return '';
+    return PaymentService.generateUpiUri(
+      paymentConfig.upi.upiId,
+      paymentConfig.upi.payeeName,
+      amount,
+      note
+    );
+  };
+
   const loadItems = useCallback(async () => {
     setLoading(true);
     try {
@@ -168,7 +180,8 @@ export const PublicProductsPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    document.title = 'Phonics Worksheets & Study Notes | Vijis Kids Academy';
+    document.title = 'Study Materials | Demo Platform';
+    PaymentService.getConfig().then(setPaymentConfig);
     loadItems();
 
     const handleUpdate = () => {
@@ -229,25 +242,15 @@ export const PublicProductsPage: React.FC = () => {
 
   const handleDownloadFree = async (item: PublicResourceItem) => {
     setDownloadingId(item.id);
-    const downloadUrl = ResourceService.getPublicDownloadUrl(item.id);
 
     try {
-      const res = await fetch(downloadUrl);
-      if (res.ok) {
-        const blob = await res.blob();
-        const blobUrl = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = item.fileName || `${item.title}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 3000);
-      } else {
-        window.location.href = downloadUrl;
-      }
-    } catch {
-      window.location.href = downloadUrl;
+      await ResourceService.downloadPublicResource(
+        item.id,
+        undefined,
+        item.fileName || `${item.title}.pdf`
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Resource download failed.');
     } finally {
       setTimeout(() => setDownloadingId(null), 1000);
     }
@@ -288,6 +291,10 @@ export const PublicProductsPage: React.FC = () => {
 
   const handleProceedToPayment = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDemoMode || !paymentConfig?.paymentsEnabled) {
+      alert('Payment processing is unavailable in this environment.');
+      return;
+    }
     if (!validateForm()) return;
     if (!buyModalItem && !isCheckingOutCart) return;
 
@@ -313,16 +320,7 @@ export const PublicProductsPage: React.FC = () => {
           transactionReference: buyerUtr.trim(),
         });
 
-        const adminWa = res.adminWhatsappLink || `https://wa.me/918220853392?text=${encodeURIComponent(
-          `🔔 *New Phonics Document Purchase!*\n\n` +
-          `📚 *Document:* ${itemTitle}\n` +
-          `💰 *Amount:* ₹${totalAmount}\n` +
-          `👤 *Buyer:* ${buyerName.trim()}\n` +
-          `📱 *Phone:* ${buyerPhone.trim()}\n` +
-          `🔖 *UTR:* ${buyerUtr.trim()}\n` +
-          `📥 *File Access:* Auto-Downloaded\n\n` +
-          `Recorded in Vijis Kids Academy Admin Panel.`
-        )}`;
+        const adminWa = res.adminWhatsappLink;
 
         setBuySuccessData({
           title: itemTitle,
@@ -333,33 +331,16 @@ export const PublicProductsPage: React.FC = () => {
           adminWhatsappLink: adminWa,
         });
 
-        // Trigger automatic document download
-        const dlUrl = res.downloadUrl;
-        try {
-          const dlRes = await fetch(dlUrl);
-          if (dlRes.ok) {
-            const blob = await dlRes.blob();
-            const blobUrl = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = blobUrl;
-            link.download = `${itemTitle.replace(/[/\\?%*:|"<>]/g, '-').trim()}.pdf`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            setTimeout(() => window.URL.revokeObjectURL(blobUrl), 3000);
-          } else {
-            window.location.href = dlUrl;
-          }
-        } catch {
-          window.location.href = dlUrl;
-        }
+        await ResourceService.downloadPublicResource(
+          itemId,
+          res.downloadToken,
+          `${itemTitle.replace(/[/\\?%*:|"<>]/g, '-').trim()}.pdf`
+        );
 
         if (isCart) clearCart();
 
         // Open Admin WhatsApp in a new tab
-        try {
-          window.open(adminWa, '_blank');
-        } catch {}
+        if (adminWa) window.open(adminWa, '_blank');
       } catch (err: any) {
         alert(err.message || 'Payment submission failed. Please verify your UTR and try again.');
       } finally {
@@ -476,7 +457,7 @@ export const PublicProductsPage: React.FC = () => {
             </h3>
 
             <p className="mt-1.5 text-xs text-slate-500 font-medium line-clamp-2 leading-relaxed">
-              {item.description || 'Verified phonics study resource created by Viji Kids Academy.'}
+              {item.description || 'Verified phonics study resource created by Demo Platform.'}
             </p>
           </div>
 
@@ -487,7 +468,7 @@ export const PublicProductsPage: React.FC = () => {
                 {isFree ? <span className="text-emerald-600">Free</span> : `₹${price}`}
               </span>
               <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
-                {item.downloadCount ? `${item.downloadCount} downloads` : 'Instant PDF Access'}
+                {isDemoMode ? 'Sample material' : item.downloadCount ? `${item.downloadCount} downloads` : 'Instant PDF Access'}
               </span>
             </div>
 
@@ -533,15 +514,26 @@ export const PublicProductsPage: React.FC = () => {
                     </button>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={() => handleOpenBuyModal(item)}
-                    className="py-2.5 px-3 rounded-xl bg-brand-orange hover:bg-orange-600 text-white font-black text-xs flex items-center justify-center gap-1 transition-all shadow-sm cursor-pointer"
-                    title="Buy Now"
-                  >
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    Buy
-                  </button>
+                  {isDemoMode ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="py-2.5 px-3 rounded-xl bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center gap-1 cursor-not-allowed"
+                      title="Checkout unavailable in demo"
+                    >
+                      Checkout unavailable
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenBuyModal(item)}
+                      className="py-2.5 px-3 rounded-xl bg-brand-orange hover:bg-orange-600 text-white font-black text-xs flex items-center justify-center gap-1 transition-all shadow-sm cursor-pointer"
+                      title="Buy Now"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      Buy
+                    </button>
+                  )}
                 </>
               )}
 
@@ -578,7 +570,7 @@ export const PublicProductsPage: React.FC = () => {
             Phonics Study Notes &amp; Worksheets
           </h1>
           <p className="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
-            Download verified Jolly Phonics worksheets, sound charts, decodable stories, and comprehensive reading guides for parents, tutors, and kids.
+            Browse Jolly Phonics worksheets, sound charts, decodable stories, and reading guides for parents, tutors, and kids.
           </p>
 
           {/* Search */}
@@ -786,6 +778,12 @@ export const PublicProductsPage: React.FC = () => {
                 </p>
               </div>
 
+              {isDemoMode ? (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-600">
+                  Checkout and payment processing are disabled in this demo environment. You can continue exploring the available materials.
+                </div>
+              ) : (
+              <>
               {/* Selected Item / Cart Summary Card */}
               {isCheckingOutCart ? (
                 <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 mb-6 space-y-2.5">
@@ -868,29 +866,20 @@ export const PublicProductsPage: React.FC = () => {
                         className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all cursor-pointer"
                       >
                         <MessageSquare className="w-4 h-4 text-emerald-100" />
-                        <span>Send Details to Admin WhatsApp (82208 53392)</span>
+                        <span>Send details to support</span>
                       </a>
                     )}
                     <button
                       type="button"
                       onClick={async () => {
                         try {
-                          const dlRes = await fetch(buySuccessData.downloadUrl);
-                          if (dlRes.ok) {
-                            const blob = await dlRes.blob();
-                            const blobUrl = window.URL.createObjectURL(blob);
-                            const link = document.createElement('a');
-                            link.href = blobUrl;
-                            link.download = `${buySuccessData.title.replace(/[/\\?%*:|"<>]/g, '-').trim()}.pdf`;
-                            document.body.appendChild(link);
-                            link.click();
-                            document.body.removeChild(link);
-                            setTimeout(() => window.URL.revokeObjectURL(blobUrl), 3000);
-                          } else {
-                            window.location.href = buySuccessData.downloadUrl;
-                          }
-                        } catch {
-                          window.location.href = buySuccessData.downloadUrl;
+                          await ResourceService.downloadPublicResource(
+                            buySuccessData.itemId,
+                            buySuccessData.downloadToken,
+                            `${buySuccessData.title.replace(/[/\\?%*:|"<>]/g, '-').trim()}.pdf`
+                          );
+                        } catch (err) {
+                          alert(err instanceof Error ? err.message : 'Resource download failed.');
                         }
                       }}
                       className="w-full py-3 px-4 rounded-xl bg-brand-navy hover:bg-slate-900 text-brand-yellow font-black text-xs flex items-center justify-center gap-2 shadow-md transition-transform hover:scale-101 cursor-pointer"
@@ -1011,7 +1000,7 @@ export const PublicProductsPage: React.FC = () => {
                       <div className="mt-3 p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-3">
                         {/* Direct launch UPI App Button */}
                         <a
-                          href={`upi://pay?pa=srsraju1997@oksbi&pn=Vijis%20Kids%20Academy&am=${isCheckingOutCart ? totalCartAmount : (buyModalItem?.price || 0)}&cu=INR&tn=${encodeURIComponent('VKA Phonics - ' + (buyModalItem?.title || 'Notes').slice(0, 24))}`}
+                          href={getUpiUri(isCheckingOutCart ? totalCartAmount : (buyModalItem?.price || 0), buyModalItem?.title || 'Study materials')}
                           className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
                         >
                           <Smartphone className="w-4 h-4 text-emerald-100" />
@@ -1021,14 +1010,14 @@ export const PublicProductsPage: React.FC = () => {
                         {/* QR Code and Academy UPI Details */}
                         <div className="flex items-center gap-3 bg-white p-2.5 rounded-xl border border-amber-200">
                           <img
-                            src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(`upi://pay?pa=srsraju1997@oksbi&pn=Vijis%20Kids%20Academy&am=${isCheckingOutCart ? totalCartAmount : (buyModalItem?.price || 0)}&cu=INR&tn=${encodeURIComponent('Vijis Kids Academy - ' + (buyModalItem?.title || 'Notes').slice(0, 24))}`)}&color=12-33-68&bgcolor=255-255-255&margin=1`}
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(getUpiUri(isCheckingOutCart ? totalCartAmount : (buyModalItem?.price || 0), buyModalItem?.title || 'Study materials'))}&color=12-33-68&bgcolor=255-255-255&margin=1`}
                             alt="UPI QR Code"
                             className="w-18 h-18 rounded-lg border border-slate-200 bg-white p-0.5 shrink-0"
                           />
                           <div className="text-[11px] text-slate-700 space-y-0.5">
                             <p className="font-extrabold text-brand-navy">Or Scan QR from Phone / UPI</p>
-                            <p>UPI ID: <strong className="font-mono text-brand-navy">srsraju1997@oksbi</strong></p>
-                            <p>Payee: <strong>Vijis Kids Academy</strong></p>
+                            <p>UPI ID: <strong className="font-mono text-brand-navy">{paymentConfig?.upi.upiId}</strong></p>
+                            <p>Payee: <strong>{paymentConfig?.upi.payeeName}</strong></p>
                           </div>
                         </div>
 
@@ -1101,6 +1090,8 @@ export const PublicProductsPage: React.FC = () => {
                     Verified digital delivery with instant document download upon payment confirmation.
                   </p>
                 </form>
+              )}
+              </>
               )}
             </motion.div>
           </div>
@@ -1188,18 +1179,28 @@ export const PublicProductsPage: React.FC = () => {
                           ? `In Cart (${getItemCartQuantity(selectedPreviewItem.id)})`
                           : 'Add to Cart'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const it = selectedPreviewItem;
-                          setSelectedPreviewItem(null);
-                          handleOpenBuyModal(it);
-                        }}
-                        className="py-3 px-5 rounded-xl bg-brand-orange hover:bg-orange-600 text-white font-black text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
-                      >
-                        <ShoppingBag className="w-4 h-4" />
-                        Buy Now • ₹{selectedPreviewItem.price}
-                      </button>
+                      {isDemoMode ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="py-3 px-5 rounded-xl bg-slate-200 text-slate-600 font-bold text-sm cursor-not-allowed"
+                        >
+                          Checkout unavailable in demo
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const it = selectedPreviewItem;
+                            setSelectedPreviewItem(null);
+                            handleOpenBuyModal(it);
+                          }}
+                          className="py-3 px-5 rounded-xl bg-brand-orange hover:bg-orange-600 text-white font-black text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+                        >
+                          <ShoppingBag className="w-4 h-4" />
+                          Buy Now • ₹{selectedPreviewItem.price}
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <button
@@ -1277,7 +1278,7 @@ export const PublicProductsPage: React.FC = () => {
                     </div>
                     <h4 className="font-black text-brand-navy text-base">Your cart is empty</h4>
                     <p className="text-xs text-slate-500 max-w-xs">
-                      Explore our verified Jolly Phonics worksheets, decodable stories, and study notes to add items to your cart.
+                      Explore Jolly Phonics worksheets, decodable stories, and study notes to add items to your cart.
                     </p>
                     <button
                       type="button"

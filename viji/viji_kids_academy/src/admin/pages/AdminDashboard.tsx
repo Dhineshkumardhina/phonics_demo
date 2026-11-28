@@ -643,7 +643,7 @@ export const AdminDashboard: React.FC = () => {
                           </div>
                         </div>
                         <a
-                          href={getWhatsAppLink(`Hello ${req.parentName}, regarding your ${req.kind.toLowerCase()} inquiry for ${req.childName} at Vijis Kids Academy!`)}
+                          href={getWhatsAppLink(`Hello ${req.parentName}, regarding your ${req.kind.toLowerCase()} inquiry for ${req.childName} at Demo Platform!`)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition-all shrink-0"
@@ -734,17 +734,15 @@ export const AdminDashboard: React.FC = () => {
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3">
             <MessageSquare className="w-5 h-5 text-emerald-600" />
           </div>
-          <h3 className="text-base font-bold text-slate-900">Official WhatsApp Line</h3>
+          <h3 className="text-base font-bold text-slate-900">Demo Contact</h3>
           <p className="text-xs text-slate-500 mt-1 mb-4 leading-relaxed">
-            Direct academy contact active at 8220853392. Send messages and updates to parents.
+            Contact the demo team at demo@example.com.
           </p>
           <a
-            href={getWhatsAppLink('Hello! This is Vijis Kids Academy Admin.')}
-            target="_blank"
-            rel="noopener noreferrer"
+            href="mailto:demo@example.com"
           >
             <Button className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5">
-              Launch WhatsApp (8220853392) &rarr;
+              Email demo support &rarr;
             </Button>
           </a>
         </Card>

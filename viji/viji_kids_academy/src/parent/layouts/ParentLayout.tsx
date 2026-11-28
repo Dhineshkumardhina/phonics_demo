@@ -38,7 +38,7 @@ const ParentLayoutContent: React.FC = () => {
       {/* Mobile Topbar */}
       <header className="md:hidden flex items-center justify-between h-16 px-4 bg-white shadow-xs z-30 relative border-b border-slate-200">
         <Link to="/parent" className="flex items-center gap-2">
-          <img src="/vka-logo.png" alt="VIJIS Kids Academy" className="h-9 w-auto object-contain" />
+          <img src="/demo-mark.svg" alt="Demo Platform" className="h-9 w-auto object-contain" />
           <span className="text-xs font-bold text-brand-navy tracking-tight bg-slate-100 px-2 py-0.5 rounded-md">
             Parent Portal
           </span>
@@ -73,9 +73,9 @@ const ParentLayoutContent: React.FC = () => {
         {/* Brand / Logo */}
         <div className="h-18 flex items-center justify-between px-6 border-b border-slate-100">
           <Link to="/parent" className="flex items-center gap-2.5">
-            <img src="/vka-logo.png" alt="VIJIS Kids Academy" className="h-10 w-auto object-contain" />
+            <img src="/demo-mark.svg" alt="Demo Platform" className="h-10 w-auto object-contain" />
             <div>
-              <p className="text-xs font-bold text-brand-navy leading-none">VIJI PHONICS ACADEMY</p>
+              <p className="text-xs font-bold text-brand-navy leading-none">Demo Platform</p>
               <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Parent Portal</span>
             </div>
           </Link>
@@ -106,15 +106,13 @@ const ParentLayoutContent: React.FC = () => {
                 </div>
               </div>
 
-              {/* Direct WhatsApp Tutor Support */}
+              {/* Demo support contact */}
               <a
-                href={`https://wa.me/918220853392?text=${encodeURIComponent(`Hello Teacher Viji, I am ${user?.name || 'Parent'}, parent of ${activeChild.name} (${activeChild.studentIdNumber}). I have a question regarding classes.`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="mailto:demo@example.com?subject=Class%20question"
                 className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition-colors"
               >
                 <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Contact Teacher (WhatsApp)</span>
+                <span>Contact demo support</span>
               </a>
 
               {/* Switch Child only if parent has more than 1 child */}
@@ -204,13 +202,11 @@ const ParentLayoutContent: React.FC = () => {
           <div className="flex items-center gap-3">
             {activeChild && (
               <a
-                href={`https://wa.me/918220853392?text=${encodeURIComponent(`Hello Teacher Viji, I am parent of ${activeChild.name} (${activeChild.studentIdNumber}). I have a quick question.`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="mailto:demo@example.com?subject=Class%20question"
                 className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-all"
               >
                 <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Teacher WhatsApp</span>
+                <span>Demo support</span>
               </a>
             )}
 

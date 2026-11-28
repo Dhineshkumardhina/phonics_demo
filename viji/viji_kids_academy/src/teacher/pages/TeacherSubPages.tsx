@@ -139,7 +139,7 @@ export const TeacherClasses: React.FC = () => {
     if (p === 'GOOGLE_MEET' && (!meetingUrl || meetingUrl.includes('zoom.us'))) {
       setMeetingUrl('https://meet.google.com/abc-defg-hij');
     } else if (p === 'ZOOM' && (!meetingUrl || meetingUrl.includes('meet.google.com'))) {
-      setMeetingUrl('https://zoom.us/j/918220853392');
+      setMeetingUrl('');
     }
   };
 
@@ -797,7 +797,7 @@ export const TeacherStudents: React.FC = () => {
   const [studentName, setStudentName] = useState('');
   const [studentIdInput, setStudentIdInput] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
-  const [studentPassword, setStudentPassword] = useState('Student@123');
+  const [studentPassword, setStudentPassword] = useState('');
   const [showStudentPassword, setShowStudentPassword] = useState(false);
   const [studentAge, setStudentAge] = useState('');
   const [studentPhone, setStudentPhone] = useState('');
@@ -809,7 +809,7 @@ export const TeacherStudents: React.FC = () => {
   const [selectedStudentForParent, setSelectedStudentForParent] = useState<any | null>(null);
   const [parentName, setParentName] = useState('');
   const [parentEmail, setParentEmail] = useState('');
-  const [parentPassword, setParentPassword] = useState('Parent@123');
+  const [parentPassword, setParentPassword] = useState('');
   const [showParentPassword, setShowParentPassword] = useState(false);
   const [parentPhone, setParentPhone] = useState('');
   const [parentOccupation, setParentOccupation] = useState('Parent/Guardian');
@@ -853,11 +853,11 @@ export const TeacherStudents: React.FC = () => {
   }, []);
 
   const openEnrollModal = () => {
-    const nextIdNumber = `VKA-2026-00${students.length + 1}`;
+    const nextIdNumber = `DEMO-2026-00${students.length + 1}`;
     setStudentIdInput(nextIdNumber);
     setStudentName('');
     setStudentEmail('');
-    setStudentPassword('Student@123');
+    setStudentPassword('');
     setStudentAge('');
     setStudentPhone('');
     setStudentLevel('LEVEL_1');
@@ -869,8 +869,8 @@ export const TeacherStudents: React.FC = () => {
     e.preventDefault();
     setEnrollError(null);
 
-    if (!studentName.trim() || !studentEmail.trim()) {
-      setEnrollError('Student full name and login email are required');
+    if (!studentName.trim() || !studentEmail.trim() || !studentPassword.trim()) {
+      setEnrollError('Student name, login email, and password are required');
       return;
     }
 
@@ -888,7 +888,7 @@ export const TeacherStudents: React.FC = () => {
           studentId: studentIdInput.trim() || undefined,
           name: studentName.trim(),
           email: studentEmail.trim().toLowerCase(),
-          password: studentPassword || 'Student@123',
+          password: studentPassword,
           age: studentAge,
           phone: studentPhone,
           level: studentLevel,
@@ -909,7 +909,7 @@ export const TeacherStudents: React.FC = () => {
         studentId: json.data?.studentId || studentIdInput,
         studentName: json.data?.name || studentName,
         email: json.data?.email || studentEmail,
-        password: studentPassword || 'Student@123',
+        password: studentPassword,
         rawStudentObj: json.data
       });
     } catch (err: any) {
@@ -922,9 +922,9 @@ export const TeacherStudents: React.FC = () => {
   const openParentModalForStudent = (student: any) => {
     setSelectedStudentForParent(student);
     setParentName(student.parentName || `${student.name}'s Parent`);
-    setParentEmail(`parent.${student.studentId?.toLowerCase() || (student.id ? String(student.id).slice(-4) : 'student')}@gmail.com`);
-    setParentPassword('Parent@123');
-    setParentPhone(student.phone || '8220853392');
+    setParentEmail(`parent.${student.studentId?.toLowerCase() || (student.id ? String(student.id).slice(-4) : 'student')}@example.com`);
+    setParentPassword('');
+    setParentPhone(student.phone || '');
     setParentOccupation('Parent/Guardian');
     setParentError(null);
   };
@@ -934,8 +934,8 @@ export const TeacherStudents: React.FC = () => {
     if (!selectedStudentForParent) return;
     setParentError(null);
 
-    if (!parentName.trim() || !parentEmail.trim()) {
-      setParentError('Parent full name and login email are required');
+    if (!parentName.trim() || !parentEmail.trim() || !parentPassword.trim()) {
+      setParentError('Parent name, login email, and password are required');
       return;
     }
 
@@ -952,7 +952,7 @@ export const TeacherStudents: React.FC = () => {
         body: JSON.stringify({
           name: parentName.trim(),
           email: parentEmail.trim().toLowerCase(),
-          password: parentPassword || 'Parent@123',
+          password: parentPassword,
           phone: parentPhone || selectedStudentForParent.phone,
           occupation: parentOccupation
         }),
@@ -1105,7 +1105,7 @@ export const TeacherStudents: React.FC = () => {
                       <h3 className="font-bold text-slate-900 text-sm leading-tight">{s.name}</h3>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <span className="text-[10px] font-extrabold text-brand-navy bg-slate-100 px-2 py-0.5 rounded">
-                          {s.studentId || 'VKA-2026-001'}
+                          {s.studentId || 'DEMO-2026-001'}
                         </span>
                         <span className="text-[10px] font-bold text-slate-400">Age: {s.age || '5y'}</span>
                       </div>
@@ -1180,7 +1180,7 @@ export const TeacherStudents: React.FC = () => {
                   {/* Contact Action */}
                   <div className="pt-1">
                     <a
-                      href={getWhatsAppLink(`Hello ${s.parentName || 'Parent'}, regarding ${s.name}'s phonics sessions at VIJI PHONICS ACADEMY...`)}
+                      href={getWhatsAppLink(`Hello ${s.parentName || 'Parent'}, regarding ${s.name}'s phonics sessions at DEMO PLATFORM...`)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors"
@@ -1228,7 +1228,7 @@ export const TeacherStudents: React.FC = () => {
                       setStudentName(e.target.value);
                       if (!studentEmail.includes('@') || studentEmail.startsWith('student.')) {
                         const clean = e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '');
-                        if (clean) setStudentEmail(`${clean}@vijiskids.com`);
+                        if (clean) setStudentEmail(`${clean}@example.com`);
                       }
                     }}
                     placeholder="Child's Name"
@@ -1259,7 +1259,7 @@ export const TeacherStudents: React.FC = () => {
                     type="email"
                     value={studentEmail}
                     onChange={(e) => setStudentEmail(e.target.value)}
-                    placeholder="learner@vijiskids.com"
+                    placeholder="learner@example.com"
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-white font-mono"
                   />
                 </div>
@@ -1281,7 +1281,7 @@ export const TeacherStudents: React.FC = () => {
                       {showStudentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                  <span className="text-[10px] text-slate-400 mt-1 block">Default: Student@123 (Learner can log in via /student/login)</span>
+                  <span className="text-[10px] text-slate-400 mt-1 block">Choose a password for this account.</span>
                 </div>
               </div>
 
@@ -1409,7 +1409,7 @@ export const TeacherStudents: React.FC = () => {
                     {showParentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                <span className="text-[10px] text-slate-400 mt-1 block">Default: Parent@123</span>
+                <span className="text-[10px] text-slate-400 mt-1 block">Choose a password for this account.</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1509,7 +1509,7 @@ export const TeacherStudents: React.FC = () => {
                     id: createdStudentCredentials.studentId,
                     studentId: createdStudentCredentials.studentId,
                     name: createdStudentCredentials.studentName,
-                    phone: '8220853392',
+                    phone: '',
                   };
                   setCreatedStudentCredentials(null);
                   openParentModalForStudent(studentObj);
@@ -2251,7 +2251,7 @@ export const TeacherAttendance: React.FC = () => {
                         <td className="p-3.5 text-right">
                           <a
                             href={getWhatsAppLink(
-                              `Hello ${rec.parentName || 'Parent'}, here is ${rec.studentName}'s Phonics monthly attendance report for ${formatMonthTitle(selectedMonth)}:\n• Classes Attended: ${rec.attendedCount} / 8 Classes (${rec.attendancePercentage}%)\n• Schedule Standard: 2 Classes / Week (Tue & Thu)\n• Timings: 04:00 PM - 05:00 PM\n• Status: ${rec.status === 'EXCELLENT' ? 'Outstanding Fluency' : 'Good Participation'}\nThank you! — VIJI PHONICS ACADEMY`
+                              `Hello ${rec.parentName || 'Parent'}, here is ${rec.studentName}'s Phonics monthly attendance report for ${formatMonthTitle(selectedMonth)}:\n• Classes Attended: ${rec.attendedCount} / 8 Classes (${rec.attendancePercentage}%)\n• Schedule Standard: 2 Classes / Week (Tue & Thu)\n• Timings: 04:00 PM - 05:00 PM\n• Status: ${rec.status === 'EXCELLENT' ? 'Outstanding Fluency' : 'Good Participation'}\nThank you! — DEMO PLATFORM`
                             )}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -2374,7 +2374,7 @@ export const TeacherAttendance: React.FC = () => {
                         <td className="p-3.5 text-right">
                           <a
                             href={getWhatsAppLink(
-                              `Hello ${rec.parentName || 'Parent'}, regarding ${rec.studentName}'s Phonics Class ${activeSessionNumber} on ${formatDateDisplay(currentDetailMeta.date)}:\n• Topic: ${currentDetailMeta.topic}\n• Timings: ${currentDetailMeta.timings || '04:00 PM - 05:00 PM'}\n• Attendance: ${sess.status}\n${sess.notes ? `• Teacher Remark: "${sess.notes}"\n` : ''}Thank you! — VIJI PHONICS ACADEMY`
+                              `Hello ${rec.parentName || 'Parent'}, regarding ${rec.studentName}'s Phonics Class ${activeSessionNumber} on ${formatDateDisplay(currentDetailMeta.date)}:\n• Topic: ${currentDetailMeta.topic}\n• Timings: ${currentDetailMeta.timings || '04:00 PM - 05:00 PM'}\n• Attendance: ${sess.status}\n${sess.notes ? `• Teacher Remark: "${sess.notes}"\n` : ''}Thank you! — DEMO PLATFORM`
                             )}
                             target="_blank"
                             rel="noopener noreferrer"

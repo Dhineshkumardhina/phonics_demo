@@ -5,12 +5,10 @@ import {
   Phone, 
   Mail, 
   MapPin, 
-  MessageSquare, 
   ArrowRight, 
   CheckCircle2, 
   Send 
 } from 'lucide-react';
-import { getWhatsAppLink } from '../../services/phonicsService';
 import { Button } from '../../components/ui/Button';
 
 // ==========================================
@@ -26,7 +24,7 @@ export const About: React.FC = () => {
             Our Story &amp; Mission
           </span>
           <h1 className="text-3xl sm:text-5xl font-black text-brand-navy mt-4 tracking-tight">
-            About Viji Phonics Academy
+            About Demo Platform
           </h1>
           <div className="w-24 h-1.5 bg-brand-yellow mx-auto mt-4 rounded-full" />
           <p className="mt-4 text-base sm:text-lg text-slate-600 font-medium leading-relaxed">
@@ -42,21 +40,21 @@ export const About: React.FC = () => {
                 <Award className="w-7 h-7 text-amber-600" />
               </div>
               <div>
-                <h2 className="text-xl sm:text-2xl font-black text-brand-navy">Led by Trainer Viji</h2>
-                <p className="text-xs sm:text-sm text-slate-500 font-semibold">Certified Jolly Phonics Trainer &amp; Founder</p>
+                <h2 className="text-xl sm:text-2xl font-black text-brand-navy">Learning Experience</h2>
+                <p className="text-xs sm:text-sm text-slate-500 font-semibold">Sample course and administration workflows</p>
               </div>
             </div>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
-              With over 8 years of dedicated early childhood teaching experience, Viji has trained hundreds of young learners across India and abroad. Her methodology blends synthetic phonics, sensory sound actions, tactile flashcards, and positive reinforcement to make every child an independent reader.
+              This demo showcases learning materials, course information, and tools for managing learning activities. Sample content is provided for demonstration purposes.
             </p>
             <div className="grid grid-cols-2 gap-4 pt-2">
               <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/60">
-                <div className="text-2xl font-black text-amber-900">8+ Years</div>
-                <div className="text-xs text-slate-600 font-medium mt-0.5">Teaching Experience</div>
+                <div className="text-2xl font-black text-amber-900">Courses</div>
+                <div className="text-xs text-slate-600 font-medium mt-0.5">Learning paths</div>
               </div>
               <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/60">
-                <div className="text-2xl font-black text-blue-900">100%</div>
-                <div className="text-xs text-slate-600 font-medium mt-0.5">Certified Jolly Phonics</div>
+                <div className="text-2xl font-black text-blue-900">Resources</div>
+                <div className="text-xs text-slate-600 font-medium mt-0.5">Learning materials</div>
               </div>
             </div>
           </div>
@@ -92,7 +90,7 @@ export const About: React.FC = () => {
         <div className="bg-brand-navy text-white p-8 sm:p-12 rounded-3xl text-center space-y-4">
           <h2 className="text-2xl sm:text-3xl font-black">Experience the Difference in Your Child’s Reading</h2>
           <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto font-medium">
-            Book a complimentary 1-on-1 assessment and demo session with Viji ma’am today.
+            Explore the course and learning-material workflows in this sample platform.
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-4">
             <Link
@@ -101,15 +99,13 @@ export const About: React.FC = () => {
             >
               Explore Kids Phonics
             </Link>
-            <a
-              href={getWhatsAppLink('Hello Viji ma’am, I would like to know more about the phonics courses.')}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              to="/products"
               className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-md text-sm transition-all flex items-center gap-2"
             >
-              <MessageSquare className="w-4 h-4" />
-              Chat on WhatsApp
-            </a>
+              Explore Materials
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         </div>
       </div>
@@ -127,12 +123,14 @@ export const Contact: React.FC = () => {
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+    setSubmissionError('');
     try {
-      await fetch('/api/phonics/demo-requests', {
+      const response = await fetch('/api/phonics/demo-requests', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -145,10 +143,13 @@ export const Contact: React.FC = () => {
           notes: message
         })
       });
+      if (!response.ok) {
+        throw new Error(`Request failed (${response.status}).`);
+      }
       setSubmitted(true);
-    } catch {
-      // Fallback local acknowledgment
-      setSubmitted(true);
+    } catch (error) {
+      console.error('Could not submit demo inquiry:', error);
+      setSubmissionError('The message could not be sent. Please try again later.');
     } finally {
       setSubmitting(false);
     }
@@ -162,7 +163,7 @@ export const Contact: React.FC = () => {
             Get in Touch
           </span>
           <h1 className="text-3xl sm:text-5xl font-black text-brand-navy mt-4 tracking-tight">
-            Contact Viji Phonics Academy
+            Contact Demo Organization
           </h1>
           <div className="w-24 h-1.5 bg-brand-yellow mx-auto mt-4 rounded-full" />
           <p className="mt-4 text-base sm:text-lg text-slate-600 font-medium">
@@ -178,13 +179,10 @@ export const Contact: React.FC = () => {
                 <Phone className="w-6 h-6 text-amber-600" />
               </div>
               <div>
-                <h3 className="text-base font-extrabold text-brand-navy">Phone &amp; WhatsApp</h3>
-                <p className="text-xs text-slate-500 font-medium mt-0.5">Direct line for student admissions &amp; inquiries</p>
-                <a
-                  href="tel:+918220853392"
-                  className="text-sm font-bold text-brand-orange hover:underline block mt-1"
-                >
-                  +91 82208 53392
+                <h3 className="text-base font-extrabold text-brand-navy">Demo Support</h3>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">Contact for questions about this sample platform</p>
+                <a href="mailto:demo@example.com" className="text-sm font-bold text-brand-orange hover:underline block mt-1">
+                  demo@example.com
                 </a>
               </div>
             </div>
@@ -194,13 +192,13 @@ export const Contact: React.FC = () => {
                 <Mail className="w-6 h-6 text-brand-blue" />
               </div>
               <div>
-                <h3 className="text-base font-extrabold text-brand-navy">Official Email</h3>
-                <p className="text-xs text-slate-500 font-medium mt-0.5">Academic inquiries &amp; partnership correspondence</p>
+                <h3 className="text-base font-extrabold text-brand-navy">Demo Contact</h3>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">Demo inquiries and platform information</p>
                 <a
-                  href="mailto:admin@vijiskids.com"
+                  href="mailto:demo@example.com"
                   className="text-sm font-bold text-brand-blue hover:underline block mt-1"
                 >
-                  admin@vijiskids.com / viji@vijikidsacademy.com
+                  demo@example.com
                 </a>
               </div>
             </div>
@@ -226,7 +224,7 @@ export const Contact: React.FC = () => {
                 </div>
                 <h3 className="text-xl font-black text-brand-navy">Message Received!</h3>
                 <p className="text-sm text-slate-600 font-medium">
-                  Thank you for reaching out. Viji ma’am will connect with you via WhatsApp or phone shortly!
+                  Your message was received by the demo environment.
                 </p>
                 <Button onClick={() => setSubmitted(false)} variant="outline">
                   Send Another Message
@@ -235,6 +233,7 @@ export const Contact: React.FC = () => {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <h3 className="text-xl font-black text-brand-navy mb-2">Send Us a Message</h3>
+                {submissionError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{submissionError}</p>}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Your Name *
@@ -385,7 +384,7 @@ export const Blog: React.FC = () => {
           </h1>
           <div className="w-24 h-1.5 bg-brand-yellow mx-auto mt-4 rounded-full" />
           <p className="mt-4 text-base sm:text-lg text-slate-600 font-medium">
-            Helpful tips, pedagogical insights, and practical guides curated by Trainer Viji for parents and teachers.
+            Helpful tips, learning activities, and practical guides for parents and educators.
           </p>
         </div>
 

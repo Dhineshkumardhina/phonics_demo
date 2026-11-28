@@ -465,8 +465,8 @@ export async function createLiveClass(payload: CreateLiveClassPayload): Promise<
     },
     teacher: {
       id: 'teacher-admin',
-      name: 'Viji (Academy Director)',
-      email: 'director@vijikidsacademy.com',
+      name: 'Demo Instructor (Academy Director)',
+      email: 'demo@example.com',
     },
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

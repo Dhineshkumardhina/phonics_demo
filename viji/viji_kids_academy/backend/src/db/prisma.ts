@@ -4,6 +4,30 @@ import { neonConfig } from '@neondatabase/serverless';
 import { PrismaNeon } from '@prisma/adapter-neon';
 import ws from 'ws';
 
+if (process.env.DEMO_MODE === 'true') {
+  const demoDatabaseUrl = process.env.DEMO_DATABASE_URL?.trim();
+  let databaseName = '';
+  let databaseHost = '';
+
+  try {
+    const parsedDatabaseUrl = new URL(demoDatabaseUrl || '');
+    databaseName = parsedDatabaseUrl.pathname.replace(/^\/+/, '').split('/')[0];
+    databaseHost = parsedDatabaseUrl.hostname.toLowerCase();
+  } catch {
+    throw new Error('DEMO_DATABASE_URL must be a valid PostgreSQL URL when DEMO_MODE is enabled.');
+  }
+
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(databaseHost)) {
+    throw new Error('DEMO_DATABASE_URL must target a local database host.');
+  }
+
+  if (!databaseName.toLowerCase().includes('demo')) {
+    throw new Error('DEMO_DATABASE_URL must target a database whose name contains "demo".');
+  }
+
+  process.env.DATABASE_URL = demoDatabaseUrl;
+}
+
 // Always set ws for Neon — Node.js 21+ has a global WebSocket but Neon needs
 // the node:ws implementation specifically for reliable serverless WS connections.
 neonConfig.webSocketConstructor = ws;

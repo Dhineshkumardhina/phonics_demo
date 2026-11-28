@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import jwt from 'jsonwebtoken';
 import app from '../src/app';
+import { isDbConnected } from '../src/db';
 import { devFallbackStore } from '../src/utils/devFallbackStore';
 import { UPLOAD_STORAGE_DIR } from '../src/middleware/fileSecurity';
 
@@ -273,6 +274,63 @@ async function runRBACOwnershipSecuritySuite() {
       allowDownload: true,
       price: 0,
     });
+
+    const studentUnassignedViewRes = await fetch(`${baseUrl}/api/files/documents/view/${privateFileId}`, {
+      headers: { Authorization: `Bearer ${studentAToken}` },
+    });
+    assert('Student cannot view a private document without an assignment (HTTP 403)', studentUnassignedViewRes.status === 403);
+
+    const teacherUnassignedViewRes = await fetch(`${baseUrl}/api/files/documents/view/${privateFileId}`, {
+      headers: { Authorization: `Bearer ${otherTeacherToken}` },
+    });
+    assert("Teacher cannot view another teacher's private document (HTTP 403)", teacherUnassignedViewRes.status === 403);
+
+    if (isDbConnected()) {
+      const fallbackOnlyUserId = `fallback-only-teacher-${Date.now()}`;
+      const fallbackOnlyTeacherName = `Fallback Only Teacher ${Date.now()}`;
+      devFallbackStore.addTeacher({
+        userId: fallbackOnlyUserId,
+        name: fallbackOnlyTeacherName,
+        email: `${fallbackOnlyUserId}@example.com`,
+        phone: '',
+        specialization: '',
+        activeStudents: 0,
+        status: 'ACTIVE',
+      });
+      const fallbackOnlyTeacherToken = makeToken({
+        id: fallbackOnlyUserId,
+        email: `${fallbackOnlyUserId}@example.com`,
+        role: 'TEACHER',
+        name: fallbackOnlyTeacherName,
+      });
+      const fallbackOnlyTeacherViewRes = await fetch(`${baseUrl}/api/files/documents/view/${privateFileId}`, {
+        headers: { Authorization: `Bearer ${fallbackOnlyTeacherToken}` },
+      });
+      assert('Database-backed viewer rejects teachers found only in the fallback store (HTTP 403)', fallbackOnlyTeacherViewRes.status === 403);
+    }
+
+    const unknownDocumentViewRes = await fetch(`${baseUrl}/api/files/documents/view/not-a-real-document`, {
+      headers: { Authorization: `Bearer ${studentAToken}` },
+    });
+    assert('Viewer does not synthesize files for arbitrary IDs (HTTP 404)', unknownDocumentViewRes.status === 404);
+
+    devFallbackStore.addDocumentDistribution({
+      documentId: privateFileId,
+      documentTitle: 'Confidential_Level2_Workbook.pdf',
+      documentCategory: 'WORKSHEET',
+      teacherId: 'teacher-kavitha-id',
+      teacherName: 'Kavitha R',
+      targetType: 'INDIVIDUAL_STUDENTS',
+      courseId: null,
+      courseTitle: null,
+      studentIds: [studentA.id],
+      notes: null,
+      allowDownload: false,
+    });
+    const assignedStudentViewRes = await fetch(`${baseUrl}/api/files/documents/view/${privateFileId}`, {
+      headers: { Authorization: `Bearer ${studentAToken}` },
+    });
+    assert('Student can view a private document assigned to them (HTTP 200)', assignedStudentViewRes.status === 200);
 
     // Student A (enrolled in LEVEL_1, not LEVEL_2) tries to download private LEVEL_2 file
     const studentUnenrolledDownloadRes = await fetch(`${baseUrl}/api/files/${privateFileId}/download`, {

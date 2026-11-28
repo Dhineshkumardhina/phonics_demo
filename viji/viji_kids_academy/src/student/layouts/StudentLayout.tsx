@@ -32,7 +32,7 @@ export const StudentLayout: React.FC = () => {
       {/* Mobile Header */}
       <header className="md:hidden flex items-center justify-between h-16 px-4 bg-white shadow-sm z-30 relative">
         <Link to="/" className="flex items-center">
-          <img src="/vka-logo.png" alt="VIJIS Kids Academy" className="h-10 w-auto object-contain" />
+          <img src="/demo-mark.svg" alt="Demo Platform" className="h-10 w-auto object-contain" />
         </Link>
         <div className="flex items-center gap-2">
           <NotificationDropdown />
@@ -59,7 +59,7 @@ export const StudentLayout: React.FC = () => {
       `}>
         <div className="h-16 flex items-center justify-between px-6 border-b border-slate-100">
           <Link to="/" className="flex items-center">
-            <img src="/vka-logo.png" alt="VIJIS Kids Academy" className="h-10 w-auto object-contain" />
+            <img src="/demo-mark.svg" alt="Demo Platform" className="h-10 w-auto object-contain" />
           </Link>
           <button onClick={() => setSidebarOpen(false)} className="md:hidden p-2 text-slate-400 hover:text-slate-600">
             <X className="w-6 h-6" />

@@ -310,8 +310,8 @@ class DevFallbackStore {
   private uploadedFiles: FallbackUploadedFile[] = [];
   private documentDistributions: FallbackDocumentDistribution[] = [];
   private settings: FallbackSettings = {
-    academyName: 'Vijis Kids Academy',
-    whatsappNumber: '8220853392',
+    academyName: process.env.DEMO_MODE === 'true' ? 'Demo Organization' : 'Vijis Kids Academy',
+    whatsappNumber: process.env.DEMO_MODE === 'true' ? '' : '8220853392',
     level1Fee: 4000,
     level2Fee: 4000,
     masterclassFee: 5500,
@@ -330,7 +330,7 @@ class DevFallbackStore {
   }
 
   private seedInitialData() {
-    this.teachers = [
+    this.teachers = process.env.DEMO_MODE === 'true' ? [] : [
       {
         id: 'teacher-viji-01',
         userId: 'user-teacher-001',
@@ -977,7 +977,7 @@ class DevFallbackStore {
       return {
         id: student.userId,
         email: student.email,
-        password: student.password || 'Student@123',
+        password: student.password,
         name: student.name,
         role: 'STUDENT',
         isActive: true,
@@ -994,7 +994,6 @@ class DevFallbackStore {
       return {
         id: parent.userId,
         email: parent.email,
-        password: 'Parent@123',
         name: parent.name,
         role: 'PARENT',
         isActive: true,
@@ -1011,7 +1010,7 @@ class DevFallbackStore {
       return {
         id: teacher.userId || teacher.id,
         email: teacher.email,
-        password: teacher.password || 'Teacher@2026',
+        password: teacher.password,
         passwordHash: teacher.passwordHash,
         name: teacher.name,
         role: 'TEACHER',
@@ -1032,8 +1031,8 @@ class DevFallbackStore {
     if (parent) return { id: parent.userId, role: 'PARENT', name: parent.name, email: parent.email };
     const teacher = this.teachers.find((t) => (t.userId && t.userId === id) || t.id === id);
     if (teacher) return { id: teacher.userId || teacher.id, role: 'TEACHER', name: teacher.name, email: teacher.email };
-    if (id.includes('superadmin')) return { id, role: 'SUPER_ADMIN', name: 'Super Admin', email: 'superadmin@vijiskids.com' };
-    if (id.includes('admin')) return { id, role: 'ADMIN', name: 'Admin', email: 'admin@vijiskids.com' };
+    if (id.includes('superadmin')) return { id, role: 'SUPER_ADMIN', name: 'Demo Administrator', email: 'demo@example.com' };
+    if (id.includes('admin')) return { id, role: 'ADMIN', name: 'Demo Administrator', email: 'demo@example.com' };
     return null;
   }
 
@@ -1645,7 +1644,7 @@ class DevFallbackStore {
         payments: this.fees.slice(0, 5).map((f) => ({
           id: f.id,
           userName: f.parentName,
-          userEmail: 'parent@vijiskids.com',
+          userEmail: 'demo@example.com',
           amount: f.amount,
           currency: 'INR',
           status: f.status === 'PAID' ? 'COMPLETED' : 'PENDING',

@@ -115,7 +115,7 @@ export const CommonLogin: React.FC = () => {
         {/* Brand Header */}
         <div className="text-center flex flex-col items-center">
           <Link to="/" className="inline-block transition-transform hover:scale-105">
-            <img src="/vka-logo.png" alt="VIJI PHONICS ACADEMY" className="h-20 sm:h-24 w-auto object-contain mb-2" />
+            <img src="/demo-mark.svg" alt="Demo Platform" className="h-20 sm:h-24 w-auto object-contain mb-2" />
           </Link>
           <span className="text-xs uppercase font-extrabold tracking-widest text-brand-orange bg-amber-100/60 px-3.5 py-1 rounded-full mb-2">
             STUDENT &amp; PARENT PORTAL
@@ -267,7 +267,7 @@ export const CommonLogin: React.FC = () => {
         {/* New Student Register Callout */}
         <div className="pt-3 pb-1 text-center border-t border-slate-100">
           <p className="text-xs text-slate-600 font-medium">
-            New to Viji Phonics Academy?{' '}
+            New to Demo Platform?{' '}
             <Link
               to="/student/register"
               className="font-black text-brand-orange hover:text-amber-600 hover:underline inline-flex items-center gap-1"

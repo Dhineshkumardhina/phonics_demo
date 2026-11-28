@@ -173,10 +173,10 @@ export const AdminLogin: React.FC = () => {
       <div className="max-w-md w-full space-y-6 bg-white p-8 rounded-3xl shadow-xl border border-slate-100">
         {/* Header */}
         <div className="text-center flex flex-col items-center">
-          <img src="/vka-logo.png" alt="VIJIS Kids Academy" className="h-20 w-auto object-contain mb-3" />
+          <img src="/demo-mark.svg" alt="Demo Platform" className="h-20 w-auto object-contain mb-3" />
           <h2 className="text-xl font-black text-brand-navy">Administrator Portal</h2>
           <p className="mt-1 text-xs text-slate-500 font-bold uppercase tracking-widest">
-            Viji Phonics Management
+            Demo Platform Management
           </p>
 
           {/* Server status indicator */}

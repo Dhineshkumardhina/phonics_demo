@@ -169,7 +169,7 @@ async function runE2EVerification() {
     const location = callbackRes.headers.get('location') || '';
     assert('Redirect target contains status=success', location.includes('status=success'));
     assert('Redirect target contains matching transaction ref', location.includes(`ref=${encodeURIComponent(txnId1)}`));
-    assert('Redirect target provides secure download token for note resource', location.includes('token=') && location.includes('fileId=res-jolly-phonics-decodable-stories-99'));
+    assert('Redirect target identifies note resource without exposing a token', !location.includes('token=') && location.includes('fileId=res-jolly-phonics-decodable-stories-99'));
 
     // -----------------------------------------------------------------------
     // Step 4: Duplicate Callback / Replay Idempotency

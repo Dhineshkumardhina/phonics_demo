@@ -170,7 +170,7 @@ export const StudentSchedule: React.FC = () => {
 
                   <div className="space-y-1 text-slate-600">
                     <p>
-                      Assigned Tutor: <strong>{cls.teacher?.name || 'Viji Phonics Tutor'}</strong>
+                      Assigned Tutor: <strong>{cls.teacher?.name || 'Demo Platform Tutor'}</strong>
                     </p>
                     {cls.children && cls.children.length > 0 && (
                       <p>
@@ -685,7 +685,7 @@ export const StudentProfile: React.FC = () => {
             <div>
               <h3 className="text-xl font-bold text-slate-900">{displayName}</h3>
               <p className="text-brand-blue font-bold text-xs mt-0.5">
-                {user?.role === 'PARENT' ? 'Parent Guardian Account' : (user?.studentId || 'VKA-PHONICS-STUDENT')}
+                {user?.role === 'PARENT' ? 'Parent Guardian Account' : (user?.studentId || 'DEMO-STUDENT')}
               </p>
             </div>
           </div>
@@ -695,7 +695,7 @@ export const StudentProfile: React.FC = () => {
               <span className="text-slate-400 text-[11px] font-bold uppercase block flex items-center gap-1">
                 <Mail className="w-3.5 h-3.5 text-brand-blue" /> Email Address
               </span>
-              <span className="font-bold text-slate-800 mt-1 block truncate">{user?.email || 'learner@vijikidsacademy.com'}</span>
+              <span className="font-bold text-slate-800 mt-1 block truncate">{user?.email || 'demo@example.com'}</span>
             </div>
 
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">

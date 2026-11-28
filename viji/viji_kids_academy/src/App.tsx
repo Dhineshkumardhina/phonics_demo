@@ -118,14 +118,14 @@ const RouteLoadingFallback = () => (
             animation: 'vka-breathe 3s ease-in-out infinite',
           }}
         >
-          <img src="/vka-logo.png" alt="Vijis Kids Academy" className="h-11 w-auto object-contain" />
+          <img src="/demo-mark.svg" alt="Demo Platform" className="h-11 w-auto object-contain" />
         </div>
       </div>
 
       {/* Academy name */}
       <div className="text-center space-y-1.5">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-navy tracking-tight">
-          Vijis Kids <span className="text-brand-orange">Academy</span>
+          Demo Platform
         </h1>
         <p className="text-[11px] text-slate-400 font-semibold tracking-[0.2em] uppercase">
           Phonics &amp; Early Learning

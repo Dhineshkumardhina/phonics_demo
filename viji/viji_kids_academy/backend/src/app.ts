@@ -14,7 +14,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
-import { prisma, createPrismaClient, prismaStorage, isDbConnected, isPlaceholderUrl } from './db';
+import { prisma, createPrismaClient, prismaStorage, isDbConnected } from './db';
 import { getCorsOptions } from './config/cors';
 import { configureSecurityHeaders, permissionsPolicyMiddleware } from './middleware/securityHeaders';
 import { globalApiLimiter } from './middleware/rateLimiter';
@@ -74,7 +74,7 @@ app.use((req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {
     const duration = Date.now() - start;
-    console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl || req.url} ${res.statusCode} (${duration}ms)`);
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.path} ${res.statusCode} (${duration}ms)`);
   });
   next();
 });
@@ -111,6 +111,10 @@ app.use(requestSanitizer);
 
 // Root Welcome & Status Handler (Browser & API Friendly)
 app.get(['/', '/api'], (req, res) => {
+  if (process.env.DEMO_MODE === 'true') {
+    return res.status(200).json({ name: 'Demo Platform API', status: 'online' });
+  }
+
   const isHtml = req.accepts(['text/html', 'application/json']) === 'text/html';
   const dbConnected = isDbConnected();
 
@@ -271,6 +275,10 @@ app.get(['/', '/api'], (req, res) => {
 
 // Production Health Endpoints (safe responses, no secrets exposed)
 app.get('/health', (_req, res) => {
+  if (process.env.DEMO_MODE === 'true') {
+    return res.status(200).json({ status: 'ok' });
+  }
+
   res.status(200).json({
     status: 'ok',
     mode: isDbConnected() ? 'connected' : 'offline-fallback',
@@ -278,6 +286,19 @@ app.get('/health', (_req, res) => {
 });
 
 app.get('/health/db', async (_req, res) => {
+  if (process.env.DEMO_MODE === 'true') {
+    if (!isDbConnected()) {
+      return res.status(503).json({ status: 'unavailable' });
+    }
+
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return res.status(200).json({ status: 'ok' });
+    } catch {
+      return res.status(503).json({ status: 'unavailable' });
+    }
+  }
+
   if (isDbConnected()) {
     try {
       await prisma.$queryRaw`SELECT 1`;
@@ -297,29 +318,29 @@ app.get('/health/db', async (_req, res) => {
 
 // Legacy /api/health check
 app.get('/api/health', async (_req, res) => {
-  let dbStatus = 'offline-fallback';
-  let dbError: string | null = null;
-  if (isDbConnected()) {
+  if (process.env.DEMO_MODE === 'true') {
+    if (!isDbConnected()) {
+      return res.status(503).json({ status: 'unavailable' });
+    }
+
     try {
       await prisma.$queryRaw`SELECT 1`;
-      dbStatus = 'connected';
-    } catch (err: any) {
-      dbStatus = 'error';
-      dbError = err?.message || String(err);
+      return res.status(200).json({ status: 'healthy' });
+    } catch {
+      return res.status(503).json({ status: 'unavailable' });
     }
   }
 
-  res.status(200).json({
-    status: 'healthy',
-    timestamp: new Date().toISOString(),
-    database: dbStatus,
-    dbError,
-    dbUrlConfigured: !isPlaceholderUrl(process.env.DATABASE_URL),
-    mode: isDbConnected() ? 'live-database' : 'dev-fallback',
-    environment: process.env.NODE_ENV || 'development',
-    version: '1.0.0',
-    message: 'VIJI PHONICS ACADEMY API is running',
-  });
+  if (isDbConnected()) {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+    } catch {
+      res.status(503).json({ status: 'unavailable' });
+      return;
+    }
+  }
+
+  res.status(200).json({ status: 'healthy' });
 });
 
 // Mount Application Routes

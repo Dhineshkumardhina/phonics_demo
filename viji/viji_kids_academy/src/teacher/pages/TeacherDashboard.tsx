@@ -113,7 +113,7 @@ export const TeacherDashboard: React.FC = () => {
               documentTitle: '42 Letter Sound Blending Chart',
               category: 'WORKSHEET',
               targetType: 'ALL',
-              teacherName: 'Teacher Viji',
+              teacherName: 'Teacher Demo Instructor',
               notes: 'Sound sheet practice for beginners',
               createdAt: new Date().toISOString()
             },
@@ -124,7 +124,7 @@ export const TeacherDashboard: React.FC = () => {
               category: 'STUDY_NOTE',
               targetType: 'COURSE_GROUP',
               courseTitle: 'Level 2 Advanced',
-              teacherName: 'Teacher Viji',
+              teacherName: 'Teacher Demo Instructor',
               notes: 'Classroom vowel digraph chart',
               createdAt: new Date(Date.now() - 86400000).toISOString()
             },
@@ -135,7 +135,7 @@ export const TeacherDashboard: React.FC = () => {
               category: 'WORKSHEET',
               targetType: 'INDIVIDUAL_STUDENTS',
               studentIds: ['s1'],
-              teacherName: 'Teacher Viji',
+              teacherName: 'Teacher Demo Instructor',
               notes: 'Masterclass spelling guide',
               createdAt: new Date(Date.now() - 172800000).toISOString()
             }
@@ -150,7 +150,7 @@ export const TeacherDashboard: React.FC = () => {
             documentTitle: '42 Letter Sound Blending Chart',
             category: 'WORKSHEET',
             targetType: 'ALL',
-            teacherName: 'Teacher Viji',
+            teacherName: 'Teacher Demo Instructor',
             notes: 'Sound sheet practice for beginners',
             createdAt: new Date().toISOString()
           },
@@ -161,7 +161,7 @@ export const TeacherDashboard: React.FC = () => {
             category: 'STUDY_NOTE',
             targetType: 'COURSE_GROUP',
             courseTitle: 'Level 2 Advanced',
-            teacherName: 'Teacher Viji',
+            teacherName: 'Teacher Demo Instructor',
             notes: 'Classroom vowel digraph chart',
             createdAt: new Date(Date.now() - 86400000).toISOString()
           }

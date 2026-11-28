@@ -342,14 +342,29 @@ export const ResourceService = {
   },
 
   // Public: Download resource URL
-  getPublicDownloadUrl(id: string, token?: string): string {
-    if (id === 'res-jolly-phonics-decodable-stories-99') {
-      return '/downloads/jolly_phonics_decodable_stories_groups_1_to_7.pdf';
+  getPublicDownloadUrl(id: string): string {
+    return `/api/files/public/${encodeURIComponent(id)}/download`;
+  },
+
+  async downloadPublicResource(id: string, token?: string, filename = 'learning-resource.pdf'): Promise<void> {
+    const response = await fetch(this.getPublicDownloadUrl(id), {
+      headers: {
+        ...this.getAuthHeaders(),
+        ...(token ? { 'X-Download-Token': token } : {}),
+      },
+    });
+    if (!response.ok) {
+      throw new Error(`Resource download failed (${response.status}).`);
     }
-    if (id === 'res-jolly-phonics-long-vowel-sounds') {
-      return '/downloads/jolly_phonics_long_vowel_sounds_and_spellings_guide.pdf';
-    }
-    return token ? `/api/files/public/${id}/download?token=${encodeURIComponent(token)}` : `/api/files/public/${id}/download`;
+
+    const blobUrl = window.URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 3000);
   },
 
   // Public / User: Purchase / Unlock Paid Resource

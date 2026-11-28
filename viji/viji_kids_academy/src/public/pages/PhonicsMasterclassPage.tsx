@@ -899,7 +899,7 @@ export const PhonicsMasterclassPage: React.FC = () => {
 
                 <Input
                   label="WhatsApp / Mobile Number *"
-                  placeholder="+91 82208 53392"
+                  placeholder="Enter phone number"
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
                   error={errors.phone}

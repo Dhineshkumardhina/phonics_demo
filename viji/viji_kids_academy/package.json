@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "concurrently -n \"backend,frontend\" -c \"cyan,magenta\" \"npm --prefix backend run dev\" \"wait-on tcp:5000 && vite\"",
     "dev:all": "concurrently -n \"backend,frontend\" -c \"cyan,magenta\" \"npm --prefix backend run dev\" \"wait-on tcp:5000 && vite\"",
+    "demo:dev": "concurrently -n \"backend,frontend\" -c \"cyan,magenta\" \"node scripts/start-demo-backend.cjs\" \"wait-on tcp:5000 && vite --mode demo\"",
+    "demo:build": "vite build --mode demo && node scripts/sanitize-demo-build.cjs",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "vite",
     "build": "node scripts/build-prod.cjs",

@@ -160,54 +160,6 @@ async function issueSession(userId: string, req: Request, rememberMe = true, use
 }
 
 // Pre-hashed test accounts for explicit offline local test suites (never active in production)
-export interface FallbackUser {
-  id: string;
-  email: string;
-  passwordHash: string;
-  name: string;
-  role: UserRole;
-  avatar: string | null;
-  isActive: boolean;
-  student?: { studentIdNumber: string } | null;
-  isFallback: boolean;
-}
-
-export const FALLBACK_USERS: FallbackUser[] = [
-  {
-    id: 'user-superadmin-001',
-    email: 'admin@vijiskids.com',
-    passwordHash: '$2b$10$cAlXakN8XjQXO.8UFcV/SeneRv/cSuW.od2AeGoW0isXY6FNvvJyC',
-    name: 'Viji SuperAdmin',
-    role: 'SUPER_ADMIN' as UserRole,
-    avatar: null,
-    isActive: true,
-    student: null,
-    isFallback: true
-  },
-  {
-    id: 'user-teacher-001',
-    email: 'viji@vijikidsacademy.com',
-    passwordHash: '$2b$10$HIl/anoFx3JhSEILArbYL.njTGLjbfge6qYQMzY9k9zz4MjppE2jO',
-    name: 'Viji (Academy Director & Lead Trainer)',
-    role: 'TEACHER' as UserRole,
-    avatar: null,
-    isActive: true,
-    student: null,
-    isFallback: true
-  },
-  {
-    id: 'user-teacher-002',
-    email: 'sarah@vijiskids.com',
-    passwordHash: '$2b$10$vxr7TUB90.slwup1yrNLguDWVhXgYI8WDCajCtMmga03YB9IesI7u',
-    name: 'Ms. Sarah Johnson',
-    role: 'TEACHER' as UserRole,
-    avatar: null,
-    isActive: true,
-    student: null,
-    isFallback: true
-  }
-];
-
 // ==========================================
 // 1. DEDICATED LOGIN HANDLER & ENDPOINTS
 // ==========================================
@@ -322,7 +274,8 @@ async function handleAuthentication(
         user = await findUserFromDb();
       } catch (retryErr: any) {
         console.error(`[AUTH] Database query failed after retry:`, retryErr?.message || retryErr);
-        const allowDevFallback = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_FALLBACK_AUTH === 'true';
+        const allowDevFallback = process.env.DEMO_MODE !== 'true' &&
+          (process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_FALLBACK_AUTH === 'true');
         if (!allowDevFallback) {
           res.status(503).json({
             success: false,
@@ -336,7 +289,8 @@ async function handleAuthentication(
 
     // In dev mode or when explicit fallback auth is enabled: check predefined fixtures if DB is unavailable
     if (!user && !isDbConnected()) {
-      const allowDevFallback = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_FALLBACK_AUTH === 'true';
+      const allowDevFallback = process.env.DEMO_MODE !== 'true' &&
+        (process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_FALLBACK_AUTH === 'true');
       if (!allowDevFallback) {
         res.status(503).json({
           success: false,
@@ -346,13 +300,7 @@ async function handleAuthentication(
         return;
       }
 
-      user = FALLBACK_USERS.find(
-        (u) =>
-          u.email.toLowerCase() === normalizedIdentifier ||
-          u.student?.studentIdNumber?.toUpperCase() === identifier.toUpperCase()
-      );
-
-      if (!user) {
+      if (process.env.DEMO_MODE !== 'true') {
         try {
           const { devFallbackStore } = require('../utils/devFallbackStore');
           const fallbackFound = devFallbackStore.findUserByIdentifier(identifier);
@@ -387,20 +335,6 @@ async function handleAuthentication(
       isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     } else if (user.password) {
       isPasswordValid = password === user.password;
-    }
-
-    if (!isPasswordValid && (process.env.NODE_ENV !== 'production' || !isDbConnected() || user.isFallback)) {
-      const devPasswords: Record<string, string[]> = {
-        SUPER_ADMIN: ['Admin@2026', 'Admin@VKA2026!', 'TestAdmin123!', 'admin123', 'admin', 'Admin@123'],
-        ADMIN: ['Admin@2026', 'Admin@VKA2026!', 'TestAdmin123!', 'admin123', 'admin', 'Admin@123'],
-        TEACHER: ['Teacher@2026', 'Teacher@VKA2026!', 'TestTeacher123!', 'teacher123', 'Teacher@123', 'teacher'],
-        PARENT: ['Parent@2026', 'Parent@VKA2026!', 'TestParent123!', 'parent123', 'Parent@123', 'parent', 'Admin@2026'],
-        STUDENT: ['Student@2026', 'Student@VKA2026!', 'TestStudent123!', 'student123', 'Student@123', 'student']
-      };
-      const allowed = devPasswords[user.role] || [];
-      if (allowed.includes(password)) {
-        isPasswordValid = true;
-      }
     }
 
     if (!isPasswordValid) {
@@ -456,7 +390,7 @@ async function handleAuthentication(
       name: user.name,
       role: userRole,
       avatar: user.avatar,
-      phone: user.phone || '+91 82208 53392',
+      phone: user.phone || (process.env.DEMO_MODE === 'true' ? '' : '+91 82208 53392'),
       isActive: true,
       student: user.student
     });
@@ -513,61 +447,51 @@ authRouter.post('/teacher/login', authLimiter, (req: Request, res: Response) => 
 });
 
 // Dedicated Teacher Register / Educator Account Creation
-authRouter.post('/teacher/register', authLimiter, async (req: Request, res: Response): Promise<void> => {
-  try {
-    const { name, email, password, phone, specialization } = req.body;
-    if (!name || !email) {
-      res.status(400).json({ success: false, message: 'Full name and email are required to create a teacher account.' });
-      return;
-    }
-
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanName = name.trim();
-    const cleanPhone = phone ? String(phone).trim() : '8220853392';
-    const cleanSpec = specialization ? specialization.trim() : 'Phonics Educator';
-    const rawPass = password ? String(password).trim() : 'Teacher@2026';
-
-    if (rawPass.length < 4) {
-      res.status(400).json({ success: false, message: 'Password must be at least 4 characters long.' });
-      return;
-    }
-
-    let existingUser: any = null;
+authRouter.post(
+  '/teacher/register',
+  authLimiter,
+  authenticateToken,
+  requireRole(['ADMIN', 'SUPER_ADMIN']),
+  async (req: Request, res: Response): Promise<void> => {
     try {
-      existingUser = await prisma.user.findFirst({
-        where: { email: { equals: cleanEmail, mode: 'insensitive' } },
-        include: { teacher: true }
-      });
-    } catch {
-      // Offline fallback
-    }
+      const { name, email, password, phone, specialization } = req.body;
+      if (!name || !email) {
+        res.status(400).json({ success: false, message: 'Full name and email are required to create a teacher account.' });
+        return;
+      }
 
-    const passwordHash = await bcrypt.hash(rawPass, 10);
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanName = name.trim();
+      const cleanPhone = phone ? String(phone).trim() : '';
+      const cleanSpec = specialization ? specialization.trim() : 'Phonics Educator';
+      const passwordResult = passwordPolicySchema.safeParse(password);
 
-    let finalUser: any = null;
+      if (!passwordResult.success) {
+        res.status(400).json({ success: false, message: passwordResult.error.issues[0]?.message || 'Password does not meet the security requirements.' });
+        return;
+      }
+      const rawPass = passwordResult.data;
 
-    if (existingUser) {
-      if (existingUser.role === Role.TEACHER) {
-        finalUser = await prisma.user.update({
-          where: { id: existingUser.id },
-          data: {
-            name: cleanName,
-            phone: cleanPhone,
-            passwordHash,
-            teacher: existingUser.teacher
-              ? { update: { specialization: cleanSpec, status: TeacherStatus.ACTIVE } }
-              : { create: { specialization: cleanSpec, status: TeacherStatus.ACTIVE } }
-          },
+      let existingUser: any = null;
+      try {
+        existingUser = await prisma.user.findFirst({
+          where: { email: { equals: cleanEmail, mode: 'insensitive' } },
           include: { teacher: true }
         });
-      } else {
+      } catch {
+        // Offline fallback
+      }
+
+      if (existingUser) {
         res.status(409).json({
           success: false,
-          message: `An account with email "${cleanEmail}" already exists with role "${existingUser.role}".`
+          message: 'An account with this email already exists.'
         });
         return;
       }
-    } else {
+
+      const passwordHash = await bcrypt.hash(rawPass, 10);
+      let finalUser: any = null;
       try {
         finalUser = await prisma.user.create({
           data: {
@@ -575,7 +499,7 @@ authRouter.post('/teacher/register', authLimiter, async (req: Request, res: Resp
             passwordHash,
             name: cleanName,
             role: Role.TEACHER,
-            phone: cleanPhone,
+            phone: cleanPhone || null,
             teacher: {
               create: {
                 specialization: cleanSpec,
@@ -588,46 +512,46 @@ authRouter.post('/teacher/register', authLimiter, async (req: Request, res: Resp
       } catch (dbErr) {
         console.warn('Prisma create teacher failed, storing in fallback:', dbErr);
       }
+
+      // Mirror to fallback store
+      const { devFallbackStore } = await import('../utils/devFallbackStore');
+      const fallbackTeacher = devFallbackStore.addTeacher({
+        name: cleanName,
+        email: cleanEmail,
+        password: rawPass,
+        passwordHash,
+        phone: cleanPhone,
+        specialization: cleanSpec,
+        activeStudents: 0,
+        status: 'ACTIVE'
+      });
+
+      const userPayload = {
+        id: finalUser?.id || fallbackTeacher.userId || fallbackTeacher.id,
+        email: cleanEmail,
+        role: 'TEACHER' as UserRole,
+        name: cleanName,
+        phone: cleanPhone
+      };
+
+      const accessToken = signAccessToken(userPayload);
+      const refreshToken = await issueSession(userPayload.id, req, true, finalUser || fallbackTeacher);
+      setAuthCookies(res, accessToken, refreshToken, true);
+
+      res.status(201).json({
+        success: true,
+        message: `Teacher account created for "${cleanName}". Welcome to the Educator Portal!`,
+        token: accessToken,
+        accessToken,
+        refreshToken,
+        user: userPayload
+      });
+    } catch (error: any) {
+      console.error('Teacher registration error:', error);
+      res.status(500).json({ success: false, message: error?.message || 'Failed to create teacher account.' });
     }
-
-    // Mirror to fallback store
-    const { devFallbackStore } = await import('../utils/devFallbackStore');
-    const fallbackTeacher = devFallbackStore.addTeacher({
-      name: cleanName,
-      email: cleanEmail,
-      password: rawPass,
-      passwordHash,
-      phone: cleanPhone,
-      specialization: cleanSpec,
-      activeStudents: 0,
-      status: 'ACTIVE'
-    });
-
-    const userPayload = {
-      id: finalUser?.id || fallbackTeacher.userId || fallbackTeacher.id,
-      email: cleanEmail,
-      role: 'TEACHER' as UserRole,
-      name: cleanName,
-      phone: cleanPhone
-    };
-
-    const accessToken = signAccessToken(userPayload);
-    const refreshToken = await issueSession(userPayload.id, req, true, finalUser || fallbackTeacher);
-    setAuthCookies(res, accessToken, refreshToken, true);
-
-    res.status(201).json({
-      success: true,
-      message: `Teacher account created for "${cleanName}". Welcome to the Educator Portal!`,
-      token: accessToken,
-      accessToken,
-      refreshToken,
-      user: userPayload
-    });
-  } catch (error: any) {
-    console.error('Teacher registration error:', error);
-    res.status(500).json({ success: false, message: error?.message || 'Failed to create teacher account.' });
   }
-});
+);
 
 // 4. Dedicated Admin Login Endpoint
 authRouter.post('/admin/login', authLimiter, (req: Request, res: Response) => {
@@ -1018,10 +942,14 @@ authRouter.get('/me', async (req: Request, res: Response): Promise<void> => {
         }
       });
     } catch {
-      // In offline / fallback mode (dev/test only), look up from FALLBACK_USERS
-      const allowDevFallback = process.env.NODE_ENV !== 'production' && (process.env.NODE_ENV === 'test' || process.env.ALLOW_DEV_FALLBACK_AUTH === 'true') && !isDbConnected();
-      if (allowDevFallback) {
-        user = FALLBACK_USERS.find(u => u.id === userId) || null;
+      if (process.env.DEMO_MODE !== 'true') {
+        try {
+          const { devFallbackStore } = require('../utils/devFallbackStore');
+          const fallbackUser = devFallbackStore.findUserById(userId);
+          if (fallbackUser) user = { ...fallbackUser, avatar: null, isActive: true };
+        } catch {
+          user = null;
+        }
       }
     }
 
@@ -1382,6 +1310,15 @@ authRouter.post('/create-admin', authenticateToken, requireRole(['SUPER_ADMIN'])
 
 authRouter.post('/forgot-password', passwordResetLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
+    if (process.env.DEMO_MODE === 'true') {
+      res.status(503).json({
+        success: false,
+        code: 'EMAIL_DELIVERY_UNAVAILABLE',
+        message: 'Password reset email is unavailable in the demo environment.'
+      });
+      return;
+    }
+
     const validated = forgotPasswordSchema.safeParse(req.body);
     if (!validated.success) {
       res.status(400).json({ success: false, message: validated.error.issues[0]?.message });

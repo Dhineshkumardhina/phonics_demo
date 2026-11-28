@@ -56,7 +56,7 @@ export const AdminParentsManagement: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [parentName, setParentName] = useState('');
   const [parentEmail, setParentEmail] = useState('');
-  const [parentPassword, setParentPassword] = useState('Parent@VKA2026!');
+  const [parentPassword, setParentPassword] = useState('');
   const [parentPhone, setParentPhone] = useState('');
   const [parentOccupation, setParentOccupation] = useState('Parent/Guardian');
   const [parentCity, setParentCity] = useState('');
@@ -116,8 +116,8 @@ export const AdminParentsManagement: React.FC = () => {
     e.preventDefault();
     setFormError(null);
 
-    if (!parentName.trim() || !parentEmail.trim()) {
-      setFormError('Parent Name and Email are required.');
+    if (!parentName.trim() || !parentEmail.trim() || !parentPassword.trim()) {
+      setFormError('Parent name, email, and password are required.');
       return;
     }
 
@@ -135,7 +135,7 @@ export const AdminParentsManagement: React.FC = () => {
           name: parentName.trim(),
           email: parentEmail.trim().toLowerCase(),
           password: parentPassword,
-          phone: parentPhone.trim() || '8220853392',
+          phone: parentPhone.trim(),
           occupation: parentOccupation.trim() || 'Parent',
           city: parentCity.trim() || undefined,
           state: parentState.trim() || undefined
@@ -442,7 +442,7 @@ export const AdminParentsManagement: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-1.5 text-slate-500 text-[11px]">
                         <Phone className="w-3 h-3 text-slate-400" />
-                        <span>{parent.phone || '+91 82208 53392'}</span>
+                        <span>{parent.phone || 'Not provided'}</span>
                       </div>
                     </td>
 
@@ -518,7 +518,7 @@ export const AdminParentsManagement: React.FC = () => {
 
                         {parent.phone && (
                           <a
-                            href={getWhatsAppLink(`Hello ${parent.name}, greetings from Viji Phonics Academy!`)}
+                            href={getWhatsAppLink(`Hello ${parent.name}, greetings from Demo Platform!`)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 border border-emerald-200 transition-colors"
@@ -602,7 +602,7 @@ export const AdminParentsManagement: React.FC = () => {
                   <label className="block text-xs font-bold text-slate-700 mb-1">WhatsApp / Phone</label>
                   <input
                     type="tel"
-                    placeholder="8220853392"
+                    placeholder="Enter phone number"
                     value={parentPhone}
                     onChange={(e) => setParentPhone(e.target.value)}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:ring-1 focus:ring-brand-blue"
@@ -646,12 +646,14 @@ export const AdminParentsManagement: React.FC = () => {
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Initial Password</label>
                 <input
-                  type="text"
+                  type="password"
+                  autoComplete="new-password"
+                  required
                   value={parentPassword}
                   onChange={(e) => setParentPassword(e.target.value)}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:ring-1 focus:ring-brand-blue font-mono"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">Default: Parent@VKA2026! (can be changed by parent)</p>
+                <p className="text-[10px] text-slate-400 mt-1">Enter a temporary password for the new account.</p>
               </div>
 
               <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">

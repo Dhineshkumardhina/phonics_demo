@@ -95,7 +95,7 @@ export const StudentLogin: React.FC = () => {
             </div>
           </Link>
           <span className="text-xs uppercase font-extrabold tracking-widest text-brand-orange bg-amber-100/60 px-3 py-1 rounded-full">
-            VIJI PHONICS ACADEMY
+            DEMO PLATFORM
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-brand-navy tracking-tight mt-2">
             Student Portal
@@ -144,7 +144,7 @@ export const StudentLogin: React.FC = () => {
               </div>
               <input
                 type="text"
-                placeholder="student@example.com or VKA-2026-xxx"
+                placeholder="student@example.com or DEMO-2026-xxx"
                 {...registerLogin('identifier')}
                 autoComplete="username"
                 className={`w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-2 transition-all ${

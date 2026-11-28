@@ -269,7 +269,9 @@ async function runTests() {
 
     // Test G (Part 2): Legitimate download with authorized admin-unlocked token
     const legitToken = approveData.data.downloadToken;
-    const legitDownloadRes = await fetch(`${baseUrl}/api/files/public/res-jolly-phonics-decodable-stories-99/download?token=${legitToken}`);
+    const legitDownloadRes = await fetch(`${baseUrl}/api/files/public/res-jolly-phonics-decodable-stories-99/download`, {
+      headers: { 'X-Download-Token': legitToken },
+    });
     assert(legitDownloadRes.status === 200 || legitDownloadRes.status === 302, 'Legitimate paid PDF downloaded successfully with admin-verified token (200/302)');
 
     // -------------------------------------------------------------
@@ -392,7 +394,9 @@ async function runTests() {
 
     // Download with forged/tampered token for different file
     const forgedToken = jwt.sign({ fileId: 'wrong-file-id' }, JWT_SECRET);
-    const forgedRes = await fetch(`${baseUrl}/api/files/public/res-jolly-phonics-decodable-stories-99/download?token=${forgedToken}`);
+    const forgedRes = await fetch(`${baseUrl}/api/files/public/res-jolly-phonics-decodable-stories-99/download`, {
+      headers: { 'X-Download-Token': forgedToken },
+    });
     assert(forgedRes.status === 402, 'Paid note rejects token for different file ID (402 Payment Required)');
 
     // -------------------------------------------------------------
@@ -408,6 +412,8 @@ async function runTests() {
     console.log('\n--- 14. Existing System Health & Compatibility ---');
     const healthRes = await fetch(`${baseUrl}/api/health`);
     assert(healthRes.status === 200, 'System /api/health endpoint intact');
+    const healthData = await healthRes.json();
+    assert(!('dbError' in healthData) && !('environment' in healthData), 'Health response omits internal diagnostics');
 
     const coursesRes = await fetch(`${baseUrl}/api/courses`);
     assert(coursesRes.status === 200, 'Courses API /api/courses intact');

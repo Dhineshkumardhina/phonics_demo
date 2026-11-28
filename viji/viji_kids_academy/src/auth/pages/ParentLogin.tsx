@@ -77,7 +77,7 @@ export const ParentLogin: React.FC = () => {
             <Heart className="w-7 h-7 text-brand-blue" />
           </div>
           <span className="text-xs uppercase font-extrabold tracking-widest text-brand-blue bg-blue-100/60 px-3 py-1 rounded-full">
-            VIJI PHONICS ACADEMY
+            DEMO PLATFORM
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-brand-navy tracking-tight mt-2">
             Parent Login

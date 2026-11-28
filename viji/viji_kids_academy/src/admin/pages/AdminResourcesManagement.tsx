@@ -1371,15 +1371,18 @@ export const AdminResourcesManagement: React.FC = () => {
 
                           {/* Download Button ONLY for Admins - STRICTLY HIDDEN for Teachers and Students */}
                           {!isTeacher && (
-                            <a
-                              href={ResourceService.getPublicDownloadUrl(res.id)}
-                              download={res.fileName}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void ResourceService.downloadPublicResource(res.id, undefined, res.fileName)
+                                  .catch((error: unknown) => alert(error instanceof Error ? error.message : 'Resource download failed.'));
+                              }}
                               className="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 border border-emerald-200 shadow-xs"
                               title="Download Asset (Admin Only)"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Download</span>
-                            </a>
+                            </button>
                           )}
 
                           {isTeacher && (
@@ -2135,13 +2138,19 @@ export const AdminResourcesManagement: React.FC = () => {
             <div className="p-4 bg-white border-t border-slate-200 flex justify-between items-center">
               <span className="text-xs text-slate-400">File: {selectedPreviewNote.fileName}</span>
               {!isTeacher ? (
-                <a
-                  href={ResourceService.getPublicDownloadUrl(selectedPreviewNote.id)}
-                  download={selectedPreviewNote.fileName}
+                <button
+                  type="button"
+                  onClick={() => {
+                    void ResourceService.downloadPublicResource(
+                      selectedPreviewNote.id,
+                      undefined,
+                      selectedPreviewNote.fileName
+                    ).catch((error: unknown) => alert(error instanceof Error ? error.message : 'Resource download failed.'));
+                  }}
                   className="inline-flex items-center gap-2 bg-brand-navy hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md transition-all"
                 >
                   <Download className="w-3.5 h-3.5" /> Download Note
-                </a>
+                </button>
               ) : (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">
                   <Lock className="w-3.5 h-3.5 text-amber-600" />

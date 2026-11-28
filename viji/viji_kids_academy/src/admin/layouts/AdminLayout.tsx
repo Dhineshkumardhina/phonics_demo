@@ -132,7 +132,7 @@ export const AdminLayout: React.FC = () => {
         {/* Logo Banner */}
         <div className="flex items-center justify-between h-16 px-5 border-b border-white/10 shrink-0">
           <Link to="/admin/dashboard" className="flex items-center cursor-pointer">
-            <img src="/vka-logo.png" alt="VIJIS Kids Academy" className="h-11 w-auto object-contain bg-white px-2 py-1 rounded-xl shadow-xs" />
+            <img src="/demo-mark.svg" alt="Demo Platform" className="h-11 w-auto object-contain bg-white px-2 py-1 rounded-xl shadow-xs" />
           </Link>
           <button 
             className="md:hidden text-slate-300 hover:text-white p-1 rounded-lg hover:bg-white/10 cursor-pointer" 
@@ -181,7 +181,7 @@ export const AdminLayout: React.FC = () => {
         {/* Sidebar Footer */}
         <div className="shrink-0 px-4 py-3 border-t border-white/10">
           <p className="text-[10px] text-slate-500 font-semibold text-center tracking-wide select-none">
-            Viji Kids Academy · Admin v1.0
+            Demo Platform
           </p>
         </div>
       </aside>

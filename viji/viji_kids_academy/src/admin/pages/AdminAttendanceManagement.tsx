@@ -146,10 +146,10 @@ export const AdminAttendanceManagement: React.FC = () => {
               return {
                 studentId: s.id || s.studentId,
                 studentName: s.name,
-                studentIdNumber: s.studentId || s.studentIdNumber || 'VKA-2026-001',
+                studentIdNumber: s.studentId || s.studentIdNumber || 'DEMO-2026-001',
                 month,
                 level: s.level || 'LEVEL_1',
-                teacherAssigned: s.teacherAssigned || 'Viji',
+                teacherAssigned: s.teacherAssigned || 'Demo Instructor',
                 parentName: s.parentName || 'Parent',
                 parentPhone: s.parentPhone || s.phone || '',
                 sessions,
@@ -485,7 +485,7 @@ export const AdminAttendanceManagement: React.FC = () => {
 
   const getParentWhatsAppUrl = (rec: any) => {
     const cleanPhone = (rec.parentPhone || rec.phone || '').replace(/[^0-9]/g, '');
-    const msg = `*Viji Kids Academy - Phonics Attendance Report*\n\nStudent: ${rec.studentName} (${rec.studentIdNumber})\nMonth: ${formatMonthTitle(selectedMonth)}\nAttendance: ${rec.attendedCount} / 8 Classes (${rec.attendancePercentage}%)\nSchedule Standard: Weekly 2 Classes (Tue & Thu, 4:00 PM - 5:00 PM)\nStatus: ${rec.status === 'EXCELLENT' ? 'Outstanding Fluency' : 'Good Progress'}\n\nThank you! — Viji Kids Academy`;
+    const msg = `*Demo Platform - Phonics Attendance Report*\n\nStudent: ${rec.studentName} (${rec.studentIdNumber})\nMonth: ${formatMonthTitle(selectedMonth)}\nAttendance: ${rec.attendedCount} / 8 Classes (${rec.attendancePercentage}%)\nSchedule Standard: Weekly 2 Classes (Tue & Thu, 4:00 PM - 5:00 PM)\nStatus: ${rec.status === 'EXCELLENT' ? 'Outstanding Fluency' : 'Good Progress'}\n\nThank you! — Demo Platform`;
     
     if (cleanPhone.length >= 10) {
       const phoneWithCountry = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;

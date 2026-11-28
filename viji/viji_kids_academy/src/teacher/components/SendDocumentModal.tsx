@@ -81,17 +81,17 @@ export const SendDocumentModal: React.FC<SendDocumentModalProps> = ({
         } else {
           // Fallback demo students
           setStudentsList([
-            { id: 'student-demo-001', studentId: 'VKA-2026-001', name: 'Joshwa aron', level: 'LEVEL_1', parentName: 'kumar' },
-            { id: 'student-demo-002', studentId: 'VKA-2026-002', name: 'Ananya Sharma', level: 'LEVEL_1', parentName: 'Rajesh Sharma' },
-            { id: 'student-demo-003', studentId: 'VKA-2026-003', name: 'Kabir Patel', level: 'LEVEL_2', parentName: 'Pooja Patel' },
-            { id: 'student-demo-004', studentId: 'VKA-2026-004', name: 'Rithwik Sen', level: 'LEVEL_1', parentName: 'Arjun Sen' },
+            { id: 'student-demo-001', studentId: 'DEMO-2026-001', name: 'Demo Learner 01', level: 'LEVEL_1', parentName: 'Demo Parent 01' },
+            { id: 'student-demo-002', studentId: 'DEMO-2026-002', name: 'Demo Learner 02', level: 'LEVEL_1', parentName: 'Demo Parent 02' },
+            { id: 'student-demo-003', studentId: 'DEMO-2026-003', name: 'Demo Learner 03', level: 'LEVEL_2', parentName: 'Demo Parent 03' },
+            { id: 'student-demo-004', studentId: 'DEMO-2026-004', name: 'Demo Learner 04', level: 'LEVEL_1', parentName: 'Demo Parent 04' },
           ]);
         }
       })
       .catch(() => {
         setStudentsList([
-          { id: 'student-demo-001', studentId: 'VKA-2026-001', name: 'Joshwa aron', level: 'LEVEL_1', parentName: 'kumar' },
-          { id: 'student-demo-002', studentId: 'VKA-2026-002', name: 'Ananya Sharma', level: 'LEVEL_1', parentName: 'Rajesh Sharma' },
+          { id: 'student-demo-001', studentId: 'DEMO-2026-001', name: 'Demo Learner 01', level: 'LEVEL_1', parentName: 'Demo Parent 01' },
+          { id: 'student-demo-002', studentId: 'DEMO-2026-002', name: 'Demo Learner 02', level: 'LEVEL_1', parentName: 'Demo Parent 02' },
         ]);
       })
       .finally(() => setLoadingStudents(false));
@@ -360,7 +360,7 @@ export const SendDocumentModal: React.FC<SendDocumentModalProps> = ({
                           <div>
                             <p className="text-xs font-bold text-slate-800">{s.name}</p>
                             <p className="text-[10px] text-slate-400">
-                              {s.studentId || 'VKA Student'} • {s.level || 'Level 1'}
+                              {s.studentId || 'Demo Learner'} • {s.level || 'Level 1'}
                               {s.parentName ? ` • Parent: ${s.parentName}` : ''}
                             </p>
                           </div>

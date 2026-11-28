@@ -391,7 +391,9 @@ async function runPaymentSecuritySuite() {
       { fileId: 'res-jolly-phonics-decodable-stories-99', type: 'FILE_PURCHASE' },
       'attacker_untrusted_signing_key_999'
     );
-    const forgedTokenDownload = await request(`/api/files/public/res-jolly-phonics-decodable-stories-99/download?token=${forgedDownloadToken}`);
+    const forgedTokenDownload = await request('/api/files/public/res-jolly-phonics-decodable-stories-99/download', {
+      headers: { 'X-Download-Token': forgedDownloadToken },
+    });
     record(
       'RESOURCE-LOCK-02',
       'Paid note download with forged token returns 402 Payment Required',
@@ -406,7 +408,9 @@ async function runPaymentSecuritySuite() {
       { fileId: 'file-resource-aaa', type: 'FILE_PURCHASE' },
       jwtSecret
     );
-    const mismatchedDownload = await request(`/api/files/public/res-jolly-phonics-decodable-stories-99/download?token=${fileAToken}`);
+    const mismatchedDownload = await request('/api/files/public/res-jolly-phonics-decodable-stories-99/download', {
+      headers: { 'X-Download-Token': fileAToken },
+    });
     record(
       'RESOURCE-LOCK-03',
       'Token for Resource A rejected when downloading Resource B (402 Payment Required)',

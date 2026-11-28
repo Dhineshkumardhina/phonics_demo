@@ -53,7 +53,7 @@ export const AdminClassesManagement: React.FC = () => {
   const [classes, setClasses] = useState<LiveClass[]>([]);
   const [courses, setCourses] = useState<LmsCourse[]>([]);
   const [teachers, setTeachers] = useState<TeacherOption[]>([
-    { id: 'teacher-viji', name: 'Viji (Academy Director & Lead Trainer)' },
+    { id: 'teacher-viji', name: 'Demo Instructor (Academy Director & Lead Trainer)' },
   ]);
   const [timings, setTimings] = useState<ClassTimingSlot[]>(() => PhonicsService.getTimings());
   const [loading, setLoading] = useState(true);
@@ -309,7 +309,7 @@ export const AdminClassesManagement: React.FC = () => {
         created.teacher = {
           id: selectedTeacher.id,
           name: selectedTeacher.name,
-          email: 'teacher@vijikidsacademy.com',
+          email: 'demo@example.com',
         };
       }
 
@@ -438,7 +438,7 @@ export const AdminClassesManagement: React.FC = () => {
   const getWhatsAppShareUrl = (cls: LiveClass) => {
     const dateStr = formatLocalDateTime(cls.scheduledStart);
     const timeStr = formatLocalTimeRange(cls.scheduledStart, cls.scheduledEnd);
-    const msg = `*Viji Kids Academy - Live Class*\n\nClass: ${cls.title}\nCourse: ${cls.course?.title || 'Phonics'}\nTime: ${dateStr} (${timeStr})\nJoin Link: ${cls.meetingUrl}`;
+    const msg = `*Demo Platform - Live Class*\n\nClass: ${cls.title}\nCourse: ${cls.course?.title || 'Phonics'}\nTime: ${dateStr} (${timeStr})\nJoin Link: ${cls.meetingUrl}`;
     return `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
   };
 
@@ -778,7 +778,7 @@ export const AdminClassesManagement: React.FC = () => {
                     <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
                       <span className="font-medium text-slate-700">{cls.course?.title || 'Phonics'}</span>
                       <span className="text-slate-300">•</span>
-                      <span>Teacher: {cls.teacher?.name || 'Viji'}</span>
+                      <span>Teacher: {cls.teacher?.name || 'Demo Instructor'}</span>
                     </div>
                   </div>
 

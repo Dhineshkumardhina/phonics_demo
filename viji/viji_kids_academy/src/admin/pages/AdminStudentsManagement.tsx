@@ -29,7 +29,7 @@ interface StudentItem {
 export const AdminStudentsManagement: React.FC = () => {
   const [students, setStudents] = useState<StudentItem[]>([]);
   const [teachersList, setTeachersList] = useState<Array<{ id: string; name: string; specialization?: string }>>([
-    { id: 'teacher-viji-01', name: 'Viji', specialization: 'Lead Phonics Specialist' }
+    { id: 'teacher-viji-01', name: 'Demo Instructor', specialization: 'Lead Phonics Specialist' }
   ]);
   const [searchTerm, setSearchTerm] = useState('');
   const [levelFilter, setLevelFilter] = useState('ALL');
@@ -38,16 +38,16 @@ export const AdminStudentsManagement: React.FC = () => {
 
   // New Student Enrollment Modal State
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
-  const [newStudentId, setNewStudentId] = useState('VKA-2026-001');
+  const [newStudentId, setNewStudentId] = useState('DEMO-2026-001');
   const [name, setName] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
-  const [studentPassword, setStudentPassword] = useState('Student@123');
+  const [studentPassword, setStudentPassword] = useState('');
   const [showStudentPassword, setShowStudentPassword] = useState(false);
   const [parentName, setParentName] = useState('');
   const [age, setAge] = useState('');
   const [phone, setPhone] = useState('');
   const [level, setLevel] = useState<'LEVEL_1' | 'LEVEL_2'>('LEVEL_1');
-  const [teacher, setTeacher] = useState('Viji');
+  const [teacher, setTeacher] = useState('Demo Instructor');
   const [enrollFeeStatus, setEnrollFeeStatus] = useState<StudentItem['feeStatus']>('PAID');
   const [enrollSubmitting, setEnrollSubmitting] = useState(false);
   const [enrollError, setEnrollError] = useState<string | null>(null);
@@ -93,7 +93,7 @@ export const AdminStudentsManagement: React.FC = () => {
   const [selectedStudentForParent, setSelectedStudentForParent] = useState<StudentItem | null>(null);
   const [newParentName, setNewParentName] = useState('');
   const [newParentEmail, setNewParentEmail] = useState('');
-  const [newParentPassword, setNewParentPassword] = useState('Parent@123');
+  const [newParentPassword, setNewParentPassword] = useState('');
   const [showParentPassword, setShowParentPassword] = useState(false);
   const [newParentPhone, setNewParentPhone] = useState('');
   const [parentSubmitting, setParentSubmitting] = useState(false);
@@ -149,10 +149,10 @@ export const AdminStudentsManagement: React.FC = () => {
           const merged = json.data.map((s: StudentItem) => ({
             ...s,
             feeStatus: feeOverrides[s.id] || feeOverrides[s.studentId] || s.feeStatus || 'PAID',
-            teacherAssigned: teacherOverrides[s.id] || teacherOverrides[s.studentId] || s.teacherAssigned || 'Viji',
+            teacherAssigned: teacherOverrides[s.id] || teacherOverrides[s.studentId] || s.teacherAssigned || 'Demo Instructor',
           }));
           setStudents(merged);
-          setNewStudentId(`VKA-2026-00${json.data.length + 1}`);
+          setNewStudentId(`DEMO-2026-00${json.data.length + 1}`);
         }
       }
     } catch (err) {
@@ -168,15 +168,15 @@ export const AdminStudentsManagement: React.FC = () => {
   }, []);
 
   const openEnrollModal = () => {
-    setNewStudentId(`VKA-2026-00${students.length + 1}`);
+    setNewStudentId(`DEMO-2026-00${students.length + 1}`);
     setName('');
     setStudentEmail('');
-    setStudentPassword('Student@123');
+    setStudentPassword('');
     setParentName('');
     setAge('');
     setPhone('');
     setLevel('LEVEL_1');
-    setTeacher(teachersList.length > 0 ? teachersList[0].name : 'Viji');
+    setTeacher(teachersList.length > 0 ? teachersList[0].name : 'Demo Instructor');
     setEnrollFeeStatus('PAID');
     setEnrollError(null);
     setIsEnrollModalOpen(true);
@@ -206,8 +206,8 @@ export const AdminStudentsManagement: React.FC = () => {
 
   const handleEnrollStudent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !studentEmail.trim()) {
-      setEnrollError('Student full name and login email are required');
+    if (!name.trim() || !studentEmail.trim() || !studentPassword.trim()) {
+      setEnrollError('Student name, login email, and password are required');
       return;
     }
 
@@ -225,7 +225,7 @@ export const AdminStudentsManagement: React.FC = () => {
           studentId: newStudentId,
           name: name.trim(),
           email: studentEmail.trim().toLowerCase(),
-          password: studentPassword || 'Student@123',
+          password: studentPassword,
           parentName: parentName ? parentName.trim() : 'Parent',
           age: age || '5 years',
           phone,
@@ -242,10 +242,10 @@ export const AdminStudentsManagement: React.FC = () => {
 
       if (json.data?.id) {
         saveFeeOverride(json.data.id, enrollFeeStatus);
-        saveTeacherOverride(json.data.id, teacher || 'Viji');
+        saveTeacherOverride(json.data.id, teacher || 'Demo Instructor');
       }
       if (json.data?.studentId || newStudentId) {
-        saveTeacherOverride(json.data?.studentId || newStudentId, teacher || 'Viji');
+        saveTeacherOverride(json.data?.studentId || newStudentId, teacher || 'Demo Instructor');
       }
 
       setIsEnrollModalOpen(false);
@@ -255,7 +255,7 @@ export const AdminStudentsManagement: React.FC = () => {
         studentName: json.data?.name || name,
         studentId: json.data?.studentId || newStudentId,
         email: json.data?.email || studentEmail,
-        password: studentPassword || 'Student@123',
+        password: studentPassword,
         rawStudentObj: json.data
       });
     } catch (err: any) {
@@ -290,9 +290,9 @@ export const AdminStudentsManagement: React.FC = () => {
   const openParentModal = (student: StudentItem) => {
     setSelectedStudentForParent(student);
     setNewParentName(student.parentName && student.parentName !== 'Parent' ? student.parentName : `${student.name}'s Parent`);
-    setNewParentEmail(`parent.${student.studentId?.toLowerCase() || (student.id ? student.id.slice(-4) : 'student')}@gmail.com`);
-    setNewParentPassword('Parent@123');
-    setNewParentPhone(student.phone || '8220853392');
+    setNewParentEmail(`parent.${student.studentId?.toLowerCase() || (student.id ? student.id.slice(-4) : 'student')}@example.com`);
+    setNewParentPassword('');
+    setNewParentPhone(student.phone || '');
     setParentError(null);
   };
 
@@ -318,7 +318,7 @@ export const AdminStudentsManagement: React.FC = () => {
         body: JSON.stringify({
           name: newParentName.trim(),
           email: newParentEmail.trim().toLowerCase(),
-          password: newParentPassword || 'Parent@123',
+          password: newParentPassword,
           phone: newParentPhone || selectedStudentForParent.phone
         })
       });
@@ -519,7 +519,7 @@ export const AdminStudentsManagement: React.FC = () => {
                         <p className="font-bold text-slate-900 text-sm mt-0.5">{student.name}</p>
                         <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-1 font-mono">
                           <Lock className="w-3 h-3 text-brand-blue" />
-                          <span>{student.email || `${student.studentId}@vijiskids.com`}</span>
+                          <span>{student.email || `${student.studentId}@example.com`}</span>
                         </div>
                       </td>
 
@@ -561,7 +561,7 @@ export const AdminStudentsManagement: React.FC = () => {
                       {/* Tutor */}
                       <td className="p-4">
                         <select
-                          value={student.teacherAssigned || 'Viji'}
+                          value={student.teacherAssigned || 'Demo Instructor'}
                           onChange={(e) => handleTeacherChange(student.id, e.target.value)}
                           className="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-800 cursor-pointer hover:border-slate-300 focus:ring-2 focus:ring-brand-navy outline-none shadow-xs"
                           title="Assign tutor/teacher to this student"
@@ -571,11 +571,11 @@ export const AdminStudentsManagement: React.FC = () => {
                               {t.name}
                             </option>
                           ))}
-                          {!teachersList.some(t => t.name === 'Viji') && (
-                            <option value="Viji">Viji</option>
+                          {!teachersList.some(t => t.name === 'Demo Instructor') && (
+                            <option value="Demo Instructor">Demo Instructor</option>
                           )}
-                          {student.teacherAssigned && 
-                           student.teacherAssigned !== 'Viji' && 
+                          {student.teacherAssigned &&
+                           student.teacherAssigned !== 'Demo Instructor' &&
                            !teachersList.some(t => t.name === student.teacherAssigned) && (
                             <option value={student.teacherAssigned}>{student.teacherAssigned}</option>
                           )}
@@ -677,7 +677,7 @@ export const AdminStudentsManagement: React.FC = () => {
                       setName(e.target.value);
                       if (!studentEmail.includes('@') || studentEmail.startsWith('student.')) {
                         const clean = e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '');
-                        if (clean) setStudentEmail(`${clean}@vijiskids.com`);
+                        if (clean) setStudentEmail(`${clean}@example.com`);
                       }
                     }}
                     placeholder="Child's Name"
@@ -719,7 +719,7 @@ export const AdminStudentsManagement: React.FC = () => {
                       {showStudentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                  <span className="text-[10px] text-slate-400 mt-1 block">Default: Student@123</span>
+                  <span className="text-[10px] text-slate-400 mt-1 block">Choose a password for this account.</span>
                 </div>
               </div>
 
@@ -781,8 +781,8 @@ export const AdminStudentsManagement: React.FC = () => {
                         {t.name} {t.specialization ? `(${t.specialization})` : ''}
                       </option>
                     ))}
-                    {!teachersList.some(t => t.name === 'Viji') && (
-                      <option value="Viji">Viji (Lead Phonics Specialist)</option>
+                    {!teachersList.some(t => t.name === 'Demo Instructor') && (
+                      <option value="Demo Instructor">Demo Instructor (Lead Phonics Specialist)</option>
                     )}
                   </select>
                 </div>
@@ -888,7 +888,7 @@ export const AdminStudentsManagement: React.FC = () => {
                     {showParentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                <span className="text-[10px] text-slate-400 mt-1 block">Default: Parent@123</span>
+                <span className="text-[10px] text-slate-400 mt-1 block">Choose a password for this account.</span>
               </div>
 
               <div>
@@ -976,7 +976,7 @@ export const AdminStudentsManagement: React.FC = () => {
                     id: createdCredentials.studentId,
                     studentId: createdCredentials.studentId,
                     name: createdCredentials.studentName,
-                    phone: '8220853392',
+                    phone: '',
                   };
                   setCreatedCredentials(null);
                   openParentModal(studentObj);

@@ -124,7 +124,7 @@ phonicsRouter.post('/demo-requests', async (req: Request, res: Response): Promis
       parentName: d.parentName || 'Parent',
       childName: d.childName || 'Child',
       childAge: d.childAge || '5 years',
-      phone: d.phone || '8220853392',
+      phone: d.phone || (process.env.DEMO_MODE === 'true' ? '' : '8220853392'),
       email: d.email || null,
       courseLevel: d.courseLevel || 'LEVEL_1',
       preferredDay: d.preferredDay || 'Monday',
@@ -274,7 +274,7 @@ phonicsRouter.post('/admission-requests', async (req: Request, res: Response): P
       parentName: d.parentName || 'Parent',
       childName: d.childName || 'Child',
       childAge: d.childAge || '5 years',
-      phone: d.phone || '8220853392',
+      phone: d.phone || (process.env.DEMO_MODE === 'true' ? '' : '8220853392'),
       email: d.email || null,
       courseLevel: d.courseLevel || 'LEVEL_1',
       preferredDay: d.preferredDay || 'Monday',
@@ -413,7 +413,7 @@ phonicsRouter.post('/registrations', async (req: Request, res: Response): Promis
     const d = req.body;
     const item = devFallbackStore.addMasterclassRegistration({
       fullName: d.fullName || 'Participant',
-      phone: d.phone || '8220853392',
+      phone: d.phone || (process.env.DEMO_MODE === 'true' ? '' : '8220853392'),
       email: d.email || 'participant@example.com',
       participantType: d.participantType || 'Parent',
       courseTitle: d.courseTitle || 'Phonics Masterclass',

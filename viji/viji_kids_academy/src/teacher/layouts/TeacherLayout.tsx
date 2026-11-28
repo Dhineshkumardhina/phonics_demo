@@ -87,12 +87,12 @@ export const TeacherLayout: React.FC = () => {
         <div className="flex items-center justify-between h-20 px-6 bg-slate-950/40 border-b border-white/10 shrink-0">
           <Link to="/" className="flex items-center gap-3 group">
             <img 
-              src="/vka-logo.png" 
-              alt="VIJIS Kids Academy" 
+              src="/demo-mark.svg"
+              alt="Demo Platform"
               className="h-10 w-auto object-contain bg-white/95 p-1.5 rounded-xl shadow-md transition-transform group-hover:scale-105" 
             />
             <div className="flex flex-col">
-              <span className="text-sm font-black tracking-tight text-white leading-tight">VIJI PHONICS</span>
+              <span className="text-sm font-black tracking-tight text-white leading-tight">DEMO PLATFORM</span>
               <span className="text-[10px] font-bold text-brand-yellow uppercase tracking-widest">Educator Portal</span>
             </div>
           </Link>
@@ -152,7 +152,7 @@ export const TeacherLayout: React.FC = () => {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold text-white truncate">{user?.name || 'Educator'}</p>
-              <p className="text-[10px] text-slate-400 truncate">{user?.email || 'viji@vijikidsacademy.com'}</p>
+              <p className="text-[10px] text-slate-400 truncate">{user?.email || 'demo@example.com'}</p>
             </div>
           </div>
         </div>

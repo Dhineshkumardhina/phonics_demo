@@ -142,13 +142,13 @@ export const StudentRegister: React.FC = () => {
             </div>
           </Link>
           <span className="text-xs uppercase font-extrabold tracking-widest text-brand-orange bg-amber-100/60 px-3.5 py-1 rounded-full">
-            VIJI PHONICS ACADEMY
+            DEMO PLATFORM
           </span>
           <h2 className="mt-2 text-2xl sm:text-3xl font-black text-brand-navy tracking-tight">
             New Student Registration
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-slate-500 font-medium">
-            Join the Viji Phonics Academy learning portal!
+            Join the Demo Platform learning portal!
           </p>
         </div>
 

@@ -3,6 +3,7 @@ import { getMemoryToken } from '../api/client';
 export interface AcademyPaymentConfig {
   academyName: string;
   registrationMessage: string;
+  paymentsEnabled: boolean;
   upi: {
     mobile: string;
     upiId: string;
@@ -186,28 +187,28 @@ export class PaymentService {
       console.warn('Could not fetch remote payment config, falling back to static config');
     }
 
-    // High availability fallback matching academy specification
+    // Keep the checkout read-only when its payment configuration is unavailable.
     return {
-      academyName: 'Vijis Kids Academy',
-      registrationMessage:
-        'Thank you for your interest in joining our course!\n\nTo register, please provide your participant details and complete the applicable payment.',
+      academyName: 'Demo Organization',
+      registrationMessage: 'Checkout and payment processing are unavailable until a payment configuration is connected.',
+      paymentsEnabled: false,
       upi: {
-        mobile: '7094736395',
-        upiId: 'srsraju1997@oksbi',
-        payeeName: 'Vijis Kids Academy',
-        appsSupported: ['Google Pay', 'PhonePe', 'Paytm', 'BHIM', 'Any UPI App'],
+        mobile: '',
+        upiId: '',
+        payeeName: '',
+        appsSupported: [],
       },
       bankTransfer: {
-        accountName: 'Sivambiga Raju',
-        accountNumber: '38716292422',
-        bankName: 'State Bank of India (SBI)',
-        ifscCode: 'SBIN0071004',
-        branch: 'SBI Main Branch',
-        accountType: 'Savings Account',
+        accountName: '',
+        accountNumber: '',
+        bankName: '',
+        ifscCode: '',
+        branch: '',
+        accountType: '',
       },
-      whatsappContact: '918220853392',
-      whatsappDisplayNumber: '8220853392',
-      contactNote: 'For payment verification screenshots and support, reach out to our WhatsApp coordinator at +91 82208 53392.',
+      whatsappContact: '',
+      whatsappDisplayNumber: '',
+      contactNote: 'Payment processing is unavailable.',
       catalog: {
         courses: [
           { id: 'LEVEL_1', code: 'VKA-L1', title: 'Basic Phonics (Level 1 Foundation)', amount: 1000, feeLabel: 'From ₹1,000 / mo', type: 'COURSE' },
@@ -348,7 +349,7 @@ export class PaymentService {
    */
   static generateUpiUri(upiId: string, payeeName: string, amount: number, note: string, txnRef?: string, returnUrl?: string): string {
     const cleanPayee = encodeURIComponent(payeeName);
-    const cleanNote = encodeURIComponent(note || 'Vijis Kids Academy');
+    const cleanNote = encodeURIComponent(note || 'Demo Platform');
     let uri = `upi://pay?pa=${upiId}&pn=${cleanPayee}&am=${amount}&cu=INR&tn=${cleanNote}`;
     if (txnRef) {
       uri += `&tr=${encodeURIComponent(txnRef)}`;

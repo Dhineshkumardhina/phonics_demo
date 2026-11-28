@@ -30,6 +30,8 @@ export class StorageService {
    * Accesses native Cloudflare Worker R2 bucket binding if present in edge environment
    */
   public static getWorkerR2Bucket(): any {
+    if (process.env.DEMO_MODE === 'true') return null;
+
     const env = (globalThis as any).__CF_ENV__;
     if (!env || typeof env !== 'object') return null;
     return env.RECEIPTS_BUCKET || env.R2_BUCKET || env.BUCKET || null;
@@ -42,7 +44,11 @@ export class StorageService {
     if (this.getWorkerR2Bucket()) {
       return true;
     }
-    return Boolean(
+    return this.hasS3Credentials();
+  }
+
+  private static hasS3Credentials(): boolean {
+    return process.env.DEMO_MODE !== 'true' && Boolean(
       process.env.R2_ACCOUNT_ID &&
       process.env.R2_ACCESS_KEY_ID &&
       process.env.R2_SECRET_ACCESS_KEY &&
@@ -108,12 +114,7 @@ export class StorageService {
     }
 
     // Tier 2: S3-Compatible Cloudflare R2 Object Storage
-    const hasS3Creds = Boolean(
-      process.env.R2_ACCOUNT_ID &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      process.env.R2_BUCKET_NAME
-    );
+    const hasS3Creds = this.hasS3Credentials();
     if (hasS3Creds) {
       try {
         const client = this.getS3Client();
@@ -225,12 +226,7 @@ export class StorageService {
     storageKey: string,
     expiresInSeconds = 900
   ): Promise<string | null> {
-    const hasS3Creds = Boolean(
-      process.env.R2_ACCOUNT_ID &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      process.env.R2_BUCKET_NAME
-    );
+    const hasS3Creds = this.hasS3Credentials();
     if (!hasS3Creds) {
       return null;
     }
@@ -270,12 +266,7 @@ export class StorageService {
     }
 
     // 2. Cloudflare R2 S3 API
-    const hasS3Creds = Boolean(
-      process.env.R2_ACCOUNT_ID &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      process.env.R2_BUCKET_NAME
-    );
+    const hasS3Creds = this.hasS3Credentials();
     if (hasS3Creds) {
       try {
         const client = this.getS3Client();
@@ -388,12 +379,7 @@ export class StorageService {
     }
 
     // Tier 2: S3-Compatible Cloudflare R2 Object Storage
-    const hasS3Creds = Boolean(
-      process.env.R2_ACCOUNT_ID &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      process.env.R2_BUCKET_NAME
-    );
+    const hasS3Creds = this.hasS3Credentials();
     if (hasS3Creds) {
       try {
         const client = this.getS3Client();
@@ -525,12 +511,7 @@ export class StorageService {
     }
 
     // 2. Cloudflare R2 S3 API
-    const hasS3Creds = Boolean(
-      process.env.R2_ACCOUNT_ID &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      process.env.R2_BUCKET_NAME
-    );
+    const hasS3Creds = this.hasS3Credentials();
     if (hasS3Creds) {
       try {
         const client = this.getS3Client();

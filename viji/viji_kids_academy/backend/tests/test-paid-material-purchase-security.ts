@@ -67,7 +67,9 @@ async function runPaidMaterialPurchaseSecuritySuite() {
     // TEST 3: Download with fake / invalid token
     // -----------------------------------------------------------------------
     console.log('\nTest 3: Download with fake / forged token ...');
-    const fakeTokenRes = await fetch(`${baseUrl}/api/files/public/${PAID_FILE_ID}/download?token=fake_invalid_token_xyz`);
+    const fakeTokenRes = await fetch(`${baseUrl}/api/files/public/${PAID_FILE_ID}/download`, {
+      headers: { 'X-Download-Token': 'fake_invalid_token_xyz' },
+    });
     const fakeTokenData = await fakeTokenRes.json();
 
     assert('Download with fake token returns HTTP 402', fakeTokenRes.status === 402);
@@ -82,11 +84,23 @@ async function runPaidMaterialPurchaseSecuritySuite() {
       JWT_SECRET,
       { expiresIn: '30d' }
     );
-    const crossTokenRes = await fetch(`${baseUrl}/api/files/public/${PAID_FILE_ID}/download?token=${crossToken}`);
+    const crossTokenRes = await fetch(`${baseUrl}/api/files/public/${PAID_FILE_ID}/download`, {
+      headers: { 'X-Download-Token': crossToken },
+    });
     const crossTokenData = await crossTokenRes.json();
 
     assert('Download with token for another file returns HTTP 402', crossTokenRes.status === 402);
     assert('Cross-file token code is PAYMENT_REQUIRED', crossTokenData.code === 'PAYMENT_REQUIRED');
+
+    const queryToken = jwt.sign(
+      { fileId: PAID_FILE_ID, buyerEmail: 'test@example.com', type: 'FILE_PURCHASE' },
+      JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+    const queryTokenRes = await fetch(
+      `${baseUrl}/api/files/public/${PAID_FILE_ID}/download?token=${encodeURIComponent(queryToken)}`
+    );
+    assert('Download endpoint rejects bearer tokens supplied in the query string', queryTokenRes.status === 402);
 
     // -----------------------------------------------------------------------
     // TEST 5: Purchase with newly submitted UTR (pending verification)
@@ -179,7 +193,9 @@ async function runPaidMaterialPurchaseSecuritySuite() {
       JWT_SECRET,
       { expiresIn: '30d' }
     );
-    const revokedDownloadRes = await fetch(`${baseUrl}/api/files/public/${PAID_FILE_ID}/download?token=${revokedToken}`);
+    const revokedDownloadRes = await fetch(`${baseUrl}/api/files/public/${PAID_FILE_ID}/download`, {
+      headers: { 'X-Download-Token': revokedToken },
+    });
     const revokedDownloadData = await revokedDownloadRes.json();
 
     assert('Download with revoked token returns HTTP 402', revokedDownloadRes.status === 402);
@@ -310,13 +326,16 @@ async function runPaidMaterialPurchaseSecuritySuite() {
     assert('Approved manual payment returns HTTP 200 OK', aliceValidRes.status === 200);
     assert('Approved manual payment success is true', aliceValidData.success === true);
     assert('Approved manual payment issues downloadToken', typeof aliceValidData.data?.downloadToken === 'string');
-    assert('Download URL includes token parameter', aliceValidData.data?.downloadUrl?.includes('token='));
+    assert('Download URL does not expose a token parameter', !aliceValidData.data?.downloadUrl?.includes('token='));
 
     // Test downloading with the issued token
-    const aliceDownloadRes = await fetch(`${baseUrl}${aliceValidData.data.downloadUrl}`);
+    const aliceDownloadRes = await fetch(`${baseUrl}${aliceValidData.data.downloadUrl}`, {
+      headers: { 'X-Download-Token': aliceValidData.data.downloadToken },
+    });
     assert('Download with issued token succeeds with HTTP 200 OK', aliceDownloadRes.status === 200);
     const contentType = aliceDownloadRes.headers.get('content-type') || '';
     assert('Download content-type is PDF or text stream', contentType.includes('pdf') || contentType.includes('text'));
+    assert('Authorized downloads are private and non-cacheable', aliceDownloadRes.headers.get('cache-control') === 'private, no-store');
 
     // -----------------------------------------------------------------------
     // TEST 13: Legitimate PayU Verified Payment Success & Status Polling
@@ -389,7 +408,7 @@ async function runPaidMaterialPurchaseSecuritySuite() {
     assert('PayU authentic callback redirects with HTTP 302', payuCallbackRes.status === 302);
     const redirectLocation = payuCallbackRes.headers.get('location') || '';
     assert('PayU redirect URL indicates success', redirectLocation.includes('status=success'));
-    assert('PayU redirect URL contains download token', redirectLocation.includes('token='));
+    assert('PayU redirect URL does not contain a download token', !redirectLocation.includes('token='));
 
     // Check GET /status/:reference recognizing verifiedBy = 'PAYU_GATEWAY'
     const statusRes = await fetch(`${baseUrl}/api/payments/status/${payuTxnid}`);
@@ -398,6 +417,7 @@ async function runPaidMaterialPurchaseSecuritySuite() {
     assert('Status polling for authentic PayU payment returns HTTP 200', statusRes.status === 200);
     assert('Status is VERIFIED', statusData.status === 'VERIFIED');
     assert('Status endpoint provides verified downloadUrl', typeof statusData.data?.downloadUrl === 'string');
+    assert('Status download URL does not contain token data', !statusData.data?.downloadUrl?.includes('token='));
     assert('Status endpoint does NOT reject as unverified simulated gateway', statusRes.status !== 403);
 
     // Check purchase endpoint unlock with PayU txnid

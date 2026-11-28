@@ -862,7 +862,7 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
                             <option value="CANCELLED">CANCELLED</option>
                           </select>
                           <a
-                            href={getWhatsAppLink(`Hello ${item.parentName}, thank you for booking a free demo class with Viji Phonics Academy for ${item.childName}...`)}
+                            href={getWhatsAppLink(`Hello ${item.parentName}, thank you for booking a free demo class with Demo Platform for ${item.childName}...`)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs transition-all cursor-pointer shadow-xs"
@@ -1394,14 +1394,17 @@ export const AdminPhonicsManagement: React.FC<AdminPhonicsManagementProps> = ({ 
 
                             {/* Download Button ONLY for non-teachers (Admins) */}
                             {!isTeacher && (
-                              <a
-                                href={ResourceService.getPublicDownloadUrl(item.id)}
-                                download
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  void ResourceService.downloadPublicResource(item.id, undefined, item.fileName)
+                                    .catch((error: unknown) => alert(error instanceof Error ? error.message : 'Resource download failed.'));
+                                }}
                                 className="inline-block p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                                 title="Download File"
                               >
                                 <Download className="w-4 h-4" />
-                              </a>
+                              </button>
                             )}
 
                             {isTeacher && (

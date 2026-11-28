@@ -10,8 +10,8 @@ import type { PhonicsCourse } from '../../types/phonics.types';
 const HomeResourcesSection = lazy(() =>
   import('../components/HomeResourcesSection').then(m => ({ default: m.HomeResourcesSection }))
 );
-const Testimonials = lazy(() =>
-  import('../components/Testimonials').then(m => ({ default: m.Testimonials }))
+const PlatformOverview = lazy(() =>
+  import('../components/PlatformOverview').then(m => ({ default: m.PlatformOverview }))
 );
 
 export const Home: React.FC = () => {
@@ -214,7 +214,7 @@ export const Home: React.FC = () => {
 
       {/* 4. Parents' Feedback Section (Deferred load) */}
       <Suspense fallback={null}>
-        <Testimonials />
+        <PlatformOverview />
       </Suspense>
 
       {/* 5. Final CTA Strip */}

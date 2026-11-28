@@ -19,6 +19,18 @@ import {
 } from '../middleware/fileSecurity';
 
 export const paymentRouter = Router();
+const isDemoMode = process.env.DEMO_MODE === 'true';
+const demoPaymentsDisabled = (_req: Request, res: Response, next: () => void): void => {
+  if (isDemoMode) {
+    res.status(503).json({
+      success: false,
+      code: 'DEMO_PAYMENTS_DISABLED',
+      message: 'Payment processing is unavailable in the demo environment.',
+    });
+    return;
+  }
+  next();
+};
 
 // Storage folder for payment proofs and receipts
 const RECEIPTS_STORAGE_DIR = path.resolve(UPLOAD_STORAGE_DIR, 'receipts');
@@ -304,10 +316,37 @@ paymentRouter.get('/config', async (_req: Request, res: Response): Promise<void>
     console.warn('Error syncing config catalog prices:', err);
   }
 
+  if (isDemoMode) {
+    res.json({
+      success: true,
+      data: {
+        ...ACADEMY_PAYMENT_CONFIG,
+        academyName: 'Demo Organization',
+        registrationMessage: 'Checkout and payment processing are disabled in this demo environment.',
+        paymentsEnabled: false,
+        upi: { mobile: '', upiId: '', payeeName: '', appsSupported: [] },
+        bankTransfer: {
+          accountName: '',
+          accountNumber: '',
+          bankName: '',
+          ifscCode: '',
+          branch: '',
+          accountType: '',
+        },
+        whatsappContact: '',
+        whatsappDisplayNumber: '',
+        contactNote: 'Payment processing is unavailable in this demo environment.',
+        gateway: { payu: { enabled: false, env: 'demo' } },
+      },
+    });
+    return;
+  }
+
   res.json({
     success: true,
     data: {
       ...ACADEMY_PAYMENT_CONFIG,
+      paymentsEnabled: true,
       gateway: {
         payu: {
           enabled: isPayUGatewayConfigured(),
@@ -327,7 +366,7 @@ paymentRouter.get('/config', async (_req: Request, res: Response): Promise<void>
  * Securely uploads a manual payment screenshot (JPEG, PNG, WebP, PDF) with size & MIME validation.
  * Uses persistent Cloudflare R2 object storage when configured, with safe local filesystem fallback.
  */
-paymentRouter.post('/proof-upload', upload.single('file'), async (req: Request, res: Response): Promise<void> => {
+paymentRouter.post('/proof-upload', demoPaymentsDisabled, upload.single('file'), async (req: Request, res: Response): Promise<void> => {
   try {
     const file = req.file;
     if (!file) {
@@ -488,7 +527,7 @@ paymentRouter.get('/proof/:filename', authenticateToken, async (req: Authenticat
  * Backend-authoritative order creation.
  * Resolves item fee on server, checks gateway keys, records order in database.
  */
-paymentRouter.post('/razorpay/create-order', async (req: Request, res: Response): Promise<void> => {
+paymentRouter.post('/razorpay/create-order', demoPaymentsDisabled, async (req: Request, res: Response): Promise<void> => {
   // existing Razorpay implementation unchanged (kept as is)
 });
 
@@ -496,7 +535,7 @@ paymentRouter.post('/razorpay/create-order', async (req: Request, res: Response)
  * POST /api/payments/payu/create-order
  * Creates a PayU payment order. Returns transaction details and parameters for hosted form redirect.
  */
-paymentRouter.post('/payu/create-order', async (req: Request, res: Response): Promise<void> => {
+paymentRouter.post('/payu/create-order', demoPaymentsDisabled, async (req: Request, res: Response): Promise<void> => {
   try {
     const {
       itemId,
@@ -541,7 +580,7 @@ paymentRouter.post('/payu/create-order', async (req: Request, res: Response): Pr
     // PayU productinfo: clean alphanumeric string
     const productInfo = itemTitle.replace(/[^a-zA-Z0-9\s_-]/g, '').trim().slice(0, 80) || 'Phonics Course';
     const cleanName = (participantName || 'Student').trim().slice(0, 50);
-    const cleanEmail = (email || 'student@vijiskids.com').trim().slice(0, 80);
+    const cleanEmail = (email || 'demo@example.com').trim().slice(0, 80);
     const cleanPhone = (phone || '').trim().replace(/[^0-9]/g, '').slice(0, 15);
 
     // Build user defined tracking fields (preserved by PayU across callback)
@@ -664,7 +703,7 @@ paymentRouter.post('/payu/create-order', async (req: Request, res: Response): Pr
  * PayU posts form-data back to this endpoint when customer completes or cancels payment.
  * Validates reverse hash, updates payment status, issues download tokens, and redirects back to frontend.
  */
-paymentRouter.post(['/payu/response', '/payu/verify'], async (req: Request, res: Response): Promise<void> => {
+paymentRouter.post(['/payu/response', '/payu/verify'], demoPaymentsDisabled, async (req: Request, res: Response): Promise<void> => {
   try {
     const {
       key,
@@ -789,7 +828,6 @@ paymentRouter.post(['/payu/response', '/payu/verify'], async (req: Request, res:
         duplicate: '1',
       });
       if (existingToken) {
-        successParams.set('token', existingToken);
         successParams.set('fileId', expectedItemId || udf1 || '');
       }
       res.redirect(302, `${frontendUrl}/checkout?${successParams.toString()}`);
@@ -917,7 +955,7 @@ paymentRouter.post(['/payu/response', '/payu/verify'], async (req: Request, res:
         downloadToken = jwt.sign(
           {
             fileId: downloadFileId,
-            buyerEmail: email || sub?.email || 'buyer@vijiskids.com',
+            buyerEmail: email || sub?.email || 'demo@example.com',
             type: 'FILE_PURCHASE',
             referenceNumber: txnid,
           },
@@ -987,7 +1025,6 @@ paymentRouter.post(['/payu/response', '/payu/verify'], async (req: Request, res:
       payuId: mihpayid || '',
     });
     if (downloadToken && downloadFileId) {
-      successParams.set('token', downloadToken);
       successParams.set('fileId', downloadFileId);
       successParams.set('autoDownload', '1');
     }
@@ -1006,7 +1043,7 @@ paymentRouter.post(['/payu/response', '/payu/verify'], async (req: Request, res:
  * Server-side payment signature verification.
  * Verifies razorpay_signature using HMAC SHA-256 with RAZORPAY_KEY_SECRET in constant time.
  */
-paymentRouter.post('/razorpay/verify-payment', async (req: Request, res: Response): Promise<void> => {
+paymentRouter.post('/razorpay/verify-payment', demoPaymentsDisabled, async (req: Request, res: Response): Promise<void> => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature, itemId, itemType } = req.body;
 
@@ -1103,14 +1140,14 @@ paymentRouter.post('/razorpay/verify-payment', async (req: Request, res: Respons
       downloadToken = jwt.sign(
         {
           fileId: itemId,
-          buyerEmail: payment?.user?.email || 'buyer@vijiskids.com',
+          buyerEmail: payment?.user?.email || 'demo@example.com',
           type: 'FILE_PURCHASE',
           referenceNumber: razorpay_order_id,
         },
         jwtSecret,
         { expiresIn: '30d' }
       );
-      downloadUrl = `/api/files/public/${itemId}/download?token=${downloadToken}`;
+      downloadUrl = `/api/files/public/${itemId}/download`;
     }
 
     await AuditService.record({
@@ -1150,7 +1187,7 @@ paymentRouter.post('/razorpay/verify-payment', async (req: Request, res: Respons
  * - Manual UPI Payment (Pending Admin Verification)
  * - Manual Bank Transfer (Pending Admin Verification)
  */
-paymentRouter.post('/registration', async (req: Request, res: Response): Promise<void> => {
+paymentRouter.post('/registration', demoPaymentsDisabled, async (req: Request, res: Response): Promise<void> => {
   try {
     const {
       participantName,
@@ -1264,14 +1301,14 @@ paymentRouter.post('/registration', async (req: Request, res: Response): Promise
       downloadToken = jwt.sign(
         {
           fileId: itemId,
-          buyerEmail: email || 'guest@vijiskids.com',
+          buyerEmail: email || 'demo@example.com',
           type: 'FILE_PURCHASE',
           referenceNumber,
         },
         jwtSecret,
         { expiresIn: '30d' }
       );
-      downloadUrl = `/api/files/public/${itemId}/download?token=${downloadToken}`;
+      downloadUrl = `/api/files/public/${itemId}/download`;
     }
 
     // Persist into fallback store
@@ -1515,7 +1552,7 @@ paymentRouter.get('/status/:reference', async (req: Request, res: Response): Pro
         downloadToken = jwt.sign(
           {
             fileId: sub.itemId,
-            buyerEmail: sub.email || 'guest@vijiskids.com',
+            buyerEmail: sub.email || 'demo@example.com',
             type: 'FILE_PURCHASE',
             referenceNumber: sub.referenceNumber,
           },
@@ -1523,7 +1560,7 @@ paymentRouter.get('/status/:reference', async (req: Request, res: Response): Pro
           { expiresIn: '30d' }
         );
       }
-      downloadUrl = `/api/files/public/${sub.itemId}/download?token=${downloadToken}`;
+      downloadUrl = `/api/files/public/${sub.itemId}/download`;
     }
 
     const message =
@@ -1677,7 +1714,7 @@ paymentRouter.patch(
         downloadToken = updated.downloadToken || jwt.sign(
           {
             fileId: updated.itemId,
-            buyerEmail: updated.email || 'guest@vijiskids.com',
+            buyerEmail: updated.email || 'demo@example.com',
             type: 'FILE_PURCHASE',
             referenceNumber: updated.referenceNumber,
           },
@@ -1738,7 +1775,7 @@ paymentRouter.patch(
                 downloadToken = jwt.sign(
                   {
                     fileId: parsedNotes.itemId,
-                    buyerEmail: dbPayment.user?.email || 'guest@vijiskids.com',
+                    buyerEmail: dbPayment.user?.email || 'demo@example.com',
                     type: 'FILE_PURCHASE',
                     referenceNumber: updatedDbPayment.invoiceNumber || updatedDbPayment.id,
                   },
@@ -1807,7 +1844,7 @@ paymentRouter.patch(
         data: {
           ...updated,
           downloadToken,
-          downloadUrl: downloadToken ? `/api/files/public/${updated.itemId}/download?token=${downloadToken}` : null,
+          downloadUrl: downloadToken ? `/api/files/public/${updated.itemId}/download` : null,
         },
       });
     } catch (err: any) {

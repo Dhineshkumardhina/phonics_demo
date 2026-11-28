@@ -4,82 +4,82 @@ import dotenv from 'dotenv';
 import { prisma } from '../src/db';
 dotenv.config();
 
-export const PRODUCTION_ACCOUNTS = {
+function requiredSeedValue(name: string, minimumLength = 1): string {
+  const value = process.env[name]?.trim();
+  if (!value || value.length < minimumLength) {
+    throw new Error(`${name} must be configured with at least ${minimumLength} characters.`);
+  }
+  return value;
+}
+
+export const SEED_ACCOUNTS = {
   ADMIN: {
-    email: 'admin@vijiskids.com',
-    password: 'Admin@2026',
-    name: 'Viji SuperAdmin',
+    email: requiredSeedValue('SEED_ADMIN_EMAIL'),
+    password: requiredSeedValue('SEED_ADMIN_PASSWORD', 12),
+    name: process.env.SEED_ADMIN_NAME?.trim() || 'Demo Administrator',
     role: Role.SUPER_ADMIN,
-    phone: '+91 82208 53392',
-    portalUrl: '/admin/login'
   },
   TEACHER: {
-    email: 'viji@vijikidsacademy.com',
-    password: 'Teacher@2026',
-    name: 'Viji (Academy Director & Lead Trainer)',
+    email: requiredSeedValue('SEED_TEACHER_EMAIL'),
+    password: requiredSeedValue('SEED_TEACHER_PASSWORD', 12),
+    name: process.env.SEED_TEACHER_NAME?.trim() || 'Demo Educator',
     role: Role.TEACHER,
-    phone: '+91 82208 53392',
-    portalUrl: '/teacher/login'
   },
   STUDENT: {
-    email: 'vijiskidsacademy@gmail.com',
-    studentId: 'VKA-2026-001',
-    password: 'Student@VKA2026!',
-    name: 'VKA Student Learner',
+    email: requiredSeedValue('SEED_STUDENT_EMAIL'),
+    studentId: 'DEMO-2026-001',
+    password: requiredSeedValue('SEED_STUDENT_PASSWORD', 12),
+    name: process.env.SEED_STUDENT_NAME?.trim() || 'Demo Learner',
     role: Role.STUDENT,
-    grade: 'Phonics Foundation & Masterclass',
-    phone: '+91 82208 53392',
-    portalUrl: '/student/login'
+    grade: 'Foundation Learning',
   }
 };
 
 async function setupProductionCredentials() {
   console.log('========================================================================');
-  console.log('🔑 CONFIGURING REAL PRODUCTION CREDENTIALS FOR VIJI PHONICS ACADEMY');
+  console.log('Provisioning configured Demo Platform accounts');
   console.log('========================================================================\n');
 
   // Use 8 rounds for edge worker compatibility (< 25ms CPU time)
   const HASH_ROUNDS = 8;
 
   // 1. Super Admin
-  const adminHash = await bcrypt.hash(PRODUCTION_ACCOUNTS.ADMIN.password, HASH_ROUNDS);
+  const adminHash = await bcrypt.hash(SEED_ACCOUNTS.ADMIN.password, HASH_ROUNDS);
   const adminUser = await prisma.user.upsert({
-    where: { email: PRODUCTION_ACCOUNTS.ADMIN.email },
+    where: { email: SEED_ACCOUNTS.ADMIN.email },
     update: {
       passwordHash: adminHash,
       role: Role.SUPER_ADMIN,
-      name: PRODUCTION_ACCOUNTS.ADMIN.name,
-      phone: PRODUCTION_ACCOUNTS.ADMIN.phone,
+      name: SEED_ACCOUNTS.ADMIN.name,
+      phone: null,
       isActive: true
     },
     create: {
-      email: PRODUCTION_ACCOUNTS.ADMIN.email,
+      email: SEED_ACCOUNTS.ADMIN.email,
       passwordHash: adminHash,
-      name: PRODUCTION_ACCOUNTS.ADMIN.name,
+      name: SEED_ACCOUNTS.ADMIN.name,
       role: Role.SUPER_ADMIN,
-      phone: PRODUCTION_ACCOUNTS.ADMIN.phone,
       isActive: true
     }
   });
-  console.log(`[✓] Super Admin Configured: ${adminUser.email}`);
+  console.log(`[✓] Administrator provisioned: ${adminUser.id}`);
 
-  // 2. Lead Teacher (Viji)
-  const teacherHash = await bcrypt.hash(PRODUCTION_ACCOUNTS.TEACHER.password, HASH_ROUNDS);
+  // 2. Educator
+  const teacherHash = await bcrypt.hash(SEED_ACCOUNTS.TEACHER.password, HASH_ROUNDS);
   const teacherUser = await prisma.user.upsert({
-    where: { email: PRODUCTION_ACCOUNTS.TEACHER.email },
+    where: { email: SEED_ACCOUNTS.TEACHER.email },
     update: {
       passwordHash: teacherHash,
       role: Role.TEACHER,
-      name: PRODUCTION_ACCOUNTS.TEACHER.name,
-      phone: PRODUCTION_ACCOUNTS.TEACHER.phone,
+      name: SEED_ACCOUNTS.TEACHER.name,
+      phone: null,
       isActive: true
     },
     create: {
-      email: PRODUCTION_ACCOUNTS.TEACHER.email,
+      email: SEED_ACCOUNTS.TEACHER.email,
       passwordHash: teacherHash,
-      name: PRODUCTION_ACCOUNTS.TEACHER.name,
+      name: SEED_ACCOUNTS.TEACHER.name,
       role: Role.TEACHER,
-      phone: PRODUCTION_ACCOUNTS.TEACHER.phone,
       isActive: true
     }
   });
@@ -100,25 +100,24 @@ async function setupProductionCredentials() {
       status: TeacherStatus.ACTIVE
     }
   });
-  console.log(`[✓] Lead Teacher Configured: ${teacherUser.email}`);
+  console.log(`[✓] Educator provisioned: ${teacherUser.id}`);
 
-  // 3. Student Account (VKA Student Learner)
-  const studentHash = await bcrypt.hash(PRODUCTION_ACCOUNTS.STUDENT.password, HASH_ROUNDS);
+  // 3. Demo learner account
+  const studentHash = await bcrypt.hash(SEED_ACCOUNTS.STUDENT.password, HASH_ROUNDS);
   const studentUser = await prisma.user.upsert({
-    where: { email: PRODUCTION_ACCOUNTS.STUDENT.email },
+    where: { email: SEED_ACCOUNTS.STUDENT.email },
     update: {
       passwordHash: studentHash,
       role: Role.STUDENT,
-      name: PRODUCTION_ACCOUNTS.STUDENT.name,
-      phone: PRODUCTION_ACCOUNTS.STUDENT.phone,
+      name: SEED_ACCOUNTS.STUDENT.name,
+      phone: null,
       isActive: true
     },
     create: {
-      email: PRODUCTION_ACCOUNTS.STUDENT.email,
+      email: SEED_ACCOUNTS.STUDENT.email,
       passwordHash: studentHash,
-      name: PRODUCTION_ACCOUNTS.STUDENT.name,
+      name: SEED_ACCOUNTS.STUDENT.name,
       role: Role.STUDENT,
-      phone: PRODUCTION_ACCOUNTS.STUDENT.phone,
       isActive: true
     }
   });
@@ -126,21 +125,21 @@ async function setupProductionCredentials() {
   await prisma.student.upsert({
     where: { userId: studentUser.id },
     update: {
-      studentIdNumber: PRODUCTION_ACCOUNTS.STUDENT.studentId,
-      gradeOrLevel: PRODUCTION_ACCOUNTS.STUDENT.grade,
+      studentIdNumber: SEED_ACCOUNTS.STUDENT.studentId,
+      gradeOrLevel: SEED_ACCOUNTS.STUDENT.grade,
       currentStatus: StudentStatus.ACTIVE
     },
     create: {
       userId: studentUser.id,
-      studentIdNumber: PRODUCTION_ACCOUNTS.STUDENT.studentId,
-      gradeOrLevel: PRODUCTION_ACCOUNTS.STUDENT.grade,
+      studentIdNumber: SEED_ACCOUNTS.STUDENT.studentId,
+      gradeOrLevel: SEED_ACCOUNTS.STUDENT.grade,
       currentStatus: StudentStatus.ACTIVE
     }
   });
-  console.log(`[✓] Student Account Configured: ${studentUser.email} (ID: ${PRODUCTION_ACCOUNTS.STUDENT.studentId})`);
+  console.log(`[✓] Demo learner provisioned: ${studentUser.id} (${SEED_ACCOUNTS.STUDENT.studentId})`);
 
   console.log('\n========================================================================');
-  console.log('✅ ALL PRODUCTION CREDENTIALS ACTIVE & READY');
+  console.log('Demo accounts provisioned successfully');
   console.log('========================================================================');
 }
 

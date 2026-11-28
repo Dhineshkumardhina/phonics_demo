@@ -348,7 +348,7 @@ parentRouter.get(['/children/:childId/dashboard', '/students/:childId/dashboard'
       scheduledStart: c.scheduledStart.toISOString(),
       scheduledEnd: c.scheduledEnd.toISOString(),
       status: c.status,
-      tutorName: c.teacher?.user?.name || 'Viji Phonics Tutor',
+      tutorName: c.teacher?.user?.name || (process.env.DEMO_MODE === 'true' ? 'Demo Instructor' : 'Viji Phonics Tutor'),
       meetingId: c.meetingId
     }));
 
@@ -574,8 +574,8 @@ parentRouter.get(['/children/:childId/courses', '/students/:childId/courses'], a
         description: e.course.description,
         level: e.course.level,
         thumbnail: e.course.thumbnail,
-        tutorName: e.course.teacher?.user?.name || 'Viji Phonics Tutor',
-        tutorPhone: e.course.teacher?.user?.phone || '8220853392',
+        tutorName: e.course.teacher?.user?.name || (process.env.DEMO_MODE === 'true' ? 'Demo Instructor' : 'Viji Phonics Tutor'),
+        tutorPhone: e.course.teacher?.user?.phone || (process.env.DEMO_MODE === 'true' ? '' : '8220853392'),
         enrolledAt: e.enrolledAt.toISOString(),
         totalLessons,
         completedLessons: completedCount,
@@ -659,7 +659,7 @@ parentRouter.get(['/children/:childId/attendance', '/students/:childId/attendanc
       platform: a.liveClass.platform,
       scheduledStart: a.liveClass.scheduledStart.toISOString(),
       scheduledEnd: a.liveClass.scheduledEnd.toISOString(),
-      tutorName: a.liveClass.teacher?.user?.name || 'Viji Phonics Tutor',
+      tutorName: a.liveClass.teacher?.user?.name || (process.env.DEMO_MODE === 'true' ? 'Demo Instructor' : 'Viji Phonics Tutor'),
       status: a.status,
       joinedAt: a.joinedAt ? a.joinedAt.toISOString() : null,
       notes: a.notes
@@ -1021,19 +1021,19 @@ parentRouter.get('/invoices/:invoiceId', authenticateToken, requireRole(['PARENT
       paymentMethod: payment.provider,
       transactionReference: payment.transactionReference || 'REF-DIRECT',
       academy: {
-        name: 'VIJI PHONICS ACADEMY',
-        tagline: "Empowering Young Readers with India's Premier Phonics Curriculum",
-        address: '75B, Gandhi Nagar, Tindivanam, Tamil Nadu, India',
-        phone: '+91 82208 53392',
-        email: 'vijiskidsacademy@gmail.com',
-        website: 'https://vijiskidsacademy.com',
-        gstin: '33AABCV1234F1Z5'
+        name: process.env.DEMO_MODE === 'true' ? 'Demo Platform' : 'VIJI PHONICS ACADEMY',
+        tagline: process.env.DEMO_MODE === 'true' ? 'Learning platform' : "Empowering Young Readers with India's Premier Phonics Curriculum",
+        address: process.env.DEMO_MODE === 'true' ? '' : '75B, Gandhi Nagar, Tindivanam, Tamil Nadu, India',
+        phone: process.env.DEMO_MODE === 'true' ? '' : '+91 82208 53392',
+        email: process.env.DEMO_MODE === 'true' ? 'demo@example.com' : 'vijiskidsacademy@gmail.com',
+        website: process.env.DEMO_MODE === 'true' ? 'Demo Platform' : 'https://vijiskidsacademy.com',
+        gstin: process.env.DEMO_MODE === 'true' ? '' : '33AABCV1234F1Z5'
       },
       billingTo: {
         parentName: payer.name,
         email: payer.email,
-        phone: payer.phone || '+91 82208 53392',
-        address: payment.enrollment?.student?.parent?.address || '75B, Gandhi Nagar',
+        phone: payer.phone || (process.env.DEMO_MODE === 'true' ? '' : '+91 82208 53392'),
+        address: payment.enrollment?.student?.parent?.address || (process.env.DEMO_MODE === 'true' ? '' : '75B, Gandhi Nagar'),
         city: payment.enrollment?.student?.parent?.city || 'Tindivanam',
         state: payment.enrollment?.student?.parent?.state || 'Tamil Nadu',
         country: payment.enrollment?.student?.parent?.country || 'India'
@@ -1060,7 +1060,7 @@ parentRouter.get('/invoices/:invoiceId', authenticateToken, requireRole(['PARENT
         totalAmount: Number(payment.amount),
         currency: payment.currency
       },
-      notes: payment.notes || 'Thank you for choosing Vijis Kids Academy! We look forward to guiding your child.'
+      notes: payment.notes || (process.env.DEMO_MODE === 'true' ? 'Thank you for exploring Demo Platform.' : 'Thank you for choosing Vijis Kids Academy! We look forward to guiding your child.')
     };
 
     res.json({

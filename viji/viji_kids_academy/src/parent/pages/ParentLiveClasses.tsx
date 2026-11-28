@@ -99,12 +99,10 @@ export const ParentLiveClasses: React.FC = () => {
           </div>
 
           <a
-            href="https://wa.me/918220853392?text=Hello%20Teacher%20Viji,%20I%20have%20a%20question%20regarding%20today's%20live%20class."
-            target="_blank"
-            rel="noopener noreferrer"
+            href="mailto:demo@example.com?subject=Live%20class%20question"
             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-all"
           >
-            WhatsApp Tutor
+            Email demo support
           </a>
         </div>
       </div>

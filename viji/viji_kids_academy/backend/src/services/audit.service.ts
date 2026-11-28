@@ -159,7 +159,7 @@ export class AuditService {
           actor: actorUserId ? {
             id: actorUserId,
             name: (params.req as any)?.user?.name || 'Administrator',
-            email: (params.req as any)?.user?.email || 'admin@vijiskids.com',
+            email: (params.req as any)?.user?.email || 'demo@example.com',
             role: (params.req as any)?.user?.role || 'SUPER_ADMIN'
           } : null
         });

@@ -55,18 +55,16 @@ export const ParentNotices: React.FC = () => {
             Parent Announcements & Updates
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Important notices from Teacher Viji and Academy Administration for parents and families.
+            Sample notices from the learning team for parents and families.
           </p>
         </div>
 
         <a
-          href="https://wa.me/918220853392?text=Hello%20Teacher%20Viji,%20I%20have%20a%20query%20about%20the%20recent%20announcements."
-          target="_blank"
-          rel="noopener noreferrer"
+          href="mailto:demo@example.com?subject=Notice%20question"
           className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-colors self-start sm:self-auto cursor-pointer"
         >
           <MessageCircle className="w-4 h-4" />
-          <span>Ask Teacher Viji</span>
+          <span>Contact demo support</span>
         </a>
       </div>
 
@@ -97,7 +95,7 @@ export const ParentNotices: React.FC = () => {
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
             {searchQuery
               ? 'No notices match your search term. Clear the search to view all announcements.'
-              : 'You are all caught up! New notices and holiday announcements from Teacher Viji will appear here.'}
+              : 'You are all caught up! New sample notices will appear here.'}
           </p>
         </div>
       ) : (

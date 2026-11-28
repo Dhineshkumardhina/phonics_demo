@@ -6,63 +6,75 @@ import {
   CourseStatus,
 } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import dotenv from 'dotenv';
 
+dotenv.config();
 const prisma = new PrismaClient();
 
+function requiredSeedValue(name: string, minimumLength = 1): string {
+  const value = process.env[name]?.trim();
+  if (!value || value.length < minimumLength) {
+    throw new Error(`${name} must be configured with at least ${minimumLength} characters.`);
+  }
+  return value;
+}
+
 /**
- * CLEAN PRODUCTION SEED
+ * Demo-safe foundation seed.
  * 
  * Sets up only necessary foundation data:
- * - Super Administrator account
- * - Primary Teacher profile
- * - Official Phonics Courses (Level 1, Level 2, Masterclass)
+ * - Administrator account
+ * - Educator profile
+ * - Course catalog
  * - General System Settings
- * 
- * Does NOT seed any mock/dummy students, parents, submissions, payments, or inquiries.
  */
 async function main() {
-  console.log('--- Starting Clean VIJI PHONICS ACADEMY Database Initialization ---');
+  const adminEmail = requiredSeedValue('SEED_ADMIN_EMAIL');
+  const adminPassword = requiredSeedValue('SEED_ADMIN_PASSWORD', 12);
+  const teacherEmail = requiredSeedValue('SEED_TEACHER_EMAIL');
+  const teacherPassword = requiredSeedValue('SEED_TEACHER_PASSWORD', 12);
+  const adminName = process.env.SEED_ADMIN_NAME?.trim() || 'Demo Administrator';
+  const teacherName = process.env.SEED_TEACHER_NAME?.trim() || 'Demo Educator';
 
-  const adminPasswordHash = await bcrypt.hash('admin123', 10);
-  const teacherPasswordHash = await bcrypt.hash('teacher123', 10);
+  console.log('--- Starting Demo Platform foundation seed ---');
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
+  const teacherPasswordHash = await bcrypt.hash(teacherPassword, 10);
 
   // 1. Seed SUPER_ADMIN
   const superAdmin = await prisma.user.upsert({
-    where: { email: 'admin@vijiskids.com' },
+    where: { email: adminEmail },
     update: {
       role: Role.SUPER_ADMIN,
-      name: 'Viji SuperAdmin',
-      phone: '+91 82208 53392',
+      name: adminName,
+      phone: null,
       passwordHash: adminPasswordHash,
       isActive: true,
     },
     create: {
-      email: 'admin@vijiskids.com',
+      email: adminEmail,
       passwordHash: adminPasswordHash,
-      name: 'Viji SuperAdmin',
+      name: adminName,
       role: Role.SUPER_ADMIN,
-      phone: '+91 82208 53392',
       isActive: true,
     },
   });
-  console.log(`[+] Primary Administrator ready: ${superAdmin.email}`);
+  console.log(`[+] Administrator provisioned: ${superAdmin.id}`);
 
   // 2. Seed Primary TEACHER User & Profile
   const teacherUser = await prisma.user.upsert({
-    where: { email: 'viji@vijikidsacademy.com' },
+    where: { email: teacherEmail },
     update: {
       role: Role.TEACHER,
-      name: 'Viji',
-      phone: '+91 82208 53392',
+      name: teacherName,
+      phone: null,
       passwordHash: teacherPasswordHash,
       isActive: true,
     },
     create: {
-      email: 'viji@vijikidsacademy.com',
+      email: teacherEmail,
       passwordHash: teacherPasswordHash,
-      name: 'Viji',
+      name: teacherName,
       role: Role.TEACHER,
-      phone: '+91 82208 53392',
       isActive: true,
     },
   });
@@ -83,7 +95,7 @@ async function main() {
       status: TeacherStatus.ACTIVE,
     },
   });
-  console.log(`[+] Primary Teacher ready: ${teacherUser.email}`);
+  console.log(`[+] Educator provisioned: ${teacherUser.id}`);
 
   // 3. Seed Official Core LMS Courses
   const course1 = await prisma.course.upsert({
@@ -227,8 +239,8 @@ async function main() {
     where: { key: 'general' },
     update: {
       value: {
-        academyName: 'Vijis Kids Academy',
-        whatsappNumber: '8220853392',
+        academyName: 'Demo Platform',
+        contactEmail: 'demo@example.com',
         level1Fee: 4000,
         level2Fee: 4000,
         masterclassFee: 5500,
@@ -237,8 +249,8 @@ async function main() {
     create: {
       key: 'general',
       value: {
-        academyName: 'Vijis Kids Academy',
-        whatsappNumber: '8220853392',
+        academyName: 'Demo Platform',
+        contactEmail: 'demo@example.com',
         level1Fee: 4000,
         level2Fee: 4000,
         masterclassFee: 5500,
@@ -246,8 +258,7 @@ async function main() {
     },
   });
 
-  console.log('--- VIJI PHONICS ACADEMY Clean Database Seed Completed Successfully ---');
-  console.log('No dummy/mock students, parents, attendance, payments, or inquiries seeded.');
+  console.log('--- Demo Platform foundation seed completed successfully ---');
 }
 
 main()

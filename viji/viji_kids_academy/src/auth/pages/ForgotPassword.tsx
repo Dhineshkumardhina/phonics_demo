@@ -58,7 +58,7 @@ export const ForgotPassword: React.FC = () => {
         <div className={`absolute top-0 left-0 right-0 h-1.5 ${isParent ? 'bg-brand-blue' : 'bg-brand-orange'}`} />
 
         <div className="text-center flex flex-col items-center">
-          <img src="/vka-logo.png" alt="VIJIS Kids Academy" className="h-14 w-auto object-contain mb-2" />
+          <img src="/demo-mark.svg" alt="Demo Platform" className="h-14 w-auto object-contain mb-2" />
           
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2.5">
             {isParent ? (

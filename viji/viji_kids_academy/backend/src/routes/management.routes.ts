@@ -8,6 +8,7 @@ import bcrypt from 'bcryptjs';
 import { AuditService } from '../services/audit.service';
 
 export const managementRouter = Router();
+const fallbackPhone = process.env.DEMO_MODE === 'true' ? '' : '8220853392';
 
 // ==========================================
 // 1. STUDENTS MANAGEMENT
@@ -63,7 +64,7 @@ managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPE
         parentPhone: s.parent?.user?.phone || s.parent?.alternatePhone || null,
         hasParentAccount: Boolean(s.parentId),
         age: s.age || '5 years',
-        phone: s.user.phone || s.parent?.alternatePhone || '8220853392',
+        phone: s.user.phone || s.parent?.alternatePhone || fallbackPhone,
         level: s.gradeOrLevel || 'LEVEL_1',
         teacherAssigned: assigned,
         enrollmentTeacherId,
@@ -90,7 +91,7 @@ managementRouter.get('/students', authenticateToken, requireRole(['ADMIN', 'SUPE
           parentPhone: fb.parentPhone || fb.phone || null,
           hasParentAccount: Boolean(fb.parentId),
           age: fb.age || '5 years',
-          phone: fb.phone || '8220853392',
+          phone: fb.phone || fallbackPhone,
           level: fb.level || 'LEVEL_1',
           teacherAssigned: fb.teacherAssigned || 'Viji',
           enrollmentTeacherId: undefined,
@@ -186,7 +187,7 @@ managementRouter.post('/students', authenticateToken, requireRole(['ADMIN', 'SUP
     }
 
     const sid = studentId ? studentId.trim().toUpperCase() : `VKA-2026-00${Math.floor(10 + Math.random() * 90)}`;
-    const studentEmail = email ? email.toLowerCase().trim() : `student.${Date.now()}@vijiskids.com`;
+    const studentEmail = email ? email.toLowerCase().trim() : `student.${Date.now()}@example.com`;
     const plainPassword = password || 'Student@123';
     const passwordHash = await bcrypt.hash(plainPassword, 10);
     const assignedTeacher = teacherAssigned && teacherAssigned.trim()
@@ -199,7 +200,7 @@ managementRouter.post('/students', authenticateToken, requireRole(['ADMIN', 'SUP
         passwordHash,
         name: name.trim(),
         role: Role.STUDENT,
-        phone: phone || '8220853392',
+        phone: phone || fallbackPhone,
         student: {
           create: {
             studentIdNumber: sid,
@@ -267,7 +268,7 @@ managementRouter.post('/students', authenticateToken, requireRole(['ADMIN', 'SUP
       parentPhone: null,
       parentUserId: null,
       age: createdStudent.age || '5 years',
-      phone: newUser.phone || '8220853392',
+      phone: newUser.phone || fallbackPhone,
       level: createdStudent.gradeOrLevel || 'LEVEL_1',
       teacherAssigned: assignedTeacher,
       feeStatus: feeStatus || 'PAID',
@@ -308,7 +309,7 @@ managementRouter.post('/students', authenticateToken, requireRole(['ADMIN', 'SUP
     console.warn('Database query unavailable for creating student, saving in fallback store:', error?.message);
     const { devFallbackStore } = await import('../utils/devFallbackStore');
     const { studentId, name, parentName, email, password, age, phone, level, teacherAssigned, feeStatus } = req.body;
-    const studentEmail = email ? email.toLowerCase().trim() : `student.${Date.now()}@vijiskids.com`;
+    const studentEmail = email ? email.toLowerCase().trim() : `student.${Date.now()}@example.com`;
     const plainPassword = password || 'Student@123';
 
     const item = devFallbackStore.addStudent({
@@ -323,7 +324,7 @@ managementRouter.post('/students', authenticateToken, requireRole(['ADMIN', 'SUP
       parentPhone: null,
       parentUserId: null,
       age: age || '5 years',
-      phone: phone || '8220853392',
+      phone: phone || fallbackPhone,
       level: level || 'LEVEL_1',
       teacherAssigned: teacherAssigned || (req.user?.role === 'TEACHER' ? req.user.name : 'Tutor'),
       feeStatus: feeStatus || 'PAID',
@@ -579,7 +580,7 @@ managementRouter.patch('/students/:id', authenticateToken, requireRole(['ADMIN',
           parentPhone: updated.parent?.user?.phone || updated.user.phone,
           parentUserId: null,
           age: updated.age || '5 years',
-          phone: updated.user.phone || '8220853392',
+          phone: updated.user.phone || fallbackPhone,
           level: updated.gradeOrLevel || 'LEVEL_1',
           teacherAssigned: teacherAssigned || 'Viji',
           feeStatus: feeStatus || 'PAID',
@@ -729,7 +730,7 @@ managementRouter.get('/teachers', authenticateToken, async (req: AuthenticatedRe
         id: t.id,
         name: t.user.name,
         email: t.user.email,
-        phone: t.user.phone || '8220853392',
+        phone: t.user.phone || fallbackPhone,
         specialization: t.specialization || 'Level 1 Phonics Tutor',
         activeStudents: assignedList.length,
         assignedStudents: assignedList.map(s => ({
@@ -775,7 +776,7 @@ managementRouter.post('/teachers', authenticateToken, requireRole(['ADMIN', 'SUP
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = name.trim();
-    const cleanPhone = phone ? String(phone).trim() : '8220853392';
+    const cleanPhone = phone ? String(phone).trim() : fallbackPhone;
     const cleanSpec = specialization ? specialization.trim() : 'Level 1 Phonics Tutor';
     const rawPass = password ? String(password).trim() : 'Teacher@2026';
     const passwordHash = await bcrypt.hash(rawPass, 10);
@@ -896,7 +897,7 @@ managementRouter.post('/teachers', authenticateToken, requireRole(['ADMIN', 'SUP
     console.warn('Database query unavailable for adding teacher, saving in fallback store:', err?.message || err);
     const { devFallbackStore } = await import('../utils/devFallbackStore');
     const { name, email, phone, specialization, password } = req.body;
-    const cleanEmail = email ? email.trim().toLowerCase() : `teacher.${Date.now()}@vijiskids.com`;
+    const cleanEmail = email ? email.trim().toLowerCase() : `teacher.${Date.now()}@example.com`;
     const cleanName = name ? name.trim() : 'Educator';
     const rawPass = password ? String(password).trim() : 'Teacher@2026';
     const passwordHash = await bcrypt.hash(rawPass, 10);
@@ -906,7 +907,7 @@ managementRouter.post('/teachers', authenticateToken, requireRole(['ADMIN', 'SUP
       email: cleanEmail,
       password: rawPass,
       passwordHash,
-      phone: phone || '8220853392',
+      phone: phone || fallbackPhone,
       specialization: specialization || 'Level 1 Phonics Tutor',
       activeStudents: 0,
       status: 'ACTIVE'
@@ -1208,7 +1209,7 @@ managementRouter.get('/fees', authenticateToken, requireRole(['ADMIN', 'SUPER_AD
       studentId: p.enrollment?.student?.studentIdNumber || 'VKA-2026-001',
       studentName: p.enrollment?.student?.user?.name || p.user.name,
       parentName: p.user.name,
-      phone: p.user.phone || '8220853392',
+      phone: p.user.phone || fallbackPhone,
       courseName: p.enrollment?.course?.title || 'Phonics Course',
       amount: Number(p.amount),
       dueDate: p.paymentDate?.toISOString().split('T')[0] || p.createdAt.toISOString().split('T')[0],
@@ -1442,8 +1443,8 @@ managementRouter.get('/settings', async (req: Request, res: Response): Promise<v
       res.json({
         success: true,
         data: {
-          academyName: 'Vijis Kids Academy',
-          whatsappNumber: '8220853392',
+          academyName: process.env.DEMO_MODE === 'true' ? 'Demo Organization' : 'Vijis Kids Academy',
+          whatsappNumber: fallbackPhone,
           level1Fee: 4000,
           level2Fee: 4000,
           masterclassFee: 5500
@@ -1659,8 +1660,8 @@ managementRouter.post(['/parents', '/admin/parents'], authenticateToken, require
     const newParent = devFallbackStore.addParent({
       userId: `user-parent-${Date.now()}`,
       name: name ? name.trim() : 'Parent',
-      email: email ? email.trim().toLowerCase() : `parent.${Date.now()}@vijiskids.com`,
-      phone: phone || '8220853392',
+      email: email ? email.trim().toLowerCase() : `parent.${Date.now()}@example.com`,
+      phone: phone || fallbackPhone,
       occupation: occupation || 'Parent/Guardian',
       status: 'ACTIVE',
       isActive: true,

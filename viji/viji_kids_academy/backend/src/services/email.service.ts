@@ -10,6 +10,11 @@ export class EmailService {
   }
 
   private initTransporter() {
+    if (process.env.DEMO_MODE === 'true') {
+      this.transporter = null;
+      return;
+    }
+
     try {
       require('dotenv').config();
     } catch {}
@@ -70,6 +75,8 @@ export class EmailService {
     requestBaseUrl?: string,
     role?: string
   ): Promise<boolean> {
+    if (process.env.DEMO_MODE === 'true') return false;
+
     const defaultUrl = process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}`
       : process.env.CF_WORKER
@@ -238,6 +245,8 @@ Need assistance? Contact vijiskidsacademy@gmail.com
     toEmail: string,
     recipientName: string
   ): Promise<boolean> {
+    if (process.env.DEMO_MODE === 'true') return false;
+
     const fromAddress = (process.env.SMTP_FROM || 'vijiskidsacademy@gmail.com').trim();
     const fromSender = `"Viji Kids Academy" <${fromAddress}>`;
 
@@ -385,6 +394,8 @@ If you did not perform this change, please contact us immediately at vijiskidsac
     studentIdNumber: string,
     gradeOrLevel?: string
   ): Promise<boolean> {
+    if (process.env.DEMO_MODE === 'true') return false;
+
     const defaultUrl = process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}`
       : process.env.CF_WORKER

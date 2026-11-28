@@ -74,30 +74,11 @@ export const CheckoutPage: React.FC = () => {
 
   // Auto-download helper using direct Blob fetch
   const triggerFileDownload = async (fileId: string, token: string, filename?: string) => {
-    try {
-      const downloadUrl = `/api/files/public/${fileId}/download?token=${encodeURIComponent(token)}`;
-      const res = await fetch(downloadUrl);
-      if (res.ok) {
-        const blob = await res.blob();
-        const blobUrl = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.setAttribute('download', filename || 'phonics-resource.pdf');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 3000);
-      } else {
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.setAttribute('download', filename || 'phonics-resource.pdf');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
-    } catch {
-      window.location.href = `/api/files/public/${fileId}/download?token=${encodeURIComponent(token)}`;
-    }
+    await ResourceService.downloadPublicResource(
+      fileId,
+      token,
+      filename || 'phonics-resource.pdf'
+    );
   };
 
   // Load config on mount
@@ -124,7 +105,6 @@ export const CheckoutPage: React.FC = () => {
   useEffect(() => {
     const statusParam = searchParams.get('status');
     const refParam = searchParams.get('ref') || searchParams.get('txnid');
-    const tokenParam = searchParams.get('token');
     const fileIdParam = searchParams.get('fileId') || searchParams.get('item');
     const nameParam = searchParams.get('name');
     const amountParam = Number(searchParams.get('amount')) || 0;
@@ -145,18 +125,6 @@ export const CheckoutPage: React.FC = () => {
       const itemTitleParam = searchParams.get('itemTitle') || 'Phonics Study Notes & Worksheets';
       const safeDownloadName = `${itemTitleParam.replace(/[/\\?%*:|"<>]/g, '-').trim()}.pdf`;
 
-      const adminWaText = encodeURIComponent(
-        `🔔 *New Phonics Payment Confirmed!* 📄\n\n` +
-        `📚 *Item:* ${itemTitleParam}\n` +
-        `👤 *Participant:* ${nameParam || participantName || 'Enrolled Student'}\n` +
-        `💰 *Amount:* ₹${amountParam}\n` +
-        `💳 *Mode:* Online Gateway (PayU)\n` +
-        `🔖 *Txn Ref:* ${refParam}\n` +
-        `📥 *Document Access:* Auto-downloaded successfully.\n\n` +
-        `Recorded in Vijis Kids Academy Admin Panel.`
-      );
-      const adminWhatsappLink = `https://wa.me/918220853392?text=${adminWaText}`;
-
       setLiveStatus('VERIFIED');
       setSubmissionResult({
         success: true,
@@ -171,19 +139,25 @@ export const CheckoutPage: React.FC = () => {
           amount: amountParam,
           paymentMethod: 'ONLINE_GATEWAY',
           status: 'VERIFIED',
-          downloadToken: tokenParam || null,
-          downloadUrl: tokenParam && effectiveFileId ? `/api/files/public/${effectiveFileId}/download?token=${tokenParam}` : null,
-          whatsappLink: adminWhatsappLink,
+          itemId: effectiveFileId,
+          downloadToken: null,
+          downloadUrl: effectiveFileId ? ResourceService.getPublicDownloadUrl(effectiveFileId) : null,
         },
       });
 
-      if (tokenParam && effectiveFileId) {
-        setDownloadToken(tokenParam);
-        // Automatic download: trigger immediately upon landing on confirmed page
-        setTimeout(() => {
-          triggerFileDownload(effectiveFileId, tokenParam, safeDownloadName);
-        }, 600);
+      if (effectiveFileId) {
+        void PaymentService.getStatus(refParam)
+          .then(async (status) => {
+            if (status.status !== 'VERIFIED' || !status.data.downloadToken) return;
+            const resolvedFileId = status.data.itemId || effectiveFileId;
+            await triggerFileDownload(resolvedFileId, status.data.downloadToken, safeDownloadName);
+            setDownloadToken(status.data.downloadToken);
+          })
+          .catch((error: unknown) => {
+            console.error('Unable to prepare verified resource download:', error);
+          });
       }
+      window.history.replaceState(window.history.state, '', window.location.pathname);
     } else if (statusParam === 'failed') {
       setLiveStatus('REJECTED');
       const failMsg = searchParams.get('msg') || 'Payment was unsuccessful or cancelled by user.';
@@ -432,7 +406,26 @@ export const CheckoutPage: React.FC = () => {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="text-center space-y-3">
           <div className="w-10 h-10 border-4 border-brand-navy border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-bold text-slate-600">Loading Vijis Kids Academy Checkout...</p>
+          <p className="text-sm font-bold text-slate-600">Loading checkout...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!config.paymentsEnabled) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="max-w-lg w-full rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-2xl font-black text-brand-navy">Checkout unavailable</h1>
+          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+            This demo lets you explore the product experience, but it does not accept registrations or payments.
+          </p>
+          <Link
+            to="/products"
+            className="mt-6 inline-flex rounded-xl bg-brand-navy px-5 py-3 text-sm font-bold text-white hover:bg-slate-800"
+          >
+            Continue exploring
+          </Link>
         </div>
       </div>
     );
@@ -445,7 +438,7 @@ export const CheckoutPage: React.FC = () => {
         config.upi.upiId,
         config.upi.payeeName,
         currentAmount,
-        selectedItem?.title || 'Vijis Kids Academy',
+        selectedItem?.title || 'Demo Platform',
         currentTxnRef,
         returnUrl
       )
@@ -1133,7 +1126,11 @@ export const CheckoutPage: React.FC = () => {
               {/* Exact messages required by Phase 6 */}
               <p className="text-slate-600 text-xs sm:text-sm mt-2 max-w-lg mx-auto leading-relaxed whitespace-pre-line font-medium">
                 {liveStatus === 'VERIFIED'
-                  ? `Thank you for choosing Vijis Kids Academy!\n\nYour payment has been verified and your registration is confirmed. The relevant workshop or course details will be shared with you.\n\nWe look forward to welcoming you!`
+                  ? submissionResult?.data.itemType === 'NOTE' || submissionResult?.data.itemType === 'DOCUMENT'
+                    ? downloadToken
+                      ? 'Your payment has been verified and your secure resource download is ready.'
+                      : 'Your payment has been verified, but secure resource access could not be confirmed. Please contact demo@example.com for assistance.'
+                    : `Thank you for choosing Demo Platform!\n\nYour payment has been verified and your registration is confirmed. The relevant workshop or course details will be shared with you.\n\nWe look forward to welcoming you!`
                   : `Your payment details have been submitted and are awaiting verification. Your registration will be confirmed after the payment is verified.`}
               </p>
             </div>

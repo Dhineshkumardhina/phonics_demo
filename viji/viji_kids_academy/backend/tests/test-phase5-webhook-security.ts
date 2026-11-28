@@ -395,7 +395,8 @@ async function runPhase5Tests() {
         { expiresIn: '1h' }
       );
       const forgedDownloadRes = await fetch(
-        `${baseUrl}/api/files/public/res-jolly-phonics-decodable-stories-99/download?token=${forgedToken}`
+        `${baseUrl}/api/files/public/res-jolly-phonics-decodable-stories-99/download`,
+        { headers: { 'X-Download-Token': forgedToken } }
       );
       testAssert(forgedDownloadRes.status === 402, 'Forged download token rejected (402 Payment Required)');
     }
