@@ -21,7 +21,7 @@
     "seed:security": "npm --prefix backend run seed:security",
     "preview": "vite preview",
     "build:cf": "prisma generate --schema=backend/prisma/schema.prisma && vite build",
-    "deploy:cf": "npm run build:cf && wrangler deploy"
+    "deploy:cf": "wrangler deploy"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1141.0",

@@ -18,6 +18,12 @@
     "NODE_ENV": "production",
     "CF_WORKER": "true"
   },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
   "build": {
     "command": "node scripts/build-cf.cjs"
   }
